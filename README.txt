@@ -1066,8 +1066,10 @@ CLOSE THE CLUB ON A DATE
 
 ADD A TOURNAMENT
       1. Add it to assets/tournaments.json with "status": "upcoming".
-         (Nothing to add to tournaments.html - the card is written from this
-         file on the next deploy.)
+         Then run  node scripts/render-tournaments.mjs  and commit the
+         tournaments.html it rewrites. The cards are baked into that page, so
+         editing only the JSON leaves the site showing the old wording - and
+         the deploy's checks stop the publish until the page is re-rendered.
       2. Add a matching entry to assets/events.json so it appears on the
          calendar.
       3. Optionally add a banner with the registration deadline.
