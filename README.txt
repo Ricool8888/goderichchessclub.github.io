@@ -166,7 +166,10 @@ posts-and-news.html - Posts / News
       cannot submit posts; publishing means editing the JSON.
 
 events-calendar.html - Events Calendar
-      Month grid plus a list view (a visitor's last choice is remembered).
+      Month grid plus a list view of what is coming up (a visitor's last choice
+      is remembered). The list shows the shown month from today on; at the end
+      of a month, when the club's remaining nights have gone by, it carries on
+      into the following weeks instead of showing an empty page.
       Recurring Tuesday/Friday meetings come from assets/meetings.json and are
       drawn by assets/calendar.js; tournaments come from
       assets/tournaments.json (the same file that writes

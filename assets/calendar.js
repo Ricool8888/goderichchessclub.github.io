@@ -272,60 +272,106 @@
     btn.focus();
   }
 
-  // List view: every day in the shown month that has something on, starting
-  // from today when the shown month is the current one.
+  function parseISODate(iso) {
+    var parts = iso.split("-");
+    return new Date(+parts[0], +parts[1] - 1, +parts[2]);
+  }
+
+  function nextISODate(iso) {
+    var d = parseISODate(iso);
+    d.setDate(d.getDate() + 1);
+    return toISODate(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  // One card for one day, or nothing when that day is quiet. Returns true
+  // when a card was added, so the caller can tell whether the list is empty.
+  function appendListDay(list, iso, todayISO) {
+    var dateObj = parseISODate(iso);
+    var recurring = recurringEventsForDate(iso, dateObj.getDay());
+    var dayEvents = eventsForDate(iso);
+    var closure = closureForDate(iso);
+    if (!recurring.length && !dayEvents.length && !closure) return false;
+
+    var day = document.createElement("section");
+    day.className = "calendar-list-day";
+    if (iso === todayISO) day.classList.add("today");
+
+    var heading = document.createElement("h3");
+    heading.className = "calendar-list-date";
+    heading.textContent = dateObj.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    if (iso === todayISO) {
+      var badge = document.createElement("span");
+      badge.className = "calendar-list-today";
+      badge.textContent = "Today";
+      heading.appendChild(badge);
+    }
+    day.appendChild(heading);
+
+    recurring.forEach(function (r) {
+      day.appendChild(buildListItem(r, r.cssClass === "recurring" ? "tuesday" : "friday"));
+    });
+    dayEvents.forEach(function (ev) { day.appendChild(buildListItem(ev, "special")); });
+    if (closure) {
+      day.appendChild(buildListItem({
+        time: "",
+        title: "No meeting",
+        description: closure.charAt(0) + closure.slice(1).toLowerCase() + " — the club is not meeting this day."
+      }, "closed"));
+    }
+
+    list.appendChild(day);
+    return true;
+  }
+
+  // How far past the end of the current month the list will look when that
+  // month has no night left on it, and how many nights it shows once it does.
+  var LIST_LOOKAHEAD_DAYS = 56;
+  var LIST_ROLLOVER_NIGHTS = 6;
+
+  /*
+   * List view shows the shown month from today on: weekly meetings, special
+   * events, tournaments and closures alike.
+   *
+   * The club only meets on Tuesdays and Fridays, so a month can end with
+   * every remaining night already gone by - and then this view, which is what
+   * a phone opens on, used to come up with nothing in it. Rather than show an
+   * empty list, it carries on into the following weeks and says so.
+   */
   function renderList() {
     var list = document.getElementById("calendarList");
     list.innerHTML = "";
 
-    var daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
     var today = new Date();
     var todayISO = toISODate(today.getFullYear(), today.getMonth(), today.getDate());
+    var monthStartISO = toISODate(state.viewYear, state.viewMonth, 1);
+    var monthEndISO = toISODate(state.viewYear, state.viewMonth, new Date(state.viewYear, state.viewMonth + 1, 0).getDate());
 
-    for (var d = 1; d <= daysInMonth; d++) {
-      var iso = toISODate(state.viewYear, state.viewMonth, d);
-      if (iso < todayISO) continue;
-      var dateObj = new Date(state.viewYear, state.viewMonth, d);
-      var recurring = recurringEventsForDate(iso, dateObj.getDay());
-      var dayEvents = eventsForDate(iso);
-      var closure = closureForDate(iso);
-      if (!recurring.length && !dayEvents.length && !closure) continue;
-
-      var day = document.createElement("section");
-      day.className = "calendar-list-day";
-      if (iso === todayISO) day.classList.add("today");
-
-      var heading = document.createElement("h3");
-      heading.className = "calendar-list-date";
-      heading.textContent = dateObj.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-      if (iso === todayISO) {
-        var badge = document.createElement("span");
-        badge.className = "calendar-list-today";
-        badge.textContent = "Today";
-        heading.appendChild(badge);
-      }
-      day.appendChild(heading);
-
-      recurring.forEach(function (r) {
-        day.appendChild(buildListItem(r, r.cssClass === "recurring" ? "tuesday" : "friday"));
-      });
-      dayEvents.forEach(function (ev) { day.appendChild(buildListItem(ev, "special")); });
-      if (closure) {
-        day.appendChild(buildListItem({
-          time: "",
-          title: "No meeting",
-          description: closure.charAt(0) + closure.slice(1).toLowerCase() + " — the club is not meeting this day."
-        }, "closed"));
-      }
-
-      list.appendChild(day);
+    var shown = 0;
+    for (var iso = monthStartISO > todayISO ? monthStartISO : todayISO; iso <= monthEndISO; iso = nextISODate(iso)) {
+      if (appendListDay(list, iso, todayISO)) shown++;
     }
 
-    if (!list.children.length) {
+    // Days before today are skipped above, which is fine for older months
+    // (they get the note below) but leaves the current month blank at its
+    // end. Roll forward instead of showing nothing.
+    var isCurrentMonth = monthStartISO <= todayISO && todayISO <= monthEndISO;
+    if (!shown && isCurrentMonth) {
+      var note = document.createElement("p");
+      note.className = "muted-note";
+      note.textContent = "Nothing left in " + MONTH_NAMES[state.viewMonth] + " — here is what is coming up next:";
+      list.appendChild(note);
+
+      for (var ahead = 0, day = nextISODate(monthEndISO); ahead < LIST_LOOKAHEAD_DAYS && shown < LIST_ROLLOVER_NIGHTS; ahead++, day = nextISODate(day)) {
+        if (appendListDay(list, day, todayISO)) shown++;
+      }
+
+      if (!shown) list.removeChild(note);
+    }
+
+    if (!shown) {
       var p = document.createElement("p");
       p.className = "muted-note";
-      var monthStart = toISODate(state.viewYear, state.viewMonth, 1);
-      p.textContent = monthStart > todayISO || state.viewMonth === today.getMonth() && state.viewYear === today.getFullYear()
+      p.textContent = monthStartISO > todayISO
         ? "No upcoming events this month."
         : "This month has passed — use the arrows or Today to see upcoming events.";
       list.appendChild(p);
