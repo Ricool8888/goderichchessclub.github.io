@@ -141,6 +141,10 @@ index.html - Home
         "Loading". Live Games and the evaluation bar are the only parts that
         still fetch from outside (Lichess and cdnjs), and both wait for a
         click before they do.
+      - When a pawn reaches the last rank the puzzle asks which piece it
+        becomes - queen, rook, bishop or knight - before the move is played,
+        so an underpromotion can be tried. Cancel or Escape puts the pawn
+        back and asks for a move again.
       - The page <head> carries three structured-data blocks: a
         "SportsActivityLocation" one (hand-written - its address and venue
         list have to be updated by hand, section 9), an "Organization" one

@@ -1620,6 +1620,8 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
   width: 100%;
   max-width: 400px;
   aspect-ratio: 1 / 1;
+  /* Positioning context for the promotion picker. */
+  position: relative;
 }
 
 .puzzle-board { width: 100%; height: 100%; }
@@ -1661,6 +1663,76 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
    light (#f0d9b5) and dark (#b58863) squares, which no lighter colour does. */
 .puzzle-board.cg-wrap coords.ranks coord,
 .puzzle-board.cg-wrap coords.files coord { color: #2e1c0e; font-weight: 700; }
+
+/* Promotion picker. Sits over the board so the choice is next to the square the
+   pawn reached; the panel is built by assets/puzzle.js. */
+.puzzle-promotion {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 26, 44, 0.72);
+}
+
+.puzzle-promotion[hidden] { display: none; }
+
+.puzzle-promotion-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--navy-900);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.puzzle-promotion-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--slate-300);
+}
+
+.puzzle-promotion-options {
+  display: flex;
+  gap: 6px;
+}
+
+/* 44px square: large enough to hit on a phone, and the light square colour so
+   the pieces read as pieces rather than as another button. */
+.puzzle-promotion-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: #f0d9b5;
+  color: #2e1c0e;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.puzzle-promotion-btn:hover,
+.puzzle-promotion-btn:focus-visible { border-color: var(--gold); background: #f7e6c8; }
+
+.puzzle-promotion-cancel {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--slate-300);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 .puzzle-controls {
   display: flex;
