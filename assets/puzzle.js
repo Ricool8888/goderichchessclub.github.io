@@ -30,6 +30,8 @@ function init(root) {
   var step = 0;          // index of the next move in puzzle.solution
   var playerColor = "white";
   var busy = false;      // true while a reply/animation is pending
+  var picker = null;     // the promotion panel, built the first time it is used
+  var pendingPromotion = null;  // { orig, dest } waiting for the solver's choice
 
   fetch(API_URL, { headers: { Accept: "application/json" } })
     .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
@@ -64,6 +66,8 @@ function init(root) {
     chess = new Chess(puzzle.fen);
     step = 0;
     busy = false;
+    pendingPromotion = null;
+    hidePicker();
     playerColor = chess.turn() === "w" ? "white" : "black";
 
     var config = boardConfig();
@@ -109,10 +113,33 @@ function init(root) {
   }
 
   function onUserMove(orig, dest) {
+    if (isPromotion(orig, dest)) {
+      // chessground has already drawn the pawn on the far rank. Put it back and
+      // ask which piece it becomes, the way Lichess does - the solver may want
+      // a knight, and the puzzle may expect one.
+      pendingPromotion = { orig: orig, dest: dest };
+      busy = true;
+      refresh(step === 0 ? puzzle.lastMove : puzzle.solution[step - 1]);
+      setStatus("Choose a piece to promote to.");
+      showPicker();
+      return;
+    }
+
+    applyUserMove(orig, dest, null);
+  }
+
+  // True when a pawn is moving to the far rank, where chess.js will not take
+  // the move until it knows which piece the pawn becomes.
+  function isPromotion(orig, dest) {
+    var piece = chess.get(orig);
+    if (!piece || piece.type !== "p") return false;
+    var rank = dest.charAt(1);
+    return (piece.color === "w" && rank === "8") || (piece.color === "b" && rank === "1");
+  }
+
+  function applyUserMove(orig, dest, promotion) {
     var expected = puzzle.solution[step];
-    // Promote to whatever the solution expects on this square, otherwise a queen.
-    var promotion = expected && expected.slice(0, 4) === orig + dest ? expected.charAt(4) || "q" : "q";
-    var move = chess.move({ from: orig, to: dest, promotion: promotion });
+    var move = chess.move({ from: orig, to: dest, promotion: promotion || undefined });
     var uci = move.from + move.to + (move.promotion || "");
 
     // Like Lichess, any move that delivers checkmate counts as solving it.
@@ -134,6 +161,98 @@ function init(root) {
       busy = false;
       refresh(step === 0 ? puzzle.lastMove : puzzle.solution[step - 1]);
     }, WRONG_DELAY);
+  }
+
+  // The four pieces a pawn may become, with the glyph for each colour. The
+  // panel is built here rather than in index.html so the page keeps its
+  // designed markup, and it is positioned over the board by the stylesheet.
+  var PROMOTION_PIECES = [
+    { piece: "q", name: "Queen", white: "\u2655", black: "\u265B" },
+    { piece: "r", name: "Rook", white: "\u2656", black: "\u265C" },
+    { piece: "b", name: "Bishop", white: "\u2657", black: "\u265D" },
+    { piece: "n", name: "Knight", white: "\u2658", black: "\u265E" }
+  ];
+
+  function buildPicker() {
+    var overlay = document.createElement("div");
+    overlay.className = "puzzle-promotion";
+    overlay.hidden = true;
+
+    var panel = document.createElement("div");
+    panel.className = "puzzle-promotion-panel";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "Choose a piece to promote to");
+
+    var title = document.createElement("p");
+    title.className = "puzzle-promotion-title";
+    title.textContent = "Promote to";
+    panel.appendChild(title);
+
+    var options = document.createElement("div");
+    options.className = "puzzle-promotion-options";
+    PROMOTION_PIECES.forEach(function (option) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "puzzle-promotion-btn";
+      btn.setAttribute("data-promotion", option.piece);
+      btn.setAttribute("aria-label", option.name);
+      btn.title = option.name;
+      options.appendChild(btn);
+    });
+    panel.appendChild(options);
+
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "puzzle-promotion-cancel";
+    cancel.textContent = "Cancel";
+    panel.appendChild(cancel);
+
+    overlay.appendChild(panel);
+    boardEl.parentNode.appendChild(overlay);
+
+    options.addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-promotion]");
+      if (btn) choosePromotion(btn.getAttribute("data-promotion"));
+    });
+    cancel.addEventListener("click", cancelPromotion);
+    overlay.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { event.preventDefault(); cancelPromotion(); }
+    });
+
+    return overlay;
+  }
+
+  function showPicker() {
+    if (!picker) picker = buildPicker();
+    var white = playerColor === "white";
+    PROMOTION_PIECES.forEach(function (option) {
+      var btn = picker.querySelector('[data-promotion="' + option.piece + '"]');
+      if (btn) btn.textContent = white ? option.white : option.black;
+    });
+    picker.hidden = false;
+    var first = picker.querySelector("[data-promotion]");
+    if (first) first.focus();
+  }
+
+  function hidePicker() {
+    if (picker) picker.hidden = true;
+  }
+
+  function choosePromotion(piece) {
+    if (!pendingPromotion) return;
+    var pending = pendingPromotion;
+    pendingPromotion = null;
+    hidePicker();
+    applyUserMove(pending.orig, pending.dest, piece);
+  }
+
+  function cancelPromotion() {
+    if (!pendingPromotion) return;
+    pendingPromotion = null;
+    hidePicker();
+    busy = false;
+    refresh(step === 0 ? puzzle.lastMove : puzzle.solution[step - 1]);
+    setStatus(capitalize(playerColor) + " to move — find the best move.");
   }
 
   function playReply() {
