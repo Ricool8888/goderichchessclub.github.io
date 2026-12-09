@@ -244,7 +244,9 @@ books-for-sale.html - Books for sale
       Covers are looked up by name, so the image file must match the title
       exactly (see section 11).
 
-      The table has a <caption>, and the column headers are marked as column
+      The table has a <caption class="sr-only">, so a screen reader hears a name
+      for the table but nothing is repeated on the page - the same wording is
+      already in the paragraph above it. The column headers are marked as column
       headers, so a screen reader says which column a price belongs to. The
       paragraph above the table says the prices are in CAD and lists the two
       ways to pay (cash or e-transfer). Keep that wording when prices change.
