@@ -1,10 +1,14 @@
 (function () {
   "use strict";
 
-  // Mobile menu: the button toggles it, says whether pressing it opens or
-  // closes the menu, moves focus into the menu when it opens, and Escape
-  // closes it and returns focus to the button. A click anywhere outside
-  // closes it. Shared by every page instead of an inline copy in each one.
+  // Mobile menu: the button toggles it, moves focus into the menu when it
+  // opens, and Escape closes it and returns focus to the button. A click
+  // anywhere outside closes it. Shared by every page instead of an inline copy
+  // in each one.
+  //
+  // The button's accessible name stays "Menu" (set in the page markup) and
+  // aria-expanded carries the open/closed state, so a screen reader does not
+  // have to re-read a name that changes under it.
   document.addEventListener("DOMContentLoaded", function () {
     var toggle = document.getElementById("navToggle");
     var nav = document.getElementById("primaryNav");
@@ -17,7 +21,6 @@
     function setOpen(open, focusFirstLink) {
       nav.classList.toggle("open", open);
       toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
 
       if (!open) return;
 

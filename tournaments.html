@@ -48,7 +48,7 @@
         <img src="assets/logos/gcc-header-logo.webp" alt="" aria-hidden="true" width="32" height="48" style="height:32px;width:auto;display:inline-block;vertical-align:middle;margin-right:8px;">
         <span class="gold-text">Goderich Chess Club</span>
       </a>
-      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="primaryNav" aria-label="Open menu">&#9776;</button>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="primaryNav" aria-label="Menu">&#9776;</button>
       <nav class="nav-links" id="primaryNav" aria-label="Main Navigation">
         <a href="./" class="nav-item">Home</a>
         <a href="about" class="nav-item">About Us</a>
@@ -88,7 +88,7 @@
       <!-- tournaments:start - generated from assets/tournaments.json by scripts/render-tournaments.mjs -->
         <div class="tournament-grid" id="upcomingList" data-status="upcoming">
           <h2 class="sr-only">Upcoming tournaments</h2>
-          <article class="tournament-card">
+          <article class="tournament-card" data-date="2027-01-16" data-end-date="2027-01-16" data-status="upcoming">
             <div class="tournament-date-block">
               <div class="month">Jan</div>
               <div class="day">16</div>
@@ -116,7 +116,7 @@
  Round 5: 3:00PM
 
  <strong>Prizes</strong>: Prize policy applies to all sections.
- After all tournament operating expenses have been deducted from total registration revenue, 50% of the remaining net revenue will be allocated to the prize fund. The prize fund will be distributed among the first, second, and third-place finishers in accordance with the published prize structure. The remaining net revenue will be retained by Goderich Chess Club to support its ongoing operations and future events.
+ After all tournament operating expenses have been deducted from total registration revenue, 50% of the remaining net revenue will be allocated to the prize fund. The prize fund will be distributed among the first, second, and third-place finishers of each section. The remaining net revenue will be retained by Goderich Chess Club to support its ongoing operations and future events.
 
  <strong>Forfeit Time</strong>: 5 minutes
 
@@ -143,7 +143,7 @@
  Unrated players will receive a provisional rating regardless of if they play rated players or not.
  This tournament will be an over the board (not online) tournament.
 
- Parents are welcome to drop off their children and leave, though they are encouraged to stay and enjoy the chess tournament/event. There will a waiting area for parents and for lunch / analysis.
+ Parents are welcome to drop off their children and leave, though they are encouraged to stay and enjoy the chess tournament/event. There will be a waiting area available for players, parents, and spectators for lunch and analysis.
 
  <strong>Volunteer hours</strong>
  Students that would like to volunteer can email goderichchessclub@gmail.com to connect with the tournament director to obtain volunteer hours towards the 40 hours required to graduate with a high school diploma.
@@ -169,7 +169,7 @@
  Round 5: 3:00PM 
 
  Prizes: Prize policy applies to all sections. 
- After all tournament operating expenses have been deducted from total registration revenue, 50% of the remaining net revenue will be allocated to the prize fund. The prize fund will be distributed among the first, second, and third-place finishers in accordance with the published prize structure. The remaining net revenue will be retained by Goderich Chess Club to support its ongoing operations and future events. 
+ After all tournament operating expenses have been deducted from total registration revenue, 50% of the remaining net revenue will be allocated to the prize fund. The prize fund will be distributed among the first, second, and third-place finishers of each section. The remaining net revenue will be retained by Goderich Chess Club to support its ongoing operations and future events. 
 
  Forfeit Time: 5 minutes 
 
@@ -196,7 +196,7 @@
  Unrated players will receive a provisional rating regardless of if they play rated players or not. 
  This tournament will be an over the board (not online) tournament. 
 
- Parents are welcome to drop off their children and leave, though they are encouraged to stay and enjoy the chess tournament/event. There will a waiting area for parents and for lunch / analysis. 
+ Parents are welcome to drop off their children and leave, though they are encouraged to stay and enjoy the chess tournament/event. There will be a waiting area available for players, parents, and spectators for lunch and analysis. 
 
  Volunteer hours 
  Students that would like to volunteer can email goderichchessclub@gmail.com to connect with the tournament director to obtain volunteer hours towards the 40 hours required to graduate with a high school diploma. 
@@ -216,7 +216,7 @@
         </div>
         <div class="tournament-grid" id="completedList" data-status="completed">
           <h2 class="sr-only">Past results</h2>
-          <article class="tournament-card">
+          <article class="tournament-card" data-date="2026-09-05" data-end-date="2026-09-05" data-status="completed">
             <div class="tournament-date-block">
               <div class="month">Sep</div>
               <div class="day">5</div>
@@ -230,7 +230,7 @@
               <div class="tournament-meta-row">
                 <span class="tournament-meta-item">📅 <strong>September 5, 2026</strong></span>
                 <span class="tournament-meta-item">🕒 <strong>9:00 AM - 4:00 PM</strong></span>
-                <span class="tournament-meta-item">♟ <strong>5 rounds · Swiss · 15+10 rapid</strong></span>
+                <span class="tournament-meta-item">♟ <strong>5 rounds · Swiss · 15+10 rapid · CFC rated</strong></span>
                 <span class="tournament-meta-item">📍 <strong>Knights of Columbus – Main Hall, 390 Parsons Court, Goderich, ON</strong></span>
                 <span class="tournament-meta-item">💵 <strong>$20 + CFC Membership</strong></span>
               </div>
@@ -240,7 +240,7 @@
               </div>
             </div>
           </article>
-          <article class="tournament-card">
+          <article class="tournament-card" data-date="2026-06-13" data-end-date="2026-06-13" data-status="completed">
             <div class="tournament-date-block">
               <div class="month">Jun</div>
               <div class="day">13</div>
@@ -253,6 +253,7 @@
               </div>
               <div class="tournament-meta-row">
                 <span class="tournament-meta-item">📅 <strong>June 13, 2026</strong></span>
+                <span class="tournament-meta-item">🕒 <strong>9:00 AM - 4:00 PM</strong></span>
                 <span class="tournament-meta-item">♟ <strong>5 rounds · Swiss · CFC Rated</strong></span>
                 <span class="tournament-meta-item">📍 <strong>Goderich Library, 52 Montreal St, Goderich, ON</strong></span>
                 <span class="tournament-meta-item">💵 <strong>CFC Membership</strong></span>
@@ -412,19 +413,19 @@
     -->
 
     <div class="social-container">
-      <a href="https://www.facebook.com/groups/goderichchessclub" target="_blank" rel="noopener noreferrer" class="social-btn facebook" aria-label="Visit Facebook">
+      <a href="https://www.facebook.com/groups/goderichchessclub" target="_blank" rel="noopener noreferrer" class="social-btn facebook" aria-label="Facebook">
         <span class="social-icon" aria-hidden="true"></span>
       </a>
-      <a href="https://www.instagram.com/goderichchessclub?igsh=c2VkY3VzNXFnMTky" target="_blank" rel="noopener noreferrer" class="social-btn instagram" aria-label="Visit Instagram">
+      <a href="https://www.instagram.com/goderichchessclub" target="_blank" rel="noopener noreferrer" class="social-btn instagram" aria-label="Instagram">
         <span class="social-icon" aria-hidden="true"></span>
       </a>
-      <a href="https://www.chess.com/club/goderich-chess-club" target="_blank" rel="noopener noreferrer" class="social-btn chess" aria-label="Visit Chess.com">
+      <a href="https://www.chess.com/club/goderich-chess-club" target="_blank" rel="noopener noreferrer" class="social-btn chess" aria-label="Chess.com">
         <span class="social-icon" aria-hidden="true"></span>
       </a>
-      <a href="https://worldchess.com/community/goderich-chess-club" target="_blank" rel="noopener noreferrer" class="social-btn worldchess" aria-label="Visit WorldChess">
+      <a href="https://worldchess.com/community/goderich-chess-club" target="_blank" rel="noopener noreferrer" class="social-btn worldchess" aria-label="World Chess">
         <span class="social-icon" aria-hidden="true"></span>
       </a>
-      <a href="https://lichess.org/team/goderich-chess-club" target="_blank" rel="noopener noreferrer" class="social-btn lichess" aria-label="Visit Lichess">
+      <a href="https://lichess.org/team/goderich-chess-club" target="_blank" rel="noopener noreferrer" class="social-btn lichess" aria-label="Lichess">
         <span class="social-icon" aria-hidden="true"></span>
       </a>
       <button type="button" class="social-btn share" aria-label="Share this page" aria-haspopup="true" aria-expanded="false">

@@ -34,6 +34,19 @@ const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "S
 const tournaments = JSON.parse(readFileSync(JSON_FILE, "utf8"));
 const page = readFileSync(PAGE, "utf8");
 
+// A tournament is upcoming until the day after it ends, then it is past. The
+// JSON "status" field is only a fallback: the date decides, so a tournament
+// that has been played cannot sit under "Upcoming" just because nobody
+// flipped the field. assets/tournaments.js applies the same rule in the
+// visitor's browser, so the card moves even before the next deploy.
+const TODAY = new Date().toISOString().slice(0, 10);
+let statusMode = "date";
+
+function statusOf(t) {
+  if (statusMode === "declared") return t.status === "upcoming" ? "upcoming" : "completed";
+  return (t.endDate || t.date) < TODAY ? "completed" : "upcoming";
+}
+
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -126,8 +139,9 @@ const CALENDAR_ICON =
 function card(t) {
   const block = dateBlock(t);
   const dayClass = block.compact ? "day range-compact" : "day";
-  const statusClass = t.status === "upcoming" ? "upcoming" : "completed";
-  const statusLabel = t.status === "upcoming" ? "Upcoming" : "Completed";
+  const status = statusOf(t);
+  const statusClass = status === "upcoming" ? "upcoming" : "completed";
+  const statusLabel = status === "upcoming" ? "Upcoming" : "Completed";
 
   const metas = [
     ["\uD83D\uDCC5", dateRange(t)],
@@ -165,7 +179,7 @@ function card(t) {
     }
   }
 
-  const timeRange = t.status === "upcoming" ? parseTimeRange(t.time) : null;
+  const timeRange = status === "upcoming" ? parseTimeRange(t.time) : null;
   if (timeRange) {
     links.push(
       [
@@ -189,7 +203,7 @@ function card(t) {
     ? `\n              <div class="tournament-links">\n${links.join("\n")}\n              </div>`
     : "";
 
-  return `          <article class="tournament-card">
+  return `          <article class="tournament-card" data-date="${escapeHtml(t.date)}" data-end-date="${escapeHtml(t.endDate || t.date)}" data-status="${status}">
             <div class="tournament-date-block">
               <div class="month">${block.month}</div>
               <div class="${dayClass}">${block.day}</div>
@@ -209,7 +223,7 @@ ${metas}
 
 function list(status, heading, emptyText) {
   const items = tournaments
-    .filter((t) => t.status === status)
+    .filter((t) => statusOf(t) === status)
     .sort((a, b) => {
       const diff = new Date(a.date) - new Date(b.date);
       return status === "upcoming" ? diff : -diff;
@@ -229,13 +243,6 @@ ${body}
         </div>`;
 }
 
-const block = [
-  "      " + START,
-  list("upcoming", "Upcoming tournaments", "No upcoming tournaments scheduled yet - check back soon."),
-  list("completed", "Past results", "No past tournaments recorded yet."),
-  "      " + END,
-].join("\n");
-
 const startIndex = page.indexOf(START);
 const endIndex = page.indexOf(END);
 
@@ -244,9 +251,22 @@ if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) {
   process.exit(1);
 }
 
-// Keep the markers' own indentation instead of writing them at column 0.
-const before = page.slice(0, startIndex).replace(/[ \t]+$/, "");
-const updated = before + block + page.slice(endIndex + END.length);
+function renderPage(mode) {
+  statusMode = mode;
+
+  const block = [
+    "      " + START,
+    list("upcoming", "Upcoming tournaments", "No upcoming tournaments scheduled yet - check back soon."),
+    list("completed", "Past results", "No past tournaments recorded yet."),
+    "      " + END,
+  ].join("\n");
+
+  // Keep the markers' own indentation instead of writing them at column 0.
+  const before = page.slice(0, startIndex).replace(/[ \t]+$/, "");
+  return before + block + page.slice(endIndex + END.length);
+}
+
+const updated = renderPage("date");
 
 if (updated === page) {
   console.log(`${PAGE}: tournament cards match ${JSON_FILE}`);
@@ -254,6 +274,15 @@ if (updated === page) {
 }
 
 if (checkOnly) {
+  // A page built while a tournament was still upcoming is not stale once that
+  // date has passed: the deploy re-renders it, and a check run after the date
+  // should not fail an unrelated change. So a page that still matches the
+  // statuses written in the JSON is accepted too.
+  if (renderPage("declared") === page) {
+    console.log(`${PAGE}: tournament cards match ${JSON_FILE} (no tournament has changed status since it was built)`);
+    process.exit();
+  }
+
   console.error(`${PAGE} is out of date - run: node scripts/render-tournaments.mjs`);
   process.exitCode = 1;
   process.exit();
