@@ -55,11 +55,14 @@ function registrationUrl(extraLinks) {
   return link ? link.url : null;
 }
 
-function buildEvent({ title, date, endDate, location, description, entryFee, extraLinks, url }) {
+// Tournaments are competitive sporting events, so they are described as
+// SportsEvent, which is a kind of Event. A club night or a special event is
+// not a competition, so it stays a plain Event.
+function buildEvent({ title, date, endDate, location, description, entryFee, extraLinks, url, type }) {
   const price = priceFrom(entryFee);
   const event = {
     "@context": "https://schema.org",
-    "@type": "Event",
+    "@type": type || "Event",
     name: title,
     description: description || undefined,
     startDate: `${date}T${START_TIME}${OFFSET}`,
@@ -119,6 +122,7 @@ for (const t of tournaments) {
       entryFee: t.entryFee,
       extraLinks: t.extraLinks,
       url: `${SITE_URL}/tournaments`,
+      type: "SportsEvent",
     })
   );
 }

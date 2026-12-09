@@ -75,6 +75,53 @@
     });
   }
 
+  // A tournament moves from Upcoming to Past on the day after it ends. The
+  // cards are rebuilt from assets/tournaments.json on every deploy, but a
+  // visitor can arrive before the next deploy, so the same rule runs here.
+  // The card carries its own dates, so nothing has to be fetched.
+  function moveFinishedCards() {
+    var upcomingList = document.getElementById("upcomingList");
+    var completedList = document.getElementById("completedList");
+    if (!upcomingList || !completedList) return;
+
+    var today = new Date().toISOString().slice(0, 10);
+    var moved = 0;
+
+    Array.prototype.slice.call(upcomingList.querySelectorAll(".tournament-card")).forEach(function (card) {
+      var end = card.getAttribute("data-end-date") || card.getAttribute("data-date");
+      if (!end || end >= today) return;
+
+      card.setAttribute("data-status", "completed");
+
+      var pill = card.querySelector(".status-pill");
+      if (pill) {
+        pill.className = "status-pill completed";
+        pill.textContent = "Completed";
+      }
+
+      // A finished tournament has no registration left to add to a calendar.
+      var calendarBtn = card.querySelector(".btn-calendar");
+      if (calendarBtn) calendarBtn.remove();
+
+      // Past results read newest first, so the card goes above the others.
+      var firstCard = completedList.querySelector(".tournament-card");
+      completedList.insertBefore(card, firstCard || null);
+      moved += 1;
+    });
+
+    if (!moved) return;
+
+    var completedEmpty = completedList.querySelector(".empty-state");
+    if (completedEmpty) completedEmpty.remove();
+
+    if (!upcomingList.querySelector(".tournament-card")) {
+      var empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "No upcoming tournaments scheduled yet - check back soon.";
+      upcomingList.appendChild(empty);
+    }
+  }
+
   function init() {
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -113,6 +160,7 @@
 
     window.addEventListener("hashchange", function () { selectTab(tabFromHash()); });
 
+    moveFinishedCards();
     initCalendarButtons();
     selectTab(tabFromHash());
   }

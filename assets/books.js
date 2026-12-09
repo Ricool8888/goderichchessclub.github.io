@@ -60,24 +60,22 @@
     return { open: open, close: close };
   }
 
-  // Each title becomes a button, so the cover can be opened from the keyboard
-  // as well as with a mouse or by touch.
-  function initTitleButtons(rows, lightbox, beforeOpen) {
+  // Each title is a link to its cover image in the page markup, so the cover
+  // opens from a keyboard or a touch screen without this script. Where the
+  // script runs, the click is caught and the cover opens in the lightbox
+  // instead; a link opened with a modifier key still goes to the image, which
+  // is what a visitor asking for a new tab expects.
+  function initTitleLinks(rows, lightbox, beforeOpen) {
     rows.forEach(function (row) {
-      var cell = row.cells[0];
-      var title = rowTitle(row);
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "book-title-btn";
-      btn.textContent = title;
-      btn.setAttribute("aria-label", title + ", view cover");
-      btn.addEventListener("click", function (e) {
-        e.stopPropagation();
+      var link = row.cells[0].querySelector(".book-title-link");
+      if (!link) return;
+
+      link.addEventListener("click", function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
         if (beforeOpen) beforeOpen();
-        lightbox.open(title, btn);
+        lightbox.open(rowTitle(row), link);
       });
-      cell.textContent = "";
-      cell.appendChild(btn);
     });
   }
 
@@ -155,17 +153,9 @@
     var hidePreview = null;
     if (window.matchMedia("(hover: hover)").matches) {
       hidePreview = initHoverPreview(rows);
-    } else {
-      // Touch screens: tapping anywhere on a row opens the cover.
-      rows.forEach(function (row) {
-        row.classList.add("has-cover");
-        row.addEventListener("click", function () {
-          lightbox.open(rowTitle(row), row.querySelector(".book-title-btn"));
-        });
-      });
     }
 
-    initTitleButtons(rows, lightbox, hidePreview);
+    initTitleLinks(rows, lightbox, hidePreview);
   }
 
   document.addEventListener("DOMContentLoaded", init);

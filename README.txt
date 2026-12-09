@@ -159,7 +159,15 @@ index.html - Home
 about.html - About Us
       What We Offer, Mandate, Vision Statement, and one profile card per board
       member (President, Vice-President, Treasurer). Profiles are ordinary
-      HTML: name, role and a short paragraph.
+      HTML: name, role and a short paragraph. The page heading reads "About the
+      Goderich Chess Club", which is also the name search engines show, so keep
+      the two in step if the heading ever changes.
+
+      The page <head> carries an "Organization" structured-data block, written
+      by hand with the same @id as the home page's block, so search engines
+      treat the two descriptions as one club. Its address and social profiles
+      are separate copies - update them here as well as on the home page
+      (section 9).
 
 posts-and-news.html - Posts / News
       Every post is written into the page from assets/posts.json by
@@ -189,13 +197,25 @@ tournaments.html - Tournaments
       CFC, registering, rules, notation, penalties). The cards in the first two
       tabs are written into the page from assets/tournaments.json by
       scripts/render-tournaments.mjs during deploy, so they are in the HTML and
-      do not need JavaScript; assets/tournaments.js only switches tabs. The
-      guide text and the scoresheet download link are written in the HTML.
+      do not need JavaScript; assets/tournaments.js switches tabs. The guide
+      text and the scoresheet download link are written in the HTML.
+
+      The date decides which tab a card appears in, not the "status" field in
+      the JSON: a card moves to Past by itself on the day after its end date.
+      scripts/render-tournaments.mjs does that when the page is rebuilt, and
+      assets/tournaments.js does the same in the visitor's browser, so the move
+      happens even if nobody pushes a change that week. A past card loses its
+      "Add to Calendar" button at the same time, because there is nothing left
+      to register for.
 
 sponsors.html - Sponsors
       One card per sponsor: logo, name, description, "Visit website" link.
       Then a "Community Supporters" section, which is deliberately plainer -
       names only, no cards and no photos - followed by "Become a Sponsor".
+
+      The "Visit website" links carry rel="sponsored": they are paid or
+      in-kind advertising, and search engines are told so. Keep that on a new
+      sponsor's link (section 11, CHANGE A SPONSOR).
 
 merch.html - Merch
       One card per item: photo, name, description. Then "Interested in
@@ -217,10 +237,22 @@ faq.html - FAQ
       regenerated from those same pairs during deploy, so the two cannot drift.
 
 books-for-sale.html - Books for sale
-      A hand-written price table: title, author, description, price. Hovering
-      a row previews the cover; clicking the title opens the cover larger.
+      A hand-written price table: title, author, description, price. Every
+      title is a link to its cover image, so the cover can be opened from a
+      keyboard or a touch screen, not only by hovering. Hovering a row still
+      previews the cover, and selecting the title opens it larger in the page.
       Covers are looked up by name, so the image file must match the title
       exactly (see section 11).
+
+      The table has a <caption>, and the column headers are marked as column
+      headers, so a screen reader says which column a price belongs to. The
+      paragraph above the table says the prices are in CAD and lists the two
+      ways to pay (cash or e-transfer). Keep that wording when prices change.
+
+      The page <head> carries one "Product" entry per book, generated from the
+      table by scripts/generate-books-table.mjs, so a price is stated once. The
+      Merch page has no prices yet, so it has no Product entries; add them when
+      the exec sets prices.
 
 privacy.html - Privacy policy
       Policy text with its own version line near the top:
@@ -232,7 +264,8 @@ privacy.html - Privacy policy
 accessibility.html - Accessibility statement
       What the site aims for (WCAG 2.2 AA), what it does, the known
       limitations, and how to report a barrier. Update the "Last reviewed" line
-      when you re-check it.
+      when you re-check it. The page promises another format "by email, or in
+      large print" only: the club has no phone number, so do not offer one.
 
 Error pages - see section 7.
 
@@ -285,7 +318,11 @@ things worth knowing before you do:
 
       Social media links
             The home page social row and the footer "Affiliated Platforms"
-            line, plus the sameAs list in the home-page structured data.
+            line, plus the sameAs lists in the home-page and About-page
+            structured data. The five social buttons are named Facebook,
+            Instagram, Chess.com, World Chess and Lichess for screen readers -
+            keep those names, and keep share tracking parameters (such as
+            Instagram's ?igsh=) out of the address.
 
       Copyright year
             Automatic. assets/last-updated.js writes the current year into the
@@ -596,7 +633,9 @@ SHARED SCRIPTS (assets/)
 
       nav.js            Mobile menu: the hamburger opens it, Escape closes it
                         and returns focus to the button, a click outside closes
-                        it. Included by every page.
+                        it. Its accessible name is always "Menu", and
+                        aria-expanded says whether it is open. Included by
+                        every page.
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
                         delays the first paint), never by the error pages.
@@ -1077,8 +1116,9 @@ ADD A TOURNAMENT
       2. Add a matching entry to assets/events.json so it appears on the
          calendar.
       3. Optionally add a banner with the registration deadline.
-      4. Commit and push. When it is over, flip "status" to "completed" and
-         fill in resultsUrl.
+      4. Commit and push. When it is over you do not have to move the card:
+         it goes to Past by itself on the day after the end date. Set
+         "status" to "completed" and add resultsUrl when you have the link.
 
 ADD A PHOTO TO THE GALLERY
       1. Put the file in assets/gallery/ (under 1-2 MB).
@@ -1090,7 +1130,12 @@ ADD A PHOTO TO THE GALLERY
 
 ADD A BOOK
       1. Add a <tr> row to the table in books-for-sale.html with its title,
-         author and price. Leave the description cell empty - it is generated.
+         author and price. Make the title a link to its cover, the way the
+         other rows do:
+               <a class="book-title-link"
+                  href="assets/books/images/TITLE.jpg"
+                  target="_blank" rel="noopener">Title</a>
+         Leave the description cell empty - it is generated.
       2. Add the description to assets/books/descriptions.json, keyed by the
          title exactly as written in the table.
       3. Run:  node scripts/generate-books-table.mjs
@@ -1117,7 +1162,9 @@ CHANGE THE MENU
 CHANGE A SPONSOR
       1. Edit the card in sponsors.html.
       2. Put the logo in assets/sponsors/ and point the <img> at it.
-      3. Commit and push.
+      3. Keep rel="noopener noreferrer sponsored" on the "Visit website" link:
+         the sponsorship is advertising, and search engines are told so.
+      4. Commit and push.
 
 CHANGE THEME COLOURS OR LAYOUT
       Everything is in assets/style.css. Check the result on a narrow window

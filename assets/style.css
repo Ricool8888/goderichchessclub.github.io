@@ -2110,27 +2110,30 @@ html[data-theme="light"] .site-banner-countdown {
 }
 .book-preview.visible { display: block; }
 
-.book-title-btn {
-  background: none;
-  border: none;
+/* Each title is a link to its cover image, so the cover opens from a keyboard
+   or a touch screen as well as from the hover preview. */
+.book-title-link {
   display: inline-flex;
   align-items: center;
   /* Titles are the tap target for the cover preview, so give them height
      even though they look like plain text. */
   min-height: 24px;
-  padding: 0;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
   color: inherit;
-  text-align: left;
   text-decoration: underline;
   text-decoration-color: var(--control-border);
   text-underline-offset: 3px;
-  cursor: pointer;
 }
-.book-title-btn:hover { color: var(--gold); text-decoration-color: currentColor; }
-.price-table tbody tr.has-cover { cursor: pointer; }
+.book-title-link:hover { color: var(--gold); text-decoration-color: currentColor; }
+
+/* The table caption is the only heading a screen reader hears for the table,
+   so it is real text above it rather than a heading element. */
+.price-table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0 0 12px;
+  font-size: 14px;
+  color: var(--slate-400);
+}
 
 .books-note {
   font-size: 14px;

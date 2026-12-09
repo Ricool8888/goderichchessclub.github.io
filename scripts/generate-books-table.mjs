@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /**
  * Rebuilds the description column of the Books for sale table from
- * assets/books/descriptions.json, so each blurb lives in exactly one place.
+ * assets/books/descriptions.json, so each blurb lives in exactly one place,
+ * and writes the Product structured data for the books on sale from the same
+ * table, so a price cannot be changed on the page without reaching the
+ * structured data.
  *
  * The page keeps working without JavaScript: the script writes plain <p>
- * elements into the table, it does not render the column in the browser.
+ * elements into the table and a plain JSON-LD block into the <head>, it does
+ * not render either in the browser.
  *
  * Run from the repository root:
  *
@@ -18,6 +22,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const PAGE = "books-for-sale.html";
 const JSON_FILE = "assets/books/descriptions.json";
+const SITE_URL = "https://goderichchessclub.com";
+const SCHEMA_START = "<!-- book-schema:start";
+const SCHEMA_END = "<!-- book-schema:end -->";
 const checkOnly = process.argv.includes("--check");
 
 const descriptions = JSON.parse(readFileSync(JSON_FILE, "utf8"));
@@ -39,6 +46,20 @@ function paragraphs(text) {
     .join("");
 }
 
+// The title cell holds the title as a link to its cover, so strip the markup
+// before matching it against a key in the JSON file.
+function cellText(html) {
+  return String(html)
+    .replace(/<[^>]*>/g, "")
+    .trim();
+}
+
+// The cover images are named after the title, the same rule assets/books.js
+// follows when it builds the hover preview and the lightbox.
+function coverUrl(title) {
+  return `${SITE_URL}/assets/books/images/${encodeURIComponent(title)}.jpg`;
+}
+
 const rowPattern =
   /<tr><td>(.*?)<\/td><td>(.*?)<\/td><td class="desc-col"[^>]*>([\s\S]*?)<\/td><td class="price-col"[^>]*>(.*?)<\/td><\/tr>/g;
 
@@ -49,11 +70,12 @@ const LABEL_PRICE = ' data-label="Price"';
 
 const used = new Set();
 const problems = [];
+const products = [];
 
 const updated = page.replace(
   rowPattern,
-  (row, title, author, oldDescription, price) => {
-    const key = title.trim();
+  (row, titleCell, authorCell, oldDescription, price) => {
+    const key = cellText(titleCell);
 
     if (!Object.prototype.hasOwnProperty.call(descriptions, key)) {
       problems.push(`no entry in ${JSON_FILE} for the book "${key}"`);
@@ -64,11 +86,32 @@ const updated = page.replace(
 
     const description = paragraphs(descriptions[key]);
 
+    const amount = String(price).match(/(\d+(?:\.\d+)?)/);
+    if (amount) {
+      products.push({
+        "@type": "Product",
+        name: key,
+        image: coverUrl(key),
+        author: { "@type": "Person", name: cellText(authorCell) },
+        offers: {
+          "@type": "Offer",
+          price: Number(amount[1]).toFixed(2),
+          priceCurrency: "CAD",
+          availability: "https://schema.org/InStock",
+          itemCondition: "https://schema.org/NewCondition",
+          url: `${SITE_URL}/books-for-sale`,
+          seller: { "@type": "Organization", name: "Goderich Chess Club Inc." },
+        },
+      });
+    } else {
+      problems.push(`the price "${price}" for "${key}" is not a number`);
+    }
+
     if (description === oldDescription && row.includes(LABEL_DESC)) {
       return row;
     }
 
-    return `<tr><td>${title}</td><td>${author}</td><td class="desc-col"${LABEL_DESC}>${description}</td><td class="price-col"${LABEL_PRICE}>${price}</td></tr>`;
+    return `<tr><td>${titleCell}</td><td>${authorCell}</td><td class="desc-col"${LABEL_DESC}>${description}</td><td class="price-col"${LABEL_PRICE}>${price}</td></tr>`;
   }
 );
 
@@ -84,8 +127,28 @@ if (problems.length) {
   process.exit();
 }
 
-if (updated === page) {
-  console.log(`${PAGE}: descriptions match ${JSON_FILE}`);
+const schemaBlock = [
+  `${SCHEMA_START} - generated from the price table by scripts/generate-books-table.mjs. Do not edit by hand. -->`,
+  '<script type="application/ld+json">',
+  JSON.stringify({ "@context": "https://schema.org", "@graph": products }, null, 2),
+  "</script>",
+  SCHEMA_END,
+].join("\n");
+
+function replaceSchema(html) {
+  const start = html.indexOf(SCHEMA_START);
+  const end = html.indexOf(SCHEMA_END);
+  if (start === -1 || end === -1 || end < start) {
+    throw new Error(`generate-books-table: ${SCHEMA_START} markers not found in ${PAGE}`);
+  }
+  const before = html.slice(0, start).replace(/[ \t]+$/, "");
+  return before + schemaBlock + html.slice(end + SCHEMA_END.length);
+}
+
+const withSchema = replaceSchema(updated);
+
+if (withSchema === page) {
+  console.log(`${PAGE}: descriptions and book structured data match`);
   process.exit();
 }
 
@@ -97,5 +160,5 @@ if (checkOnly) {
   process.exit();
 }
 
-writeFileSync(PAGE, updated);
-console.log(`${PAGE}: descriptions rebuilt from ${JSON_FILE}`);
+writeFileSync(PAGE, withSchema);
+console.log(`${PAGE}: descriptions rebuilt and ${products.length} book(s) written as structured data`);
