@@ -1226,6 +1226,19 @@ A banner will not go away
       false, or correct the deadline in assets/banner.json. Do not delete past
       event entries - they hide on their own once their deadline passes.
 
+A banner edit fails the checks and the site does not update
+      The banner text is in two places: assets/banner.json, and a copy of it
+      written into index.html. Editing the JSON alone leaves the page saying
+      the old sentence, so the "announcement banner" check fails and the deploy
+      stops before it publishes anything. Run both scripts, then commit:
+
+            node scripts/render-banner.mjs        # rewrites index.html
+            node scripts/stamp-last-updated.mjs   # refreshes its footer date
+
+      Commit assets/banner.json, index.html, assets/last-updated.json and
+      sitemap.xml together. Never edit the banner text in index.html by hand:
+      the next deploy overwrites it.
+
 
 ==============================================================================
 Questions, or a change that does not fit anything above: open an issue in the
