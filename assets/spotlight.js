@@ -1,13 +1,14 @@
 (function () {
   "use strict";
 
-  // Card spotlight: tracks the pointer over the weekly meeting card, content
-  // cards (such as Club Rules) and tournament cards, and writes --mouse-x and
-  // --mouse-y onto the hovered card. style.css uses those values to draw a
-  // soft gold glow around the border near the pointer. Mouse and pen only;
-  // touch screens and visitors who ask for reduced motion keep plain cards.
+  // Card spotlight: tracks the pointer over weekly meeting cards, content
+  // cards (such as Club Rules), tournament cards, sponsor cards, blog post
+  // cards and merch products, and writes --mouse-x and --mouse-y onto the
+  // hovered card. style.css uses those values to draw a soft gold glow around
+  // the border near the pointer. Mouse and pen only; touch screens and
+  // visitors who ask for reduced motion keep plain cards.
 
-  var SELECTOR = ".meeting-card, .content-card, .tournament-card";
+  var SELECTOR = ".meeting-card, .content-card, .tournament-card, .sponsor-card, .post-card, .merch-product";
   var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
   if (motion.matches || !fine.matches) return;

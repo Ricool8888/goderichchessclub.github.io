@@ -7,6 +7,7 @@
   // closes the menu, arrow keys move through the items and Tab stays inside
   // it. A visible "Keyboard shortcuts" button and hint are added to the
   // footer, so visitors can find the shortcut without knowing it in advance.
+  // On pages with a search box, / focuses it and Escape clears what was typed.
 
   var overlay = null;
   var panel = null;
@@ -17,6 +18,14 @@
     if (target.isContentEditable) return true;
     var tag = target.tagName;
     return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
+
+  function visibleSearchInput() {
+    var inputs = document.querySelectorAll('input[type="search"]');
+    for (var i = 0; i < inputs.length; i++) {
+      if (inputs[i].getClientRects().length) return inputs[i];
+    }
+    return null;
   }
 
   function items() {
@@ -117,6 +126,17 @@
     if (!overlay || event.defaultPrevented) return;
 
     var typing = isTyping(event.target);
+
+    if (overlay.hidden && (event.key === "Escape" || event.key === "Esc")) {
+      var field = document.activeElement;
+      if (field && field.matches && field.matches('input[type="search"]') && field.value) {
+        event.preventDefault();
+        field.value = "";
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+      }
+    }
+
     var isShiftD = event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey &&
       (event.key === "D" || event.key === "d");
     if (isShiftD && !typing) {
@@ -155,6 +175,17 @@
     }
 
     if (event.altKey) return;
+
+    if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !typing) {
+      var search = visibleSearchInput();
+      if (search) {
+        event.preventDefault();
+        search.focus();
+        if (typeof search.select === "function") search.select();
+        return;
+      }
+    }
+
     var isK = (event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "k" || event.key === "K");
     var isQuestion = event.key === "?" && !event.ctrlKey && !event.metaKey && !typing;
     if (!isK && !isQuestion) return;

@@ -357,9 +357,41 @@ a { color: var(--chess-green); }
 @media (max-width: 991px) {
   /* One row: the brand and the menu button, never a wrapped second line. */
   .navbar-flex { flex-wrap: nowrap; gap: 8px 10px; }
-  .nav-toggle { display: inline-flex; }
+  .nav-toggle {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    font-size: 0;
+    background-color: transparent;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 18px 2px;
+    transition: background-size 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .nav-toggle::before,
+  .nav-toggle::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.32s var(--press-spring);
+  }
+  .nav-toggle::before { transform: translate(-50%, calc(-50% - 6px)); }
+  .nav-toggle::after { transform: translate(-50%, calc(-50% + 6px)); }
+  .nav-toggle[aria-expanded="true"] { background-size: 0 2px; }
+  .nav-toggle[aria-expanded="true"]::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .nav-toggle[aria-expanded="true"]::after { transform: translate(-50%, -50%) rotate(-45deg); }
   .nav-links {
-    display: none;
+    display: flex;
     position: absolute;
     top: 100%;
     left: 0;
@@ -373,6 +405,14 @@ a { color: var(--chess-green); }
     align-items: flex-start;
     gap: 0;
     padding: 8px 24px 20px;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+    transition:
+      opacity 0.2s ease,
+      transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1),
+      visibility 0s linear 0.3s;
   }
   /*
    * Eleven links are taller than a phone in landscape. Capping the menu to the
@@ -381,12 +421,31 @@ a { color: var(--chess-green); }
    * the bottom with no way to scroll it.
    */
   .nav-links.open {
-    display: flex;
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
     max-height: calc(100vh - 100%);
     max-height: calc(100dvh - 100%);
     overflow-y: auto;
     overscroll-behavior: contain;
+    transition:
+      opacity 0.2s ease,
+      transform 0.3s var(--press-spring),
+      visibility 0s linear 0s;
   }
+  .nav-links.open > a { animation: menu-link-in 0.3s var(--press-spring) both; }
+  .nav-links.open > a:nth-of-type(1) { animation-delay: 0.02s; }
+  .nav-links.open > a:nth-of-type(2) { animation-delay: 0.04s; }
+  .nav-links.open > a:nth-of-type(3) { animation-delay: 0.06s; }
+  .nav-links.open > a:nth-of-type(4) { animation-delay: 0.08s; }
+  .nav-links.open > a:nth-of-type(5) { animation-delay: 0.1s; }
+  .nav-links.open > a:nth-of-type(6) { animation-delay: 0.12s; }
+  .nav-links.open > a:nth-of-type(7) { animation-delay: 0.14s; }
+  .nav-links.open > a:nth-of-type(8) { animation-delay: 0.16s; }
+  .nav-links.open > a:nth-of-type(9) { animation-delay: 0.18s; }
+  .nav-links.open > a:nth-of-type(10) { animation-delay: 0.2s; }
+  .nav-links.open > a:nth-of-type(11) { animation-delay: 0.22s; }
   .nav-links .nav-item { width: 100%; padding: 12px 0; border-bottom: 1px solid var(--slate-800); }
   .nav-links .nav-item.active { border-bottom: 1px solid var(--gold); }
   .nav-links .btn-join { margin-top: 12px; text-align: center; }
@@ -2866,7 +2925,24 @@ html[data-theme="light"] .site-banner-countdown {
   z-index: 200;
 }
 
-.lightbox-overlay.open { display: flex; }
+.lightbox-overlay.open {
+  display: flex;
+  animation: lightbox-overlay-in 0.2s ease both;
+}
+
+.lightbox-overlay.open .lightbox-content {
+  animation: lightbox-content-in 0.36s var(--press-spring) both;
+}
+
+@keyframes lightbox-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lightbox-content-in {
+  from { opacity: 0; transform: scale(0.92) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
 
 .lightbox-content {
   max-width: 90vw;
@@ -3842,13 +3918,19 @@ body.shortcut-open { overflow: hidden; }
    ========================================================= */
 .meeting-card,
 .content-card,
-.tournament-card {
+.tournament-card,
+.sponsor-card,
+.post-card,
+.merch-product {
   position: relative;
 }
 
 .meeting-card::after,
 .content-card::after,
-.tournament-card::after {
+.tournament-card::after,
+.sponsor-card::after,
+.post-card::after,
+.merch-product::after {
   content: "";
   position: absolute;
   inset: -1px;
@@ -3874,14 +3956,20 @@ body.shortcut-open { overflow: hidden; }
 
 .meeting-card.spotlight-lit::after,
 .content-card.spotlight-lit::after,
-.tournament-card.spotlight-lit::after {
+.tournament-card.spotlight-lit::after,
+.sponsor-card.spotlight-lit::after,
+.post-card.spotlight-lit::after,
+.merch-product.spotlight-lit::after {
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .meeting-card::after,
   .content-card::after,
-  .tournament-card::after { display: none; }
+  .tournament-card::after,
+  .sponsor-card::after,
+  .post-card::after,
+  .merch-product::after { display: none; }
 }
 
 @media print {
@@ -3889,7 +3977,10 @@ body.shortcut-open { overflow: hidden; }
   .nav-pill { display: none !important; }
   .meeting-card::after,
   .content-card::after,
-  .tournament-card::after { display: none !important; }
+  .tournament-card::after,
+  .sponsor-card::after,
+  .post-card::after,
+  .merch-product::after { display: none !important; }
 }
 
 /* =========================================================
@@ -4026,6 +4117,113 @@ html[data-theme="light"] .site-header.is-scrolled {
   .calendar-day:active { scale: none !important; }
 }
 
+/* =========================================================
+   ROUND 3 UX: TOURNAMENT TABS, CALENDAR SLIDE, FAQ CONTROLS
+   ========================================================= */
+
+/* Sliding gold thumb on the tournament tabs (assets/tournaments.js).
+   Without the script the active tab keeps its gold background above. */
+.tab-row { position: relative; }
+.tab-btn { position: relative; z-index: 1; }
+.tab-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  display: block;
+  border-radius: 10px;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+}
+.tab-thumb.is-visible { opacity: 1; }
+.tab-thumb.is-ready {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1),
+    width 0.35s cubic-bezier(0.22, 0.8, 0.3, 1),
+    height 0.25s ease,
+    opacity 0.2s ease;
+}
+.tab-row.has-thumb .tab-btn.active { background: transparent; color: var(--navy-950); }
+
+@keyframes menu-link-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Directional month slide (assets/calendar.js). */
+@keyframes calendar-slide-next {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes calendar-slide-prev {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes calendar-slide-fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.calendar-slide-next { animation: calendar-slide-next 0.28s cubic-bezier(0.22, 0.8, 0.3, 1) both; }
+.calendar-slide-prev { animation: calendar-slide-prev 0.28s cubic-bezier(0.22, 0.8, 0.3, 1) both; }
+.calendar-slide-fade { animation: calendar-slide-fade 0.24s ease both; }
+
+/* FAQ expand / collapse all and per-question links (assets/faq.js). */
+.faq-controls { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.faq-toggle-all {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--slate-200);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  scale: 1;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    scale 0.34s var(--press-spring);
+}
+.faq-toggle-all:hover { color: var(--gold); border-color: var(--gold); background: var(--gold-10); }
+.faq-toggle-all:active { scale: 0.96; }
+.faq-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+.faq-permalink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  color: var(--slate-400);
+  text-decoration: none;
+  border-left: 1px solid transparent;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.faq-permalink:hover { color: var(--gold); background: var(--gold-10); border-left-color: var(--gold-20); }
+.faq-permalink svg { width: 16px; height: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-links,
+  .nav-links.open { transition: none !important; }
+  .nav-links.open > a { animation: none !important; }
+  .nav-toggle,
+  .nav-toggle::before,
+  .nav-toggle::after { transition: none !important; }
+  .tab-thumb,
+  .faq-toggle-all { transition: none !important; }
+  .faq-toggle-all:active { scale: none !important; }
+  .calendar-slide-next,
+  .calendar-slide-prev,
+  .calendar-slide-fade,
+  .lightbox-overlay.open,
+  .lightbox-overlay.open .lightbox-content { animation: none !important; }
+}
+
 @media print {
-  .action-toast { display: none !important; }
+  .action-toast,
+  .faq-controls,
+  .faq-permalink { display: none !important; }
 }

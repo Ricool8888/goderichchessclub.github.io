@@ -9,6 +9,9 @@
     activeTab: "upcoming"
   };
 
+  var tabRow = null;
+  var tabThumb = null;
+
   function render() {
     var panel = document.getElementById("tournamentGrid");
     var firstSteps = document.getElementById("firstTournament");
@@ -47,6 +50,7 @@
 
     state.activeTab = match.getAttribute("data-tab");
     render();
+    updateTabThumb();
   }
 
   function tabFromHash() {
@@ -122,7 +126,42 @@
     }
   }
 
+  function updateTabThumb() {
+    if (!tabThumb || !tabRow) return;
+    var active = tabRow.querySelector(".tab-btn.active");
+    if (!active || !active.offsetWidth) {
+      tabThumb.classList.remove("is-visible");
+      return;
+    }
+    tabThumb.style.width = active.offsetWidth + "px";
+    tabThumb.style.height = active.offsetHeight + "px";
+    tabThumb.style.transform = "translate3d(" + active.offsetLeft + "px, " + active.offsetTop + "px, 0)";
+    tabThumb.classList.add("is-visible");
+  }
+
+  function setupTabThumb() {
+    tabRow = document.querySelector(".tab-row");
+    if (!tabRow) return;
+    tabRow.classList.add("has-thumb");
+    tabThumb = document.createElement("span");
+    tabThumb.className = "tab-thumb";
+    tabThumb.setAttribute("aria-hidden", "true");
+    tabRow.insertBefore(tabThumb, tabRow.firstChild);
+    updateTabThumb();
+    // Only glide after the first position is set, so the thumb does not slide
+    // in from the corner on page load.
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        if (tabThumb) tabThumb.classList.add("is-ready");
+      });
+    });
+    window.addEventListener("resize", updateTabThumb);
+    if (window.ResizeObserver) new ResizeObserver(updateTabThumb).observe(tabRow);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateTabThumb);
+  }
+
   function init() {
+    setupTabThumb();
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var name = btn.getAttribute("data-tab");
@@ -135,7 +174,6 @@
 
     // Arrow keys (and Home/End) move between tabs; Enter/Space is already
     // handled by the buttons themselves.
-    var tabRow = document.querySelector(".tab-row");
     if (tabRow) {
       tabRow.addEventListener("keydown", function (e) {
         var keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
