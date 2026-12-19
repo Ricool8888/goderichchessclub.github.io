@@ -3124,7 +3124,6 @@ html[data-theme="dark"] .theme-toggle .icon-sun,
 html[data-theme="dark"] .theme-toggle .icon-moon {
   display: block !important;
   visibility: visible !important;
-  opacity: 1 !important;
 }
 
 /* =========================================================
@@ -3308,4 +3307,295 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 
 @media print {
   .magnetic-btn { transform: none !important; }
+}
+
+/* =========================================================
+   CROSS-DOCUMENT PAGE TRANSITIONS
+   Browsers that support view transitions cross-fade from one
+   page to the next. Browsers without support load the page as
+   before; no script is involved.
+   ========================================================= */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* =========================================================
+   THEME SWITCH WIPE AND ICON MORPH
+   theme.js adds .theme-wiping around the same-page view
+   transition. The old view stays put and the new one opens
+   in a circle from the click point or toggle.
+   ========================================================= */
+html.theme-wiping,
+html.theme-wiping *,
+html.theme-wiping *::before,
+html.theme-wiping *::after {
+  transition: none !important;
+}
+
+html.theme-wiping::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+
+html.theme-wiping::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-wipe 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  clip-path: circle(0 at var(--theme-wipe-x, 50%) var(--theme-wipe-y, 100%));
+}
+
+@keyframes theme-wipe {
+  from { clip-path: circle(0 at var(--theme-wipe-x, 50%) var(--theme-wipe-y, 100%)); }
+  to { clip-path: circle(var(--theme-wipe-r, 150vmax) at var(--theme-wipe-x, 50%) var(--theme-wipe-y, 100%)); }
+}
+
+.theme-toggle {
+  transition:
+    transform 0.15s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.theme-toggle:active { transform: scale(0.94); }
+
+.theme-toggle .theme-option svg {
+  transition: transform 0.35s ease, opacity 0.25s ease;
+}
+
+html[data-theme="light"] .theme-toggle .theme-option-light svg,
+html:not([data-theme="light"]) .theme-toggle .theme-option-dark svg {
+  transform: rotate(0deg) scale(1);
+  opacity: 1;
+}
+
+html[data-theme="light"] .theme-toggle .theme-option-dark svg {
+  transform: rotate(-90deg) scale(0.6);
+  opacity: 0.55;
+}
+
+html:not([data-theme="light"]) .theme-toggle .theme-option-light svg {
+  transform: rotate(90deg) scale(0.6);
+  opacity: 0.55;
+}
+
+html[data-theme="light"] .theme-toggle.theme-icon-morph .theme-option-light svg,
+html:not([data-theme="light"]) .theme-toggle.theme-icon-morph .theme-option-dark svg {
+  animation: theme-icon-morph 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes theme-icon-morph {
+  0% { transform: rotate(-90deg) scale(0.35); }
+  65% { transform: rotate(12deg) scale(1.15); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* =========================================================
+   COPY BUTTONS AND TOAST
+   Small copy icon next to the club email and the meeting
+   addresses (assets/copy.js copies the button's data-copy).
+   ========================================================= */
+.copy-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.address-sub.copy-line { display: flex; }
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--slate-400);
+  cursor: pointer;
+  vertical-align: middle;
+  margin-left: 6px;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.copy-line .copy-btn { margin-left: 0; }
+
+.copy-btn:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-10);
+}
+
+.copy-btn svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.copy-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 300;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--gold);
+  color: var(--navy-950);
+  font-weight: 700;
+  font-size: 15px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+}
+
+.copy-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+@media (max-width: 480px) {
+  .copy-toast { right: 16px; bottom: 16px; }
+}
+
+/* =========================================================
+   KEYBOARD SHORTCUT PALETTE
+   The menu itself is built by assets/shortcuts.js.
+   ========================================================= */
+body.shortcut-open { overflow: hidden; }
+
+.shortcut-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(12vh, 24px) 16px 24px;
+  background: var(--modal-overlay-bg);
+}
+
+.shortcut-overlay[hidden] { display: none; }
+
+.shortcut-panel {
+  width: min(100%, 440px);
+  padding: 18px;
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  background: var(--navy-800);
+  color: var(--slate-100);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+}
+
+.shortcut-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.shortcut-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.shortcut-close {
+  padding: 2px 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--slate-400);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.shortcut-close:hover { color: var(--gold); }
+
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--navy-950);
+  color: var(--slate-100);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.shortcut-item:hover,
+.shortcut-item:focus-visible {
+  border-color: var(--gold);
+  background: var(--gold-10);
+  color: var(--white);
+}
+
+.shortcut-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--slate-400);
+}
+
+.shortcut-foot {
+  margin: 12px 2px 0;
+  font-size: 12px;
+  color: var(--slate-400);
+}
+
+.shortcut-foot kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--control-border);
+  border-radius: 5px;
+  background: var(--navy-900);
+  color: var(--slate-200);
+  font-family: inherit;
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle:active { transform: none; }
+  .theme-toggle .theme-option svg { transition: none; }
+  .theme-toggle.theme-icon-morph .theme-option svg { animation: none; }
+}
+
+@media print {
+  .copy-btn,
+  .copy-toast,
+  .shortcut-overlay { display: none !important; }
 }
