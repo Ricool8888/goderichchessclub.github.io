@@ -519,6 +519,33 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateViewThumb);
   }
 
+  function animateMonth(kind) {
+    if (!kind) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var grid = document.getElementById("calendarGrid");
+    var list = document.getElementById("calendarList");
+    var target = grid && !grid.hidden ? grid : (list && !list.hidden ? list : null);
+    if (!target) return;
+
+    var classes = ["calendar-slide-next", "calendar-slide-prev", "calendar-slide-fade"];
+    classes.forEach(function (cls) { target.classList.remove(cls); });
+    if (target._monthSlideEnd) {
+      target.removeEventListener("animationend", target._monthSlideEnd);
+      target._monthSlideEnd = null;
+    }
+
+    var cls = kind === "next" ? "calendar-slide-next" : kind === "prev" ? "calendar-slide-prev" : "calendar-slide-fade";
+    // Restart the animation when a second move happens before the first ends.
+    void target.offsetWidth;
+    target.classList.add(cls);
+    target._monthSlideEnd = function () {
+      target.classList.remove(cls);
+      target.removeEventListener("animationend", target._monthSlideEnd);
+      target._monthSlideEnd = null;
+    };
+    target.addEventListener("animationend", target._monthSlideEnd);
+  }
+
   function init() {
     setupViewThumb();
     document.getElementById("prevMonthBtn").addEventListener("click", function () {
@@ -526,12 +553,14 @@
       state.viewMonth--;
       if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
       render();
+      animateMonth("prev");
     });
     document.getElementById("nextMonthBtn").addEventListener("click", function () {
       state.selectedIso = null;
       state.viewMonth++;
       if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
       render();
+      animateMonth("next");
     });
     document.getElementById("todayBtn").addEventListener("click", function () {
       var now = new Date();
@@ -539,6 +568,7 @@
       state.viewYear = now.getFullYear();
       state.viewMonth = now.getMonth();
       render();
+      animateMonth("fade");
     });
     document.getElementById("monthViewBtn").addEventListener("click", function () { setView("month"); });
     document.getElementById("listViewBtn").addEventListener("click", function () { setView("list"); });
@@ -571,6 +601,7 @@
         var focusIso = toISODate(state.viewYear, state.viewMonth, Math.min(dayNumber, lastDay));
         state.gridFocusIso = focusIso;
         render();
+        animateMonth(e.key === "PageUp" ? "prev" : "next");
         var nextBtn = document.querySelector('#calendarGrid .calendar-day[data-iso="' + focusIso + '"]');
         if (nextBtn) focusGridDay(nextBtn);
         return;

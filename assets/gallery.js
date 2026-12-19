@@ -157,23 +157,33 @@
       }
     });
 
-    // Swipe left / right on touch screens.
+    // Swipe left / right on touch screens. A mostly vertical drag is ignored
+    // so scrolling or dragging the caption never changes the photo by mistake.
     var touchStartX = null;
+    var touchStartY = null;
 
     if (overlay) {
       overlay.addEventListener("touchstart", function (e) {
         touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
       }, { passive: true });
 
       overlay.addEventListener("touchend", function (e) {
         if (touchStartX === null) return;
 
         var dx = e.changedTouches[0].clientX - touchStartX;
+        var dy = e.changedTouches[0].clientY - touchStartY;
         touchStartX = null;
+        touchStartY = null;
 
-        if (Math.abs(dx) < 40) return;
+        if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
 
         showPhoto(currentPhotoIndex + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+
+      overlay.addEventListener("touchcancel", function () {
+        touchStartX = null;
+        touchStartY = null;
       }, { passive: true });
     }
   }

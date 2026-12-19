@@ -87,11 +87,13 @@ SHARED
       partials/header.html        the menu bar, identical on every page
       partials/footer.html        the footer, identical on every page
       assets/style.css            all styling
-      assets/nav.js               mobile menu behaviour
+      assets/nav.js               mobile menu open/close behaviour and desktop
+                                  highlight pill
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
       assets/copy.js              copy buttons and the bottom-corner toast
       assets/action-feedback.js   checkmark feedback for calendar / email actions
-      assets/shortcuts.js         the ? / Ctrl+K shortcut palette
+      assets/shortcuts.js         the ? / Ctrl+K shortcut palette, plus / to
+                                  focus Search and Escape to clear it
       assets/spotlight.js         card border glow that follows the pointer
       assets/theme.js             light / dark mode toggle
       assets/share.js             share button in the social row
@@ -180,8 +182,9 @@ posts-and-news.html - Posts / News
       scripts/render-posts.mjs during deploy, so each one has its own address
       (#post-id), is readable with JavaScript off, and is listed in the page's
       BlogPosting structured data. assets/blog.js adds the search box, the
-      category and month filters and the "Read more" buttons on top. Visitors
-      cannot submit posts; publishing means editing the JSON.
+      category and month filters and the "Read more" buttons on top. Post
+      cards also pick up the pointer spotlight (section 5). Visitors cannot
+      submit posts; publishing means editing the JSON.
 
 events-calendar.html - Events Calendar
       Month grid plus a list view of what is coming up (a visitor's last choice
@@ -203,15 +206,19 @@ events-calendar.html - Events Calendar
       Enter opens the day dialog. The day last opened keeps a gold selected
       ring. The Month / List switch has a sliding gold thumb behind the active
       choice, drawn by assets/calendar.js; without scripts the active button
-      keeps its plain gold background.
+      keeps its plain gold background. Moving months with the arrows, Page Up /
+      Page Down or Today slides the grid or list in from the matching side
+      (Today fades in); reduced-motion visitors get the new month at once.
 
 tournaments.html - Tournaments
       Three tabs: Upcoming, Completed, and a first-timer guide (joining the
       CFC, registering, rules, notation, penalties). The cards in the first two
       tabs are written into the page from assets/tournaments.json by
       scripts/render-tournaments.mjs during deploy, so they are in the HTML and
-      do not need JavaScript; assets/tournaments.js switches tabs. The guide
-      text and the scoresheet download link are written in the HTML.
+      do not need JavaScript; assets/tournaments.js switches tabs. A sliding
+      gold thumb glides behind the active tab, like the Month / List switch on
+      the calendar; without scripts the active tab keeps its gold background.
+      The guide text and the scoresheet download link are written in the HTML.
 
       The date decides which tab a card appears in, not the "status" field in
       the JSON: a card moves to Past by itself on the day after its end date.
@@ -228,12 +235,14 @@ sponsors.html - Sponsors
 
       The "Visit website" links carry rel="sponsored": they are paid or
       in-kind advertising, and search engines are told so. Keep that on a new
-      sponsor's link (section 11, CHANGE A SPONSOR).
+      sponsor's link (section 11, CHANGE A SPONSOR). Sponsor cards pick up the
+      pointer spotlight (section 5).
 
 merch.html - Merch
       One card per item: photo, name, description. Then "Interested in
       Ordering?" and the refund policy. Orders arrive by email, so there is
-      nothing to update on the site when stock changes.
+      nothing to update on the site when stock changes. Merch cards pick up the
+      pointer spotlight (section 5).
 
 gallery.html - Gallery
       Photos grouped into sections, written into the page from
@@ -242,7 +251,9 @@ gallery.html - Gallery
       small WebP copies and loads them lazily, so a large gallery does not slow
       the page down. assets/gallery.js adds the fade-in as photos scroll into
       view and the lightbox, which opens the 1600 px WebP rather than the
-      multi-megabyte camera original.
+      multi-megabyte camera original. The lightbox opens with a short scale
+      and fade spring; on touch screens, swipe left or right to change photo
+      (a mostly vertical drag is ignored so scrolling never changes it).
 
 faq.html - FAQ
       Nineteen collapsible question/answer pairs written directly in the HTML.
@@ -250,6 +261,9 @@ faq.html - FAQ
       regenerated from those same pairs during deploy, so the two cannot drift.
       The plus icon presses in slightly and springs through its 45-degree turn
       through the shared press-spring curve; the whole question panel stays put.
+      assets/faq.js adds an Expand / Collapse all answers button above the list
+      and a link icon next to each question; opening a question link
+      (#faq-q-4) expands that question and scrolls it to the top.
 
 books-for-sale.html - Books for sale
       A hand-written price table: title, author, description, price. Every
@@ -651,10 +665,12 @@ SHARED SCRIPTS (assets/)
       nav.js            Mobile menu: the hamburger opens it, Escape closes it
                         and returns focus to the button, a click outside closes
                         it. Its accessible name is always "Menu", and
-                        aria-expanded says whether it is open. Also draws the
-                        sliding highlight pill behind the active and hovered
-                        menu items on desktop. Also adds the soft shadow to
-                        the sticky header after the page scrolls past the top
+                        aria-expanded says whether it is open. On phones the
+                        panel slides and fades in while the links stagger into
+                        place, and the three-bar icon morphs into an X. Also
+                        draws the sliding highlight pill behind the active and
+                        hovered menu items on desktop. Also adds the soft shadow
+                        to the sticky header after the page scrolls past the top
                         (see below). Included by every page.
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
@@ -680,12 +696,14 @@ SHARED SCRIPTS (assets/)
                         live-region toast (see below).
       shortcuts.js      The keyboard shortcut palette: ? or Ctrl/Cmd + K opens
                         a menu for Events, Tournaments, Rules and the theme
-                        switch, and Shift + D toggles dark mode directly. Adds
-                        the "Keyboard shortcuts" button and hint to the footer
-                        (see below).
-      spotlight.js      Makes the border of the Weekly Meetings card, content
-                        cards (including Club Rules) and tournament cards glow
-                        softly near the pointer (see below).
+                        switch, and Shift + D toggles dark mode directly. On
+                        pages with a search box, / focuses it and Escape clears
+                        it. Adds the "Keyboard shortcuts" button and hint to
+                        the footer (see below).
+      spotlight.js      Makes the border of meeting cards, content cards
+                        (including Club Rules), tournament cards, sponsor
+                        cards, blog post cards and merch products glow softly
+                        near the pointer (see below).
       style.css         Every style used on the site, including the mobile
                         and dark-mode rules. Page-specific blocks are commented.
       ics.js            Builds the .ics file behind an "add to calendar"
@@ -695,8 +713,9 @@ SHARED SCRIPTS (assets/)
       calendar.js       Draws the Events Calendar page from
                         assets/meetings.json, tournaments.json, events.json
                         and closures.json. Also draws the sliding Month / List
-                        thumb, the selected-day ring and the keyboard
-                        navigation (arrow keys, Home/End, Page Up / Page Down).
+                        thumb, the selected-day ring, the directional month
+                        slide and the keyboard navigation (arrow keys,
+                        Home/End, Page Up / Page Down).
       banner.js         Shows the announcement strip written into the page
                         from assets/banner.json.
       puzzle-loader.js  Waits until the puzzle is nearly on screen, loads the
@@ -710,7 +729,10 @@ SHARED SCRIPTS (assets/)
                         Google Maps is not contacted until asked.
       blog.js  faq.js  gallery.js  tournaments.js  books.js
                         Search, filters, collapsibles, the lightbox and the
-                        tabs on those pages.
+                        tabs on those pages. faq.js adds the Expand / Collapse
+                        all button and question links; gallery.js adds the
+                        lightbox open spring and touch swipe; tournaments.js
+                        draws the sliding tab thumb.
 
       assets/vendor/ holds two third-party libraries (chessground, chess.js)
       and their stylesheets. They are served from the site instead of a CDN,
@@ -743,10 +765,12 @@ SHARED SCRIPTS (assets/)
 
       Left alone by the magnetic lean on purpose: the social media buttons and
       their share menu, the menu bar (including Contact Us), the theme switch,
-      the calendar day squares and the Month / List switch. The share button
-      has its own press detent, the calendar day squares have their own press
-      state and selected ring, and the Month / List switch has its own sliding
-      thumb.
+      the calendar day squares, the Month / List switch and the selected
+      tournament tab. The share button has its own press detent, the calendar
+      day squares have their own press state and selected ring, and the Month /
+      List switch and tournament tabs have their own sliding thumbs. The
+      selected tournament tab stays seated on its thumb; the other tabs still
+      lean toward the pointer.
 
       To add or remove a kind of button, edit the SELECTOR list at the top of
       assets/magnetic.js. To turn the effect off everywhere, delete the
@@ -782,8 +806,9 @@ SHARED SCRIPTS (assets/)
       seconds. Add the script to a new page if you add one of those buttons.
 
       All the press and spring motion added for copy, share, the FAQ icon, the
-      calendar days and the Month / List thumb turns off for reduced-motion
-      visitors; those controls still change state at once.
+      calendar days, the Month / List and tournament tab thumbs, the mobile
+      menu, the calendar month slide and the lightbox turns off for
+      reduced-motion visitors; those controls still change state at once.
 
       SHORTCUT PALETTE
 
@@ -792,9 +817,12 @@ SHARED SCRIPTS (assets/)
       Tournaments, Rules and Toggle Dark Mode. Press Shift + D to toggle dark
       mode directly from anywhere outside a text field. Escape closes the
       menu, arrow keys move through it, and shortcuts are ignored while typing
-      in a field. The script also adds a "Keyboard shortcuts" button and a
-      short key hint to the footer of those pages, so visitors can find the
-      menu without knowing the shortcut in advance.
+      in a field. On pages with a search box (currently Posts / News), / moves
+      focus into Search and selects any text there, and Escape while in the
+      box clears it and refreshes the results. The script also adds a
+      "Keyboard shortcuts" button and a short key hint to the footer of those
+      pages, so visitors can find the menu without knowing the shortcut in
+      advance.
 
       PAGE TRANSITIONS AND THEME WIPE
 
@@ -824,9 +852,10 @@ SHARED SCRIPTS (assets/)
 
       CARD SPOTLIGHT AND NAV PILL
 
-      assets/spotlight.js is loaded by Home, About, Accessibility, Privacy and
-      Tournaments, the pages with meeting, content or tournament cards. It
-      sets --mouse-x and --mouse-y on the hovered card; style.css paints a soft
+      assets/spotlight.js is loaded by Home, About, Accessibility, Privacy,
+      Tournaments, Sponsors, Posts / News and Merch, the pages with meeting,
+      content, tournament, sponsor, post or merch cards. It sets --mouse-x,
+      --mouse-y and a lit class on the hovered card; style.css paints a soft
       gold ring at the border near the pointer. It does nothing on touch
       screens or for reduced-motion visitors.
 

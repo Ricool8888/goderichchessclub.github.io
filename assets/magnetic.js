@@ -97,6 +97,9 @@
   function eligible(el) {
     if (el.disabled) return false;
     if (el.getAttribute("aria-disabled") === "true") return false;
+    // The selected tournament tab stays seated on its sliding gold thumb, so
+    // the two never drift apart while the pointer passes over the tab.
+    if (el.classList.contains("tab-btn") && el.classList.contains("active")) return false;
     return el.getClientRects().length > 0;
   }
 
