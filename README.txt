@@ -89,6 +89,8 @@ SHARED
       assets/style.css            all styling
       assets/nav.js               mobile menu behaviour
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
+      assets/copy.js              copy buttons and the bottom-corner toast
+      assets/shortcuts.js         the ? / Ctrl+K shortcut palette
       assets/theme.js             light / dark mode toggle
       assets/share.js             share button in the social row
       assets/last-updated.js      footer date + copyright year
@@ -642,14 +644,22 @@ SHARED SCRIPTS (assets/)
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
                         delays the first paint), never by the error pages.
-      theme.js          Light/dark switch in the footer. The choice is saved in
-                        the visitor's browser, not on the site.
+      theme.js          Light/dark switch in the footer, with a circular wipe
+                        where the browser supports view transitions. The
+                        choice is saved in the visitor's browser, not on the
+                        site.
       share.js          The share button: device share sheet where available,
                         otherwise Facebook / X / copy link.
       last-updated.js   Writes the copyright year and the footer date.
       magnetic.js       Makes the action buttons on the Home, Events Calendar,
                         Tournaments, Sponsors and Merch pages lean toward the
                         mouse pointer and spring back (see below).
+      copy.js           Copies the club email or a meeting address to the
+                        clipboard and shows a short "Copied to clipboard!"
+                        toast (see below).
+      shortcuts.js      The keyboard shortcut palette: ? or Ctrl/Cmd + K opens
+                        a menu for Events, Tournaments, Rules and the theme
+                        switch (see below).
       style.css         Every style used on the site, including the mobile
                         and dark-mode rules. Page-specific blocks are commented.
       ics.js            Builds the .ics file behind an "add to calendar"
@@ -694,6 +704,32 @@ SHARED SCRIPTS (assets/)
       To add or remove a kind of button, edit the SELECTOR list at the top of
       assets/magnetic.js. To turn the effect off everywhere, delete the
       <script src="assets/magnetic.js"> line from the five pages.
+
+      COPY BUTTONS AND TOAST
+
+      assets/copy.js is loaded by the pages that show a copy icon next to
+      goderichchessclub@gmail.com (Home, Sponsors, Accessibility, Books for
+      sale, FAQ and Privacy), and by the Home page for the two meeting
+      addresses. A copy button is an ordinary <button> with
+      class="copy-btn" and data-copy="the text to copy"; add the script to a
+      new page if you put one there. The toast is a live region, so screen
+      readers announce it.
+
+      SHORTCUT PALETTE
+
+      assets/shortcuts.js is loaded by the 12 content pages (not the error
+      pages). Press ? or Ctrl/Cmd + K to open a small menu with Events,
+      Tournaments, Rules and Toggle Dark Mode. Escape closes it, arrow keys
+      move through it, and shortcuts are ignored while typing in a field.
+
+      PAGE TRANSITIONS AND THEME WIPE
+
+      style.css turns on the browser's own cross-document view transitions
+      (@view-transition { navigation: auto; }), so browsers that support it
+      fade between pages with no extra script. theme.js uses the same browser
+      feature for the theme switch: the new theme opens in a circle from the
+      toggle and the sun/moon icons turn into place. Browsers without support,
+      and visitors who ask for reduced motion, switch instantly.
 
       These are shared, so a change here affects every page. Test on a phone
       width and in both themes before pushing.
