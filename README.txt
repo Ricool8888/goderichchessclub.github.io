@@ -90,6 +90,7 @@ SHARED
       assets/nav.js               mobile menu behaviour
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
       assets/copy.js              copy buttons and the bottom-corner toast
+      assets/action-feedback.js   checkmark feedback for calendar / email actions
       assets/shortcuts.js         the ? / Ctrl+K shortcut palette
       assets/spotlight.js         card border glow that follows the pointer
       assets/theme.js             light / dark mode toggle
@@ -101,7 +102,8 @@ SHARED
       assets/live-game.js         the Live Games panel (Lichess TV)
       assets/map-facade.js        the "Show map" buttons on the home page
       assets/ics.js               builds the .ics files behind "add to calendar"
-      assets/calendar.js          draws the Events Calendar page
+      assets/calendar.js          draws the Events Calendar page, its Month / List
+                                  thumb and its keyboard navigation
       assets/vendor/              the two chess libraries the puzzle board uses
 
 BUILD / DEPLOY
@@ -196,6 +198,13 @@ events-calendar.html - Events Calendar
       Below the calendar is a short info paragraph and a link to the
       registration form.
 
+      Keyboard: arrow keys move between days, Home/End jump to the ends of the
+      week, Page Up / Page Down move a month while keeping the day number, and
+      Enter opens the day dialog. The day last opened keeps a gold selected
+      ring. The Month / List switch has a sliding gold thumb behind the active
+      choice, drawn by assets/calendar.js; without scripts the active button
+      keeps its plain gold background.
+
 tournaments.html - Tournaments
       Three tabs: Upcoming, Completed, and a first-timer guide (joining the
       CFC, registering, rules, notation, penalties). The cards in the first two
@@ -239,6 +248,8 @@ faq.html - FAQ
       Nineteen collapsible question/answer pairs written directly in the HTML.
       The page <head> also carries a "FAQPage" structured-data block that is
       regenerated from those same pairs during deploy, so the two cannot drift.
+      The plus icon presses in slightly and springs through its 45-degree turn
+      through the shared press-spring curve; the whole question panel stays put.
 
 books-for-sale.html - Books for sale
       A hand-written price table: title, author, description, price. Every
@@ -642,8 +653,9 @@ SHARED SCRIPTS (assets/)
                         it. Its accessible name is always "Menu", and
                         aria-expanded says whether it is open. Also draws the
                         sliding highlight pill behind the active and hovered
-                        menu items on desktop (see below). Included by every
-                        page.
+                        menu items on desktop. Also adds the soft shadow to
+                        the sticky header after the page scrolls past the top
+                        (see below). Included by every page.
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
                         delays the first paint), never by the error pages.
@@ -652,14 +664,20 @@ SHARED SCRIPTS (assets/)
                         choice is saved in the visitor's browser, not on the
                         site.
       share.js          The share button: device share sheet where available,
-                        otherwise Facebook / X / copy link.
+                        otherwise Facebook / X / copy link. Shows a brief
+                        checkmark on the button after a successful share or
+                        copy link.
       last-updated.js   Writes the copyright year and the footer date.
       magnetic.js       Makes the action buttons on the Home, Events Calendar,
                         Tournaments, Sponsors and Merch pages lean toward the
                         mouse pointer and spring back (see below).
       copy.js           Copies the club email or a meeting address to the
-                        clipboard and shows a short "Copied to clipboard!"
-                        toast (see below).
+                        clipboard, briefly changes its icon to a checkmark and
+                        shows a short "Copied to clipboard!" toast (see below).
+      action-feedback.js
+                        Shows a checkmark and "Added" / "Opening..." on the
+                        Add to Calendar and Get in Touch buttons, with a polite
+                        live-region toast (see below).
       shortcuts.js      The keyboard shortcut palette: ? or Ctrl/Cmd + K opens
                         a menu for Events, Tournaments, Rules and the theme
                         switch, and Shift + D toggles dark mode directly. Adds
@@ -676,7 +694,9 @@ SHARED SCRIPTS (assets/)
                         the right hour on a phone set to any time zone.
       calendar.js       Draws the Events Calendar page from
                         assets/meetings.json, tournaments.json, events.json
-                        and closures.json.
+                        and closures.json. Also draws the sliding Month / List
+                        thumb, the selected-day ring and the keyboard
+                        navigation (arrow keys, Home/End, Page Up / Page Down).
       banner.js         Shows the announcement strip written into the page
                         from assets/banner.json.
       puzzle-loader.js  Waits until the puzzle is nearly on screen, loads the
@@ -712,9 +732,21 @@ SHARED SCRIPTS (assets/)
       combines with the inline transform that assets/magnetic.js sets for the
       lean. The press and shadow are off for reduced motion.
 
-      Left alone on purpose: the social media buttons and their share menu,
-      the menu bar (including Contact Us), the theme switch, the calendar day
-      squares and the Month / List switch.
+      The lean is capped at 16px and checked against every nearby button and
+      control before it is applied. A 4px clearance is kept between borders, so
+      a leaning button never touches or overlaps another button (including its
+      border), even when they sit close together. A few tight groups also got
+      extra spacing: the home hero button row on wide screens, the
+      add-to-calendar row, calendar toolbar actions on wide screens, the puzzle
+      controls, the promotion picker, the tournament tabs and the tournament
+      links.
+
+      Left alone by the magnetic lean on purpose: the social media buttons and
+      their share menu, the menu bar (including Contact Us), the theme switch,
+      the calendar day squares and the Month / List switch. The share button
+      has its own press detent, the calendar day squares have their own press
+      state and selected ring, and the Month / List switch has its own sliding
+      thumb.
 
       To add or remove a kind of button, edit the SELECTOR list at the top of
       assets/magnetic.js. To turn the effect off everywhere, delete the
@@ -727,8 +759,31 @@ SHARED SCRIPTS (assets/)
       sale, FAQ and Privacy), and by the Home page for the two meeting
       addresses. A copy button is an ordinary <button> with
       class="copy-btn" and data-copy="the text to copy"; add the script to a
-      new page if you put one there. The toast is a live region, so screen
-      readers announce it.
+      new page if you put one there. On success the icon changes to a checkmark
+      for about 1.6 seconds, and the button has a short spring press detent.
+      The toast is a live region, so screen readers announce it.
+
+      SHARE BUTTON FEEDBACK
+
+      The share button in the social row has the same spring press detent and
+      briefly shows a checkmark after a successful device share or after
+      "Copy link" in the fallback menu. The text labels and menu behaviour are
+      unchanged.
+
+      ACTION FEEDBACK
+
+      assets/action-feedback.js is loaded by Home, Events Calendar and
+      Tournaments. It does not add new buttons: it watches clicks on
+      .btn-calendar ("Add to Calendar" on the calendar and tournament cards)
+      and .btn-rsvp ("Get in Touch" on Home). The clicked button keeps its
+      width, swaps its icon and label for a checkmark with "Added" or
+      "Opening...", and a polite live-region .action-toast announces the
+      result in the bottom corner. Both return to normal after about two
+      seconds. Add the script to a new page if you add one of those buttons.
+
+      All the press and spring motion added for copy, share, the FAQ icon, the
+      calendar days and the Month / List thumb turns off for reduced-motion
+      visitors; those controls still change state at once.
 
       SHORTCUT PALETTE
 
@@ -749,6 +804,14 @@ SHARED SCRIPTS (assets/)
       feature for the theme switch: the new theme opens in a circle from the
       toggle and the sun/moon icons turn into place. Browsers without support,
       and visitors who ask for reduced motion, switch instantly.
+
+      The sticky header has its own view-transition name, so it stays still
+      while page content cross-fades between pages. During a theme switch it
+      joins the same circular wipe. Separately, assets/nav.js adds the class
+      .is-scrolled to .site-header when the page moves past the top, which adds
+      a soft shadow. A 1px hidden sentinel at the top of the page is watched by
+      an IntersectionObserver (with a passive scroll fallback for older
+      browsers), so no scroll handler runs on every frame.
 
       SPECULATION RULES
 
