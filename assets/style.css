@@ -3281,3 +3281,31 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   }
   h1, h2, h3, h4 { break-after: avoid; }
 }
+
+/* Magnetic buttons (assets/magnetic.js). The script sets a small transform
+   while the pointer is near a button; the quick follow and the spring back
+   are timed here. The buttons in the menu bar, social row, theme switch and
+   calendar grid never get the .magnetic-btn class. */
+.magnetic-btn {
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.magnetic-btn.is-pulled {
+  transition:
+    transform 0.12s ease-out,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magnetic-btn { transition: none; }
+}
+
+@media print {
+  .magnetic-btn { transform: none !important; }
+}

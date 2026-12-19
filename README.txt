@@ -88,6 +88,7 @@ SHARED
       partials/footer.html        the footer, identical on every page
       assets/style.css            all styling
       assets/nav.js               mobile menu behaviour
+      assets/magnetic.js          magnetic buttons (lean toward the pointer)
       assets/theme.js             light / dark mode toggle
       assets/share.js             share button in the social row
       assets/last-updated.js      footer date + copyright year
@@ -646,6 +647,9 @@ SHARED SCRIPTS (assets/)
       share.js          The share button: device share sheet where available,
                         otherwise Facebook / X / copy link.
       last-updated.js   Writes the copyright year and the footer date.
+      magnetic.js       Makes the action buttons on the Home, Events Calendar,
+                        Tournaments, Sponsors and Merch pages lean toward the
+                        mouse pointer and spring back (see below).
       style.css         Every style used on the site, including the mobile
                         and dark-mode rules. Page-specific blocks are commented.
       ics.js            Builds the .ics file behind an "add to calendar"
@@ -674,6 +678,22 @@ SHARED SCRIPTS (assets/)
       and their stylesheets. They are served from the site instead of a CDN,
       so the puzzle works even if that CDN is blocked. Do not edit them; the
       README.txt inside that folder says how to update them.
+
+      MAGNETIC BUTTONS
+
+      assets/magnetic.js is loaded only by index.html, events-calendar.html,
+      tournaments.html, sponsors.html and merch.html. It makes the action
+      buttons on those pages lean a little toward the mouse pointer and spring
+      back when the pointer moves away. It does nothing on phones or tablets,
+      for keyboard users, or when the device asks for reduced motion.
+
+      Left alone on purpose: the social media buttons and their share menu,
+      the menu bar (including Contact Us), the theme switch, the calendar day
+      squares and the Month / List switch.
+
+      To add or remove a kind of button, edit the SELECTOR list at the top of
+      assets/magnetic.js. To turn the effect off everywhere, delete the
+      <script src="assets/magnetic.js"> line from the five pages.
 
       These are shared, so a change here affects every page. Test on a phone
       width and in both themes before pushing.
