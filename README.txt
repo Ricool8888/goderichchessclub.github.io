@@ -705,6 +705,13 @@ SHARED SCRIPTS (assets/)
       back when the pointer moves away. It does nothing on phones or tablets,
       for keyboard users, or when the device asks for reduced motion.
 
+      Pressing a magnetic button compresses it slightly (scale 0.97) and adds
+      an inset shadow, then releases with a small spring. The spring uses a
+      linear() timing curve, with a cubic-bezier fallback for browsers that do
+      not support linear(). The effect uses the separate scale property, so it
+      combines with the inline transform that assets/magnetic.js sets for the
+      lean. The press and shadow are off for reduced motion.
+
       Left alone on purpose: the social media buttons and their share menu,
       the menu bar (including Contact Us), the theme switch, the calendar day
       squares and the Month / List switch.
