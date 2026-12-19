@@ -2,9 +2,9 @@
   "use strict";
 
   // Copy buttons next to the club email and the two meeting addresses.
-  // Clicking one copies the value in its data-copy attribute and shows a
-  // short toast in the bottom corner. The toast is a live region, so screen
-  // readers announce it as well.
+  // Clicking one copies the value in its data-copy attribute, briefly turns
+  // its icon into a checkmark, and shows a short toast in the bottom corner.
+  // The toast is a live region, so screen readers announce it as well.
 
   var toast = null;
   var hideTimer = 0;
@@ -69,12 +69,24 @@
     return Promise.reject(new Error("copy failed"));
   }
 
+  function markCopied(button) {
+    window.clearTimeout(button._copiedTimer);
+    button.classList.remove("is-copied");
+    // Restart the pop animation when the button is clicked again quickly.
+    void button.offsetWidth;
+    button.classList.add("is-copied");
+    button._copiedTimer = window.setTimeout(function () {
+      button.classList.remove("is-copied");
+    }, 1600);
+  }
+
   document.addEventListener("click", function (event) {
     var button = event.target.closest ? event.target.closest("[data-copy]") : null;
     if (!button) return;
     var text = button.getAttribute("data-copy");
     if (!text) return;
     copy(text).then(function () {
+      markCopied(button);
       showToast("Copied to clipboard!");
     }, function () {
       showToast("Could not copy. Select the text and copy it.");

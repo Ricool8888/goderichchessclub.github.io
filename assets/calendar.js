@@ -17,8 +17,13 @@
     // "YYYY-MM-DD" -> closure reason, from assets/closures.json
     closures: {},
     // Which day button in the month grid is in the tab order.
-    gridFocusIso: null
+    gridFocusIso: null,
+    // The day last opened in the detail dialog, drawn with a clear ring.
+    selectedIso: null
   };
+
+  var viewThumb = null;
+  var viewToggle = null;
 
   // A visitor's last choice wins; otherwise small screens start in list
   // view, where the month grid gets cramped.
@@ -135,6 +140,7 @@
     document.getElementById("calendarList").hidden = !isList;
     document.getElementById("monthViewBtn").setAttribute("aria-pressed", isList ? "false" : "true");
     document.getElementById("listViewBtn").setAttribute("aria-pressed", isList ? "true" : "false");
+    updateViewThumb();
 
     if (isList) renderList(); else renderGrid();
   }
@@ -199,6 +205,7 @@
       btn.dataset.iso = iso;
       btn.tabIndex = iso === state.gridFocusIso ? 0 : -1;
       if (iso === todayISO) btn.classList.add("today");
+      if (iso === state.selectedIso) btn.classList.add("is-selected");
 
       var dayEvents = eventsForDate(iso);
       var recurring = recurringEventsForDate(iso, dayOfWeek);
@@ -270,6 +277,16 @@
     btn.tabIndex = 0;
     state.gridFocusIso = btn.dataset.iso;
     btn.focus();
+  }
+
+  // Mark the day chosen in the grid. The ring stays on it after the dialog
+  // closes, so a visitor can see which day they checked.
+  function selectDay(iso) {
+    state.selectedIso = iso;
+    var buttons = document.querySelectorAll("#calendarGrid .calendar-day");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle("is-selected", buttons[i].dataset.iso === iso);
+    }
   }
 
   function parseISODate(iso) {
@@ -392,6 +409,7 @@
   var dayModalReturnFocus = null;
 
   function openDayModal(iso, dayOfWeek) {
+    selectDay(iso);
     var overlay = document.getElementById("dayModalOverlay");
     var titleEl = document.getElementById("dayModalTitle");
     var listEl = document.getElementById("dayModalEvents");
@@ -460,19 +478,64 @@
     dayModalReturnFocus = null;
   }
 
+  function updateViewThumb() {
+    if (!viewThumb || !viewToggle) return;
+    var active = viewToggle.querySelector('.calendar-view-btn[aria-pressed="true"]');
+    if (!active || !active.offsetWidth) {
+      viewThumb.classList.remove("is-visible");
+      return;
+    }
+    viewThumb.style.width = active.offsetWidth + "px";
+    viewThumb.style.height = active.offsetHeight + "px";
+    viewThumb.style.transform = "translate3d(" + active.offsetLeft + "px, " + active.offsetTop + "px, 0)";
+    viewThumb.classList.add("is-visible");
+  }
+
+  function setupViewThumb() {
+    viewToggle = document.querySelector(".calendar-view-toggle");
+    if (!viewToggle) return;
+
+    var monthBtn = document.getElementById("monthViewBtn");
+    var listBtn = document.getElementById("listViewBtn");
+    var isList = state.view === "list";
+    if (monthBtn) monthBtn.setAttribute("aria-pressed", isList ? "false" : "true");
+    if (listBtn) listBtn.setAttribute("aria-pressed", isList ? "true" : "false");
+
+    viewToggle.classList.add("has-thumb");
+    viewThumb = document.createElement("span");
+    viewThumb.className = "calendar-view-thumb";
+    viewThumb.setAttribute("aria-hidden", "true");
+    viewToggle.insertBefore(viewThumb, viewToggle.firstChild);
+    updateViewThumb();
+    // Only glide after the first position is set, so the thumb does not slide
+    // in from the corner on page load.
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        viewThumb.classList.add("is-ready");
+      });
+    });
+    window.addEventListener("resize", updateViewThumb);
+    if (window.ResizeObserver) new ResizeObserver(updateViewThumb).observe(viewToggle);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateViewThumb);
+  }
+
   function init() {
+    setupViewThumb();
     document.getElementById("prevMonthBtn").addEventListener("click", function () {
+      state.selectedIso = null;
       state.viewMonth--;
       if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
       render();
     });
     document.getElementById("nextMonthBtn").addEventListener("click", function () {
+      state.selectedIso = null;
       state.viewMonth++;
       if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
       render();
     });
     document.getElementById("todayBtn").addEventListener("click", function () {
       var now = new Date();
+      state.selectedIso = null;
       state.viewYear = now.getFullYear();
       state.viewMonth = now.getMonth();
       render();
@@ -480,10 +543,11 @@
     document.getElementById("monthViewBtn").addEventListener("click", function () { setView("month"); });
     document.getElementById("listViewBtn").addEventListener("click", function () { setView("list"); });
 
-    // Arrow keys move between days, Home/End jump to the ends of the week.
+    // Arrow keys move between days, Home/End jump to the ends of the week,
+    // and Page Up / Page Down move a month while keeping the day number.
     // Tab moves out of the grid instead of stepping through thirty buttons.
     document.getElementById("calendarGrid").addEventListener("keydown", function (e) {
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].indexOf(e.key) === -1) return;
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].indexOf(e.key) === -1) return;
 
       var btn = e.target;
       if (!btn || !btn.parentNode || btn.parentNode.getAttribute("role") !== "gridcell") return;
@@ -496,6 +560,21 @@
       if (rowIndex === -1) return;
 
       e.preventDefault();
+
+      if (e.key === "PageUp" || e.key === "PageDown") {
+        if (!btn.dataset.iso) return;
+        var dayNumber = parseISODate(btn.dataset.iso).getDate();
+        var moved = new Date(state.viewYear, state.viewMonth + (e.key === "PageUp" ? -1 : 1), 1);
+        state.viewYear = moved.getFullYear();
+        state.viewMonth = moved.getMonth();
+        var lastDay = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+        var focusIso = toISODate(state.viewYear, state.viewMonth, Math.min(dayNumber, lastDay));
+        state.gridFocusIso = focusIso;
+        render();
+        var nextBtn = document.querySelector('#calendarGrid .calendar-day[data-iso="' + focusIso + '"]');
+        if (nextBtn) focusGridDay(nextBtn);
+        return;
+      }
 
       var target = null;
 

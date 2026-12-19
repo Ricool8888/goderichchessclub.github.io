@@ -9,6 +9,17 @@
     return { title: document.title, url: window.location.href };
   }
 
+  function markShared(button) {
+    if (!button) return;
+    window.clearTimeout(button._sharedTimer);
+    button.classList.remove("is-copied");
+    void button.offsetWidth;
+    button.classList.add("is-copied");
+    button._sharedTimer = window.setTimeout(function () {
+      button.classList.remove("is-copied");
+    }, 1600);
+  }
+
   function copyLink(url, done) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url, done); });
@@ -78,7 +89,9 @@
 
       btn.addEventListener("click", function () {
         if (navigator.share) {
-          navigator.share(shareData()).catch(function () { /* cancelled */ });
+          navigator.share(shareData()).then(function () {
+            markShared(btn);
+          }, function () { /* cancelled */ });
           return;
         }
         setOpen(menu.hidden);
@@ -116,6 +129,7 @@
       copyBtn.addEventListener("click", function () {
         copyLink(window.location.href, function () {
           copyBtn.textContent = "Link copied!";
+          markShared(btn);
           setTimeout(function () { copyBtn.textContent = "Copy link"; setOpen(false); }, 1500);
         });
       });

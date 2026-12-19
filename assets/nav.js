@@ -14,6 +14,10 @@
   // active menu item. It glides to the item under the pointer or keyboard
   // focus and returns to the active item when the pointer leaves. The pill is
   // hidden below 992px, where the menu opens as a vertical list.
+  //
+  // The same script adds the small shadow to the sticky header once the page
+  // scrolls away from the top. An IntersectionObserver watches a 1px marker
+  // at the top of the document, so no scroll listener runs on every frame.
   document.addEventListener("DOMContentLoaded", function () {
     var toggle = document.getElementById("navToggle");
     var nav = document.getElementById("primaryNav");
@@ -55,7 +59,36 @@
     });
 
     setupNavPill(nav);
+    setupHeaderElevation();
   });
+
+  function setupHeaderElevation() {
+    var header = document.querySelector(".site-header");
+    if (!header) return;
+
+    function setElevated(elevated) {
+      header.classList.toggle("is-scrolled", elevated);
+    }
+
+    if (window.IntersectionObserver) {
+      var sentinel = document.createElement("div");
+      sentinel.className = "header-sentinel";
+      sentinel.setAttribute("aria-hidden", "true");
+      document.body.insertBefore(sentinel, document.body.firstChild);
+      var observer = new IntersectionObserver(function (entries) {
+        setElevated(!entries[0].isIntersecting);
+      }, { threshold: 0 });
+      observer.observe(sentinel);
+      return;
+    }
+
+    // Older browsers: fall back to a passive scroll check.
+    function onScroll() {
+      setElevated(window.pageYOffset > 4);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
 
   function setupNavPill(nav) {
     var items = Array.prototype.slice.call(nav.querySelectorAll(".nav-item"));

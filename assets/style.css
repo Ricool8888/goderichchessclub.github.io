@@ -956,12 +956,16 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
 
 /* Month / List switch */
 .calendar-view-toggle {
+  position: relative;
   display: inline-flex;
   border: 1px solid var(--control-border);
   border-radius: 10px;
   overflow: hidden;
+  background: var(--navy-900);
 }
 .calendar-view-btn {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -974,12 +978,37 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
 .calendar-view-btn + .calendar-view-btn { border-left: 1px solid var(--control-border); }
 .calendar-view-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 .calendar-view-btn:hover { color: var(--gold); }
 .calendar-view-btn[aria-pressed="true"] { background: var(--gold); color: var(--navy-950); }
+
+/* Sliding thumb drawn by assets/calendar.js. Without the script the active
+   button keeps its gold background above. */
+.calendar-view-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  display: block;
+  border-radius: 9px;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+}
+.calendar-view-thumb.is-visible { opacity: 1; }
+.calendar-view-thumb.is-ready {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1),
+    width 0.35s cubic-bezier(0.22, 0.8, 0.3, 1),
+    height 0.25s ease,
+    opacity 0.2s ease;
+}
+.calendar-view-toggle.has-thumb .calendar-view-btn { background: transparent; }
+.calendar-view-toggle.has-thumb .calendar-view-btn + .calendar-view-btn { border-left-color: transparent; }
+.calendar-view-toggle.has-thumb .calendar-view-btn[aria-pressed="true"] { background: transparent; color: var(--navy-950); }
 
 @media (max-width: 480px) {
   .calendar-toolbar {
@@ -1047,7 +1076,12 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
   text-align: left;
   cursor: pointer;
   color: var(--slate-200);
-  transition: all 0.15s ease;
+  scale: 1;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    scale 0.3s var(--press-spring);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1057,6 +1091,16 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
 .calendar-day:hover { border-color: var(--gold-30); background: var(--calendar-day-hover-bg); }
 .calendar-day.empty { background: transparent; border: none; cursor: default; }
 .calendar-day.today { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.calendar-day.is-selected { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--gold-20); }
+.calendar-day:active {
+  scale: 0.94;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22);
+  transition:
+    border-color 0.1s ease,
+    background-color 0.1s ease,
+    box-shadow 0.08s ease-out,
+    scale 0.08s ease-out;
+}
 .calendar-day .day-number { font-size: 14px; font-weight: 700; color: var(--white); }
 .calendar-day.day-tuesday-meeting .day-number { color: var(--chess-green); }
 .calendar-day.day-friday-meeting .day-number { color: var(--friday-accent); }
@@ -2039,7 +2083,21 @@ html[data-theme="light"] .site-banner-countdown {
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  transition: transform 0.2s ease;
+  scale: 1;
+  transition:
+    transform 0.32s var(--press-spring),
+    scale 0.34s var(--press-spring),
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.faq-question:active .faq-icon {
+  scale: 0.86;
+  transition:
+    transform 0.32s var(--press-spring),
+    scale 0.08s ease-out,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .faq-item.open .faq-icon { transform: rotate(45deg); border-color: var(--gold); color: var(--gold); }
@@ -3284,8 +3342,17 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
    while the pointer is near a button; the quick follow and the spring back
    are timed here. The buttons in the menu bar, social row, theme switch and
    calendar grid never get the .magnetic-btn class. */
-.magnetic-btn {
+:root {
   --press-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --press-spring: linear(0, 0.42 16%, 0.86 34%, 1.12 50%, 1.2 60%, 1.06 74%, 1.01 86%, 1);
+  }
+}
+
+.magnetic-btn {
   scale: 1;
   transition:
     transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -3294,12 +3361,6 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
     background-color 0.2s ease,
     border-color 0.2s ease,
     color 0.2s ease;
-}
-
-@supports (transition-timing-function: linear(0, 1)) {
-  .magnetic-btn {
-    --press-spring: linear(0, 0.42 16%, 0.86 34%, 1.12 50%, 1.2 60%, 1.06 74%, 1.01 86%, 1);
-  }
 }
 
 .magnetic-btn.is-pulled {
@@ -3346,6 +3407,19 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   navigation: auto;
 }
 
+/* Keep the sticky header still while page content cross-fades. */
+.site-header { view-transition-name: site-header; }
+
+::view-transition-old(site-header) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -3376,6 +3450,20 @@ html.theme-wiping::view-transition-new(root) {
   z-index: 2;
   animation: theme-wipe 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
   clip-path: circle(0 at var(--theme-wipe-x, 50%) var(--theme-wipe-y, 100%));
+}
+
+/* The named header joins the same circular reveal during a theme switch. */
+html.theme-wiping::view-transition-old(site-header) {
+  animation: none;
+  opacity: 1;
+  z-index: 1;
+}
+
+html.theme-wiping::view-transition-new(site-header) {
+  animation: theme-wipe 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  clip-path: circle(0 at var(--theme-wipe-x, 50%) var(--theme-wipe-y, 100%));
+  opacity: 1;
+  z-index: 2;
 }
 
 @keyframes theme-wipe {
@@ -3439,6 +3527,7 @@ html:not([data-theme="light"]) .theme-toggle.theme-icon-morph .theme-option-dark
 .address-sub.copy-line { display: flex; }
 
 .copy-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3453,7 +3542,13 @@ html:not([data-theme="light"]) .theme-toggle.theme-icon-morph .theme-option-dark
   cursor: pointer;
   vertical-align: middle;
   margin-left: 6px;
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  scale: 1;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    scale 0.34s var(--press-spring),
+    box-shadow 0.3s ease;
 }
 
 .copy-line .copy-btn { margin-left: 0; }
@@ -3464,13 +3559,52 @@ html:not([data-theme="light"]) .theme-toggle.theme-icon-morph .theme-option-dark
   background: var(--gold-10);
 }
 
+.copy-btn:active {
+  scale: 0.92;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    scale 0.08s ease-out,
+    box-shadow 0.08s ease-out;
+}
+
 .copy-btn svg {
   display: block;
   width: 14px;
   height: 14px;
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.copy-toast {
+.copy-btn.is-copied {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-10);
+}
+
+.copy-btn.is-copied svg { opacity: 0; transform: scale(0.6); }
+
+.copy-btn.is-copied::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translate(-50%, -60%) rotate(45deg);
+  animation: copy-check-pop 0.3s var(--press-spring) both;
+}
+
+@keyframes copy-check-pop {
+  from { opacity: 0; transform: translate(-50%, -60%) rotate(45deg) scale(0.4); }
+  to { opacity: 1; transform: translate(-50%, -60%) rotate(45deg) scale(1); }
+}
+
+.copy-toast,
+.action-toast {
   position: fixed;
   right: 24px;
   bottom: 24px;
@@ -3490,14 +3624,16 @@ html:not([data-theme="light"]) .theme-toggle.theme-icon-morph .theme-option-dark
   transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
 }
 
-.copy-toast.is-visible {
+.copy-toast.is-visible,
+.action-toast.is-visible {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
 }
 
 @media (max-width: 480px) {
-  .copy-toast { right: 16px; bottom: 16px; }
+  .copy-toast,
+  .action-toast { right: 16px; bottom: 16px; }
 }
 
 /* =========================================================
@@ -3754,4 +3890,142 @@ body.shortcut-open { overflow: hidden; }
   .meeting-card::after,
   .content-card::after,
   .tournament-card::after { display: none !important; }
+}
+
+/* =========================================================
+   TACTILE DETAILS, HEADER ELEVATION AND BUTTON SPACING
+   ========================================================= */
+
+/* Share button: press detent and the same checkmark swap as copy buttons. */
+.social-btn.share {
+  position: relative;
+  scale: 1;
+  transition:
+    transform 0.2s ease-in-out,
+    scale 0.34s var(--press-spring),
+    box-shadow 0.2s ease-in-out,
+    background-color 0.2s ease-in-out,
+    border-color 0.2s ease-in-out,
+    color 0.2s ease-in-out;
+}
+
+.social-btn.share:active {
+  scale: 0.94;
+  transition:
+    transform 0.12s ease-out,
+    scale 0.08s ease-out,
+    box-shadow 0.2s ease-in-out,
+    background-color 0.2s ease-in-out,
+    border-color 0.2s ease-in-out,
+    color 0.2s ease-in-out;
+}
+
+.social-btn.share .social-icon {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.social-btn.share.is-copied {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.social-btn.share.is-copied .social-icon {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.social-btn.share.is-copied::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 18px;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  transform: translate(-50%, -60%) rotate(45deg);
+  animation: share-check-pop 0.3s var(--press-spring) both;
+}
+
+@keyframes share-check-pop {
+  from { opacity: 0; transform: translate(-50%, -60%) rotate(45deg) scale(0.4); }
+  to { opacity: 1; transform: translate(-50%, -60%) rotate(45deg) scale(1); }
+}
+
+/* Action feedback on Add to Calendar and Get in Touch buttons
+   (assets/action-feedback.js). */
+.btn-calendar.is-done {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--gold-10);
+}
+
+.btn-calendar.is-done svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.btn-rsvp.is-done { background: var(--gold-light); }
+
+.btn-rsvp.is-done svg {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+/* Sticky header shadow once the page moves away from the top
+   (assets/nav.js). */
+.header-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.site-header.is-scrolled {
+  border-bottom-color: var(--gold-30);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+html[data-theme="light"] .site-header.is-scrolled {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+/* Extra room between buttons that lean toward the pointer, so borders keep
+   a clear gap even before the collision clamp in assets/magnetic.js. */
+@media (min-width: 600px) {
+  .btn-group { gap: 20px; }
+}
+
+.add-to-calendar-row { gap: 16px; }
+
+@media (min-width: 481px) {
+  .calendar-toolbar-actions { gap: 12px; }
+}
+
+.puzzle-promotion-options { gap: 10px; }
+.puzzle-controls { gap: 12px; }
+.tab-row { gap: 12px; }
+.tournament-links { gap: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-btn,
+  .social-btn.share,
+  .faq-icon,
+  .calendar-day,
+  .calendar-view-thumb { transition: none !important; }
+  .copy-btn:active,
+  .social-btn.share:active,
+  .faq-question:active .faq-icon,
+  .calendar-day:active { scale: none !important; }
+}
+
+@media print {
+  .action-toast { display: none !important; }
 }
