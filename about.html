@@ -69,6 +69,19 @@
   ]
 }
 </script>
+<!-- Pre-render the Events Calendar and Tournaments pages after a short hover
+     in browsers that support the Speculation Rules API. Other browsers ignore it. -->
+<script type="speculationrules">
+{
+  "prerender": [
+    {
+      "source": "document",
+      "where": { "href_matches": ["/events-calendar", "/tournaments"] },
+      "eagerness": "moderate"
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <a href="#main-content" class="sr-only">Skip to main content</a>
@@ -225,6 +238,7 @@
 <script src="assets/share.js"></script>
 <script src="assets/last-updated.js"></script>
 <script src="assets/nav.js"></script>
+<script src="assets/spotlight.js"></script>
 <script src="assets/shortcuts.js"></script>
 <script src="assets/clean-urls.js"></script>
 </body>

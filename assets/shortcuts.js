@@ -1,10 +1,12 @@
 (function () {
   "use strict";
 
-  // Keyboard shortcut palette: press ? or Ctrl/Cmd + K to open a small menu
-  // that jumps to Events, Tournaments or Rules, or switches the theme.
-  // Escape closes it, arrow keys move through the items and Tab stays inside
-  // the menu. Shortcuts are ignored while typing in a field.
+  // Keyboard shortcuts: press ? or Ctrl/Cmd + K to open a small menu that
+  // jumps to Events, Tournaments or Rules, or switches the theme. Shift + D
+  // switches the theme directly, from anywhere except a text field. Escape
+  // closes the menu, arrow keys move through the items and Tab stays inside
+  // it. A visible "Keyboard shortcuts" button and hint are added to the
+  // footer, so visitors can find the shortcut without knowing it in advance.
 
   var overlay = null;
   var panel = null;
@@ -49,6 +51,28 @@
     lastFocus = null;
   }
 
+  function toggleTheme() {
+    var toggle = document.getElementById("themeToggle");
+    if (toggle) toggle.click();
+  }
+
+  function addFooterHint() {
+    var container = document.querySelector(".site-footer .container");
+    if (!container || container.querySelector(".footer-shortcuts")) return;
+
+    var row = document.createElement("p");
+    row.className = "footer-shortcuts";
+    row.innerHTML =
+      '<button type="button" class="footer-shortcuts-btn" data-shortcuts-open aria-haspopup="dialog">Keyboard shortcuts <span aria-hidden="true">(?)</span></button>' +
+      '<span class="footer-shortcuts-hint">Press <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> to open &middot; <kbd>Shift</kbd> + <kbd>D</kbd> toggles dark mode</span>';
+
+    var lastUpdated = container.querySelector(".last-updated");
+    if (lastUpdated) container.insertBefore(row, lastUpdated);
+    else container.appendChild(row);
+
+    row.querySelector("[data-shortcuts-open]").addEventListener("click", openPalette);
+  }
+
   function build() {
     overlay = document.createElement("div");
     overlay.className = "shortcut-overlay";
@@ -64,9 +88,9 @@
           '<li><a class="shortcut-item" href="events-calendar">Events<span class="shortcut-hint" aria-hidden="true">Events Calendar</span></a></li>' +
           '<li><a class="shortcut-item" href="tournaments">Tournaments<span class="shortcut-hint" aria-hidden="true">Upcoming &amp; past</span></a></li>' +
           '<li><a class="shortcut-item" href="./#rules-heading">Rules<span class="shortcut-hint" aria-hidden="true">Club rules</span></a></li>' +
-          '<li><button type="button" class="shortcut-item" id="shortcutTheme">Toggle Dark Mode<span class="shortcut-hint" aria-hidden="true">Light / dark theme</span></button></li>' +
+          '<li><button type="button" class="shortcut-item" id="shortcutTheme">Toggle Dark Mode<span class="shortcut-hint" aria-hidden="true">Shift + D</span></button></li>' +
         '</ul>' +
-        '<p class="shortcut-foot">Press <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> to open, <kbd>Esc</kbd> to close.</p>' +
+        '<p class="shortcut-foot">Open: <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> &middot; Dark mode: <kbd>Shift</kbd> + <kbd>D</kbd> &middot; Close: <kbd>Esc</kbd></p>' +
       '</div>';
     document.body.appendChild(overlay);
     panel = overlay.querySelector(".shortcut-panel");
@@ -84,14 +108,23 @@
       }
       if (target.closest("#shortcutTheme")) {
         closePalette();
-        var toggle = document.getElementById("themeToggle");
-        if (toggle) toggle.click();
+        toggleTheme();
       }
     });
   }
 
   function onKeydown(event) {
-    if (!overlay) return;
+    if (!overlay || event.defaultPrevented) return;
+
+    var typing = isTyping(event.target);
+    var isShiftD = event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      (event.key === "D" || event.key === "d");
+    if (isShiftD && !typing) {
+      event.preventDefault();
+      if (!overlay.hidden) closePalette();
+      toggleTheme();
+      return;
+    }
 
     if (!overlay.hidden) {
       if (event.key === "Escape" || event.key === "Esc") {
@@ -121,8 +154,7 @@
       return;
     }
 
-    if (event.defaultPrevented || event.altKey) return;
-    var typing = isTyping(event.target);
+    if (event.altKey) return;
     var isK = (event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "k" || event.key === "K");
     var isQuestion = event.key === "?" && !event.ctrlKey && !event.metaKey && !typing;
     if (!isK && !isQuestion) return;
@@ -132,6 +164,7 @@
 
   function init() {
     build();
+    addFooterHint();
     document.addEventListener("keydown", onKeydown);
   }
 
