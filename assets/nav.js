@@ -9,6 +9,11 @@
   // The button's accessible name stays "Menu" (set in the page markup) and
   // aria-expanded carries the open/closed state, so a screen reader does not
   // have to re-read a name that changes under it.
+  //
+  // Desktop: the same script also draws the sliding highlight pill behind the
+  // active menu item. It glides to the item under the pointer or keyboard
+  // focus and returns to the active item when the pointer leaves. The pill is
+  // hidden below 992px, where the menu opens as a vertical list.
   document.addEventListener("DOMContentLoaded", function () {
     var toggle = document.getElementById("navToggle");
     var nav = document.getElementById("primaryNav");
@@ -48,5 +53,80 @@
       if (toggle.contains(target) || nav.contains(target)) return;
       setOpen(false);
     });
+
+    setupNavPill(nav);
   });
+
+  function setupNavPill(nav) {
+    var items = Array.prototype.slice.call(nav.querySelectorAll(".nav-item"));
+    if (!items.length) return;
+
+    var active = nav.querySelector(".nav-item.active") || nav.querySelector('.nav-item[aria-current="page"]');
+    var pill = document.createElement("span");
+    pill.className = "nav-pill";
+    pill.setAttribute("aria-hidden", "true");
+    nav.insertBefore(pill, nav.firstChild);
+
+    var hovered = null;
+    var focused = null;
+
+    function itemFrom(target) {
+      if (!target || !target.closest) return null;
+      var item = target.closest(".nav-item");
+      return item && nav.contains(item) ? item : null;
+    }
+
+    function update() {
+      var item = hovered || focused || active;
+      if (!item || !item.offsetWidth) {
+        pill.classList.remove("is-visible");
+        return;
+      }
+      var gap = parseFloat(window.getComputedStyle(nav).columnGap) || 0;
+      // A pill may overhang into the gap without touching the next item.
+      var padX = Math.max(2, Math.min(9, gap / 2 - 2));
+      pill.style.width = (item.offsetWidth + padX * 2) + "px";
+      pill.style.height = (item.offsetHeight + 6) + "px";
+      pill.style.transform = "translate3d(" + (item.offsetLeft - padX) + "px, " + (item.offsetTop - 3) + "px, 0)";
+      pill.classList.add("is-visible");
+    }
+
+    nav.addEventListener("pointerover", function (event) {
+      var item = itemFrom(event.target);
+      if (!item) return;
+      hovered = item;
+      update();
+    });
+
+    nav.addEventListener("pointerout", function (event) {
+      if (!itemFrom(event.target)) return;
+      hovered = itemFrom(event.relatedTarget);
+      update();
+    });
+
+    nav.addEventListener("focusin", function (event) {
+      var item = itemFrom(event.target);
+      if (!item) return;
+      focused = item;
+      update();
+    });
+
+    nav.addEventListener("focusout", function (event) {
+      focused = itemFrom(event.relatedTarget);
+      update();
+    });
+
+    window.addEventListener("resize", update);
+    if (window.ResizeObserver) new ResizeObserver(update).observe(nav);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+
+    update();
+    // Switch the glide on only after the first position is set, so the pill
+    // does not fly in from the corner on page load.
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        pill.classList.add("is-ready");
+      });
+    });
+  }
 })();

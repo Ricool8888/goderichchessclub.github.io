@@ -91,6 +91,7 @@ SHARED
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
       assets/copy.js              copy buttons and the bottom-corner toast
       assets/shortcuts.js         the ? / Ctrl+K shortcut palette
+      assets/spotlight.js         card border glow that follows the pointer
       assets/theme.js             light / dark mode toggle
       assets/share.js             share button in the social row
       assets/last-updated.js      footer date + copyright year
@@ -639,8 +640,10 @@ SHARED SCRIPTS (assets/)
       nav.js            Mobile menu: the hamburger opens it, Escape closes it
                         and returns focus to the button, a click outside closes
                         it. Its accessible name is always "Menu", and
-                        aria-expanded says whether it is open. Included by
-                        every page.
+                        aria-expanded says whether it is open. Also draws the
+                        sliding highlight pill behind the active and hovered
+                        menu items on desktop (see below). Included by every
+                        page.
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
                         delays the first paint), never by the error pages.
@@ -659,7 +662,12 @@ SHARED SCRIPTS (assets/)
                         toast (see below).
       shortcuts.js      The keyboard shortcut palette: ? or Ctrl/Cmd + K opens
                         a menu for Events, Tournaments, Rules and the theme
-                        switch (see below).
+                        switch, and Shift + D toggles dark mode directly. Adds
+                        the "Keyboard shortcuts" button and hint to the footer
+                        (see below).
+      spotlight.js      Makes the border of the Weekly Meetings card, content
+                        cards (including Club Rules) and tournament cards glow
+                        softly near the pointer (see below).
       style.css         Every style used on the site, including the mobile
                         and dark-mode rules. Page-specific blocks are commented.
       ics.js            Builds the .ics file behind an "add to calendar"
@@ -719,8 +727,12 @@ SHARED SCRIPTS (assets/)
 
       assets/shortcuts.js is loaded by the 12 content pages (not the error
       pages). Press ? or Ctrl/Cmd + K to open a small menu with Events,
-      Tournaments, Rules and Toggle Dark Mode. Escape closes it, arrow keys
-      move through it, and shortcuts are ignored while typing in a field.
+      Tournaments, Rules and Toggle Dark Mode. Press Shift + D to toggle dark
+      mode directly from anywhere outside a text field. Escape closes the
+      menu, arrow keys move through it, and shortcuts are ignored while typing
+      in a field. The script also adds a "Keyboard shortcuts" button and a
+      short key hint to the footer of those pages, so visitors can find the
+      menu without knowing the shortcut in advance.
 
       PAGE TRANSITIONS AND THEME WIPE
 
@@ -730,6 +742,28 @@ SHARED SCRIPTS (assets/)
       feature for the theme switch: the new theme opens in a circle from the
       toggle and the sun/moon icons turn into place. Browsers without support,
       and visitors who ask for reduced motion, switch instantly.
+
+      SPECULATION RULES
+
+      Each of the 12 content pages has a small <script type="speculationrules">
+      block in its <head>. Browsers that support Speculation Rules prerender the
+      Events Calendar and Tournaments pages after a short hover on those nav
+      links, so the view-transition cross-fade starts with no network wait.
+      Other browsers ignore the block. The rule list (href_matches) is repeated
+      in each page head; update all 12 pages to change which pages prerender.
+
+      CARD SPOTLIGHT AND NAV PILL
+
+      assets/spotlight.js is loaded by Home, About, Accessibility, Privacy and
+      Tournaments, the pages with meeting, content or tournament cards. It
+      sets --mouse-x and --mouse-y on the hovered card; style.css paints a soft
+      gold ring at the border near the pointer. It does nothing on touch
+      screens or for reduced-motion visitors.
+
+      assets/nav.js moves a rounded highlight pill behind the active menu item
+      on desktop, glides it to the item under the pointer or keyboard focus,
+      and returns it when the pointer leaves. The pill is hidden below 992px,
+      where the menu opens as a vertical list and keeps its border highlight.
 
       These are shared, so a change here affects every page. Test on a phone
       width and in both themes before pushing.

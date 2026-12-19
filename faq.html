@@ -204,6 +204,19 @@
 ]
 </script>
 <!-- faq-schema:end -->
+<!-- Pre-render the Events Calendar and Tournaments pages after a short hover
+     in browsers that support the Speculation Rules API. Other browsers ignore it. -->
+<script type="speculationrules">
+{
+  "prerender": [
+    {
+      "source": "document",
+      "where": { "href_matches": ["/events-calendar", "/tournaments"] },
+      "eagerness": "moderate"
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <a href="#main-content" class="sr-only">Skip to main content</a>
