@@ -95,6 +95,7 @@ SHARED
       assets/shortcuts.js         the ? / Ctrl+K shortcut palette, plus / to
                                   focus Search and Escape to clear it
       assets/spotlight.js         card border glow that follows the pointer
+      assets/odometers.js         the four number odometers on the About page
       assets/theme.js             light / dark mode toggle
       assets/share.js             share button in the social row
       assets/last-updated.js      footer date + copyright year
@@ -165,11 +166,31 @@ index.html - Home
         5).
 
 about.html - About Us
-      What We Offer, Mandate, Vision Statement, and one profile card per board
-      member (President, Vice-President, Treasurer). Profiles are ordinary
-      HTML: name, role and a short paragraph. The page heading reads "About the
-      Goderich Chess Club", which is also the name search engines show, so keep
-      the two in step if the heading ever changes.
+      Four number odometers ("Club by the Numbers"), What We Offer, Mandate,
+      Vision Statement, and one profile card per board member (President,
+      Vice-President, Treasurer). Profiles are ordinary HTML: name, role and
+      a short paragraph. The page heading reads "About the Goderich Chess
+      Club", which is also the name search engines show, so keep the two in
+      step if the heading ever changes.
+
+      The odometer cards are filled in by assets/odometers.js from the data
+      the site already has, so there is nothing to edit when a number changes:
+            - Tournaments - every entry in assets/tournaments.json, which is
+              the Upcoming and Past Results lists on tournaments.html
+            - Days in existence - days since January 20, 2026 (FOUNDING_DATE
+              in assets/odometers.js, kept in step with foundingDate in the
+              page's structured data and the established badge)
+            - Meetups held - every weekly meeting from assets/meetings.json
+              that has ended, from the founding date to now, minus the nights
+              in assets/closures.json. A meeting counts after its end time in
+              America/Toronto, so the number rises on its own after a meetup.
+            - Corporate sponsors - the sponsor cards in the Sponsors section
+              of sponsors.html (Community Supporters are not counted)
+      Each odometer rolls its digits into place when it scrolls into view;
+      reduced-motion visitors see the final numbers at once. The number in
+      each card is a fallback for visitors without JavaScript or when a file
+      cannot be loaded. Screen readers hear the final number from a visually
+      hidden copy beside the rolling digits.
 
       The page <head> carries an "Organization" structured-data block, written
       by hand with the same @id as the home page's block, so search engines
@@ -272,6 +293,10 @@ books-for-sale.html - Books for sale
       previews the cover, and selecting the title opens it larger in the page.
       Covers are looked up by name, so the image file must match the title
       exactly (see section 11).
+
+      The email address in the description paragraph above the table is a
+      mailto: link with the same copy button used elsewhere on the site
+      (assets/copy.js). Wrapping the address does not change the wording.
 
       The table has a <caption class="sr-only">, so a screen reader hears a name
       for the table but nothing is repeated on the page - the same wording is
@@ -727,12 +752,14 @@ SHARED SCRIPTS (assets/)
                         after a click.
       map-facade.js     Turns the two meeting maps into "Show map" buttons, so
                         Google Maps is not contacted until asked.
-      blog.js  faq.js  gallery.js  tournaments.js  books.js
-                        Search, filters, collapsibles, the lightbox and the
-                        tabs on those pages. faq.js adds the Expand / Collapse
-                        all button and question links; gallery.js adds the
-                        lightbox open spring and touch swipe; tournaments.js
-                        draws the sliding tab thumb.
+      blog.js  faq.js  gallery.js  tournaments.js  books.js  odometers.js
+                        Search, filters, collapsibles, the lightbox, the tabs
+                        and the About page odometers on those pages. faq.js
+                        adds the Expand / Collapse all button and question
+                        links; gallery.js adds the lightbox open spring and
+                        touch swipe; tournaments.js draws the sliding tab
+                        thumb; odometers.js fills and rolls the four number
+                        cards on the About page.
 
       assets/vendor/ holds two third-party libraries (chessground, chess.js)
       and their stylesheets. They are served from the site instead of a CDN,
@@ -863,6 +890,17 @@ SHARED SCRIPTS (assets/)
       on desktop, glides it to the item under the pointer or keyboard focus,
       and returns it when the pointer leaves. The pill is hidden below 992px,
       where the menu opens as a vertical list and keeps its border highlight.
+
+      ABOUT PAGE NUMBER ODOMETERS
+
+      assets/odometers.js is loaded only by about.html. It fills the four
+      number cards from assets/tournaments.json, assets/meetings.json and
+      assets/closures.json, and by counting the corporate sponsor cards in
+      sponsors.html. Do not hand-edit the counts in the page: the numbers
+      written there are fallbacks only. Section 2 explains how each number is
+      counted. To change the club's founding date, edit FOUNDING_DATE in
+      assets/odometers.js together with the structured data and badge in
+      about.html.
 
       These are shared, so a change here affects every page. Test on a phone
       width and in both themes before pushing.
@@ -1355,7 +1393,8 @@ CHANGE A SPONSOR
       2. Put the logo in assets/sponsors/ and point the <img> at it.
       3. Keep rel="noopener noreferrer sponsored" on the "Visit website" link:
          the sponsorship is advertising, and search engines are told so.
-      4. Commit and push.
+      4. Commit and push. The Corporate sponsors odometer on the About page
+         counts the cards in the Sponsors section, so it updates on its own.
 
 CHANGE THEME COLOURS OR LAYOUT
       Everything is in assets/style.css. Check the result on a narrow window
