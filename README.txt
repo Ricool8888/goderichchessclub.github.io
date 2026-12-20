@@ -296,10 +296,8 @@ tournaments.html - Tournaments
       The open tab is kept in the page address as ?tab=completed or ?tab=first
       (Upcoming removes the parameter). Back, Forward and shared links restore
       the tab; old #completed or #first links still work and are tidied to the
-      query form. The Upcoming and Past Results tabs show a small visual count
-      badge with how many cards each list holds. The badge is hidden from
-      screen readers, so the tab names stay simply "Upcoming" and "Past
-      Results".
+      query form. The Upcoming and Past Results tabs show only their names,
+      with no card counts on the tabs.
 
       The date decides which tab a card appears in, not the "status" field in
       the JSON: a card moves to Past by itself on the day after its end date.
@@ -859,7 +857,7 @@ SHARED SCRIPTS (assets/)
                         gallery.js adds the lightbox open spring, touch swipe,
                         counter and thumbnail row; tournaments.js draws the
                         sliding tab thumb and keeps the open tab in the page
-                        address with card counts; books.js adds the sort
+                        address; books.js adds the sort
                         control; blog.js adds the post Share button; odometers.js
                         fills and rolls the four number cards on the About page.
 
