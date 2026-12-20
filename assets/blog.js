@@ -22,6 +22,10 @@
     expandedId: null
   };
 
+  // Search updates the address only after a short pause, so typing does not
+  // fill the Back button with one history entry per letter.
+  var searchUrlTimer = 0;
+
   function readPosts() {
     return Array.prototype.slice.call(document.querySelectorAll("#blogList .post-card")).map(function (card) {
       var date = new Date(card.getAttribute("data-date") + "T00:00:00");
@@ -44,6 +48,73 @@
     return state.filterYear !== null || state.filterCategory !== null || state.searchTerm !== "";
   }
 
+  /* ------------------------------------------------------------ page address */
+
+  // The chosen filters and search text live in the query string, e.g.
+  // /posts-and-news?year=2026&month=11&category=Announcement&q=rapid
+  // so a copied link opens the same list and Back/Forward restore it.
+  function readUrlState() {
+    var params = new URLSearchParams(window.location.search);
+
+    var year = parseInt(params.get("year"), 10);
+    if (!isFinite(year) || year < 2000 || year > 2100) year = null;
+
+    var month = parseInt(params.get("month"), 10);
+    if (year === null || !isFinite(month) || month < 1 || month > 12) month = null;
+
+    var category = params.get("category") || null;
+    if (category && !state.posts.some(function (post) { return post.category === category; })) {
+      category = null;
+    }
+
+    return {
+      filterYear: year,
+      filterMonth: month === null ? null : month - 1,
+      filterCategory: category,
+      searchTerm: params.get("q") || ""
+    };
+  }
+
+  function applyUrlState() {
+    var next = readUrlState();
+    state.filterYear = next.filterYear;
+    state.filterMonth = next.filterMonth;
+    state.filterCategory = next.filterCategory;
+    state.searchTerm = next.searchTerm;
+  }
+
+  function stateUrl() {
+    var params = new URLSearchParams(window.location.search);
+    ["year", "month", "category", "q"].forEach(function (key) { params.delete(key); });
+
+    if (state.filterYear !== null) {
+      params.set("year", state.filterYear);
+      if (state.filterMonth !== null) params.set("month", state.filterMonth + 1);
+    }
+    if (state.filterCategory) params.set("category", state.filterCategory);
+    if (state.searchTerm) params.set("q", state.searchTerm);
+
+    var query = params.toString();
+    return window.location.pathname + (query ? "?" + query : "") + window.location.hash;
+  }
+
+  function writeUrl(mode) {
+    var next = stateUrl();
+    var current = window.location.pathname + window.location.search + window.location.hash;
+    if (next === current) return;
+
+    if (mode === "push" && window.history && window.history.pushState) {
+      window.history.pushState({ blogFilters: true }, "", next);
+    } else if (window.history && window.history.replaceState) {
+      window.history.replaceState({ blogFilters: true }, "", next);
+    }
+  }
+
+  function queueSearchUrl() {
+    window.clearTimeout(searchUrlTimer);
+    searchUrlTimer = window.setTimeout(function () { writeUrl("push"); }, 350);
+  }
+
   /* ---------------------------------------------------------------- filters */
 
   function matches(post) {
@@ -54,17 +125,42 @@
     return true;
   }
 
-  function renderList() {
+  // Restart the short fade on a card. "new" fades only cards that were hidden
+  // and are now shown, with a small stagger; "all" fades every visible card
+  // together (used when the filters are cleared).
+  function replayEnter(el, delayMs) {
+    el.classList.remove("blog-enter");
+    void el.offsetWidth;
+    el.style.animationDelay = delayMs ? delayMs + "ms" : "";
+    el.classList.add("blog-enter");
+  }
+
+  function renderList(motion) {
     var visible = 0;
+    var entering = 0;
+    var empty = document.getElementById("blogEmpty");
+    var wasEmptyHidden = empty ? empty.hidden : true;
 
     state.posts.forEach(function (post) {
       var show = matches(post);
+      var wasHidden = post.card.hidden;
       post.card.hidden = !show;
-      if (show) visible += 1;
+
+      if (show) {
+        if (motion === "all") {
+          replayEnter(post.card, 0);
+        } else if (motion === "new" && wasHidden) {
+          replayEnter(post.card, Math.min(entering, 6) * 35);
+          entering += 1;
+        }
+        visible += 1;
+      }
     });
 
-    var empty = document.getElementById("blogEmpty");
-    if (empty) empty.hidden = visible > 0;
+    if (empty) {
+      empty.hidden = visible > 0;
+      if (motion && visible === 0 && wasEmptyHidden) replayEnter(empty, 0);
+    }
 
     syncArchive();
     syncCategories();
@@ -131,7 +227,8 @@
             state.filterYear = year;
             state.filterMonth = month;
           }
-          renderList();
+          renderList("new");
+          writeUrl("push");
         });
 
         wrap.appendChild(btn);
@@ -169,7 +266,8 @@
 
       btn.addEventListener("click", function () {
         state.filterCategory = state.filterCategory === category ? null : category;
-        renderList();
+        renderList("new");
+        writeUrl("push");
       });
 
       container.appendChild(btn);
@@ -205,6 +303,7 @@
 
   function init() {
     state.posts = readPosts();
+    applyUrlState();
 
     state.posts.forEach(function (post) {
       if (!post.button) return;
@@ -223,20 +322,31 @@
 
     window.addEventListener("hashchange", expandFromHash);
 
+    // Remove the fade class after it finishes, so the next filter change can
+    // play it again cleanly.
+    document.addEventListener("animationend", function (e) {
+      if (e.animationName !== "blog-enter") return;
+      e.target.classList.remove("blog-enter");
+      e.target.style.animationDelay = "";
+    });
+
     buildArchive();
     buildCategories();
 
     var searchInput = document.getElementById("searchInput");
     if (searchInput) {
+      searchInput.value = state.searchTerm;
       searchInput.addEventListener("input", function (e) {
         state.searchTerm = e.target.value;
-        renderList();
+        renderList("new");
+        queueSearchUrl();
       });
     }
 
     var resetBtn = document.getElementById("resetFiltersBtn");
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
+        window.clearTimeout(searchUrlTimer);
         state.filterYear = null;
         state.filterMonth = null;
         state.filterCategory = null;
@@ -245,9 +355,20 @@
           searchInput.value = "";
           searchInput.focus();
         }
-        renderList();
+        renderList("all");
+        writeUrl("push");
       });
     }
+
+    // Back/Forward between filtered views restores the matching controls and
+    // list without adding another history entry.
+    window.addEventListener("popstate", function () {
+      window.clearTimeout(searchUrlTimer);
+      applyUrlState();
+      if (searchInput) searchInput.value = state.searchTerm;
+      renderList("new");
+      expandFromHash();
+    });
 
     renderList();
 
