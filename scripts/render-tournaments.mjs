@@ -160,13 +160,13 @@ function card(t) {
   if (isLink(t.registerUrl)) {
     const external = !/^mailto:/i.test(t.registerUrl);
     links.push(
-      `                <a href="${escapeHtml(t.registerUrl)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>Register / Inquire \u2192</a>`
+      `                <a href="${escapeHtml(t.registerUrl)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>Register / Inquire</a>`
     );
   }
 
   if (isLink(t.resultsUrl)) {
     links.push(
-      `                <a href="${escapeHtml(t.resultsUrl)}" target="_blank" rel="noopener noreferrer">View Full Results \u2192</a>`
+      `                <a href="${escapeHtml(t.resultsUrl)}" target="_blank" rel="noopener noreferrer">View Full Results</a>`
     );
   }
 
@@ -175,7 +175,7 @@ function card(t) {
       if (!link || !isLink(link.url) || !link.label) continue;
       const external = !/^mailto:/i.test(link.url);
       links.push(
-        `                <a href="${escapeHtml(link.url)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(link.label)} \u2192</a>`
+        `                <a href="${escapeHtml(link.url)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(link.label)}</a>`
       );
     }
   }
