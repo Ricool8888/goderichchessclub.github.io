@@ -33,6 +33,7 @@ const CHECKS = [
   ["event structured data", ["scripts/generate-event-schema.mjs", "--check"]],
   ["FAQ structured data", ["scripts/generate-faq-schema.mjs", "--check"]],
   ["meeting structured data", ["scripts/generate-meeting-schema.mjs", "--check"]],
+  ["site search index", ["scripts/generate-search-index.mjs", "--check"]],
 ];
 
 const failures = [];

@@ -18,6 +18,7 @@
  * the site.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { tournamentAnchorId } from "./lib/tournament-anchor.mjs";
 
 const PAGE = "tournaments.html";
 const JSON_FILE = "assets/tournaments.json";
@@ -203,7 +204,7 @@ function card(t) {
     ? `\n              <div class="tournament-links">\n${links.join("\n")}\n              </div>`
     : "";
 
-  return `          <article class="tournament-card" data-date="${escapeHtml(t.date)}" data-end-date="${escapeHtml(t.endDate || t.date)}" data-status="${status}">
+  return `          <article class="tournament-card" id="${escapeHtml(tournamentAnchorId(t))}" data-date="${escapeHtml(t.date)}" data-end-date="${escapeHtml(t.endDate || t.date)}" data-status="${status}">
             <div class="tournament-date-block">
               <div class="month">${block.month}</div>
               <div class="${dayClass}">${block.day}</div>

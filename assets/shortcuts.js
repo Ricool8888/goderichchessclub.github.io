@@ -1,13 +1,14 @@
 (function () {
   "use strict";
 
-  // Keyboard shortcuts: press ? or Ctrl/Cmd + K to open a small menu that
-  // jumps to Events, Tournaments or Rules, or switches the theme. Shift + D
-  // switches the theme directly, from anywhere except a text field. Escape
-  // closes the menu, arrow keys move through the items and Tab stays inside
-  // it. A visible "Keyboard shortcuts" button and hint are added to the
-  // footer, so visitors can find the shortcut without knowing it in advance.
-  // On pages with a search box, / focuses it and Escape clears what was typed.
+  // Site search and keyboard shortcuts: press ? or Ctrl/Cmd + K to open.
+  // The filter box narrows the quick shortcuts and searches the offline site
+  // index (pages, FAQ, news, tournaments and books). Escape closes the panel,
+  // arrow keys move through the visible items, Enter opens the first match
+  // and Tab stays inside it. Shift + D changes the theme directly. On pages
+  // with a page search box, / focuses that box; on other pages / opens this
+  // panel so visitors can search the whole site. A "Search & shortcuts"
+  // button and hint are added to the footer.
 
   var overlay = null;
   var panel = null;
@@ -15,12 +16,31 @@
   var filterInput = null;
   var emptyMessage = null;
   var resultCount = null;
+  var searchResults = null;
+  var searchIndex = null;
+  var searchPromise = null;
+  var searchError = false;
+
+  var SEARCH_GROUPS = [
+    ["page", "Pages"],
+    ["faq", "FAQ"],
+    ["post", "News"],
+    ["tournament", "Tournaments"],
+    ["book", "Books"]
+  ];
 
   function isTyping(target) {
     if (!target || !target.tagName) return false;
     if (target.isContentEditable) return true;
     var tag = target.tagName;
     return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
+
+  function normalize(text) {
+    return String(text || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
   }
 
   function visibleSearchInput() {
@@ -31,12 +51,19 @@
     return null;
   }
 
-  function allItems() {
+  function allQuickItems() {
     return panel ? Array.prototype.slice.call(panel.querySelectorAll(".shortcut-item")) : [];
   }
 
+  function visibleQuickCount() {
+    return allQuickItems().filter(function (item) { return !item.hidden; }).length;
+  }
+
   function items() {
-    return allItems().filter(function (item) { return !item.hidden; });
+    if (!panel) return [];
+    return Array.prototype.slice.call(panel.querySelectorAll(".shortcut-item, .search-result-item")).filter(function (item) {
+      return !item.hidden && !item.closest("[hidden]");
+    });
   }
 
   function tabbables() {
@@ -49,21 +76,188 @@
     return stops;
   }
 
-  function applyFilter() {
-    var query = filterInput ? filterInput.value.trim().toLowerCase() : "";
-    var shown = 0;
-    allItems().forEach(function (item) {
-      var haystack = (item.textContent + " " + (item.getAttribute("href") || "") + " " + (item.id || "")).toLowerCase();
-      var match = !query || haystack.indexOf(query) !== -1;
-      item.hidden = !match;
-      if (match) shown += 1;
+  function loadSearchIndex() {
+    if (searchIndex) return Promise.resolve(searchIndex);
+    if (searchPromise) return searchPromise;
+    searchError = false;
+    searchPromise = fetch("assets/search-index.json")
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        var list = Array.isArray(data) ? data : (data && data.entries);
+        if (!Array.isArray(list)) throw new Error("Bad search index");
+        searchIndex = list.map(function (entry) {
+          return {
+            type: entry.type,
+            title: entry.title || "",
+            meta: entry.meta || "",
+            url: entry.url || "/",
+            haystack: normalize([entry.title, entry.meta, entry.text, entry.type].join(" "))
+          };
+        });
+        return searchIndex;
+      })
+      .catch(function () {
+        searchError = true;
+        searchPromise = null;
+        return null;
+      });
+    return searchPromise;
+  }
+
+  function clearSearchResults() {
+    if (!searchResults) return;
+    searchResults.innerHTML = "";
+    searchResults.hidden = true;
+  }
+
+  function renderSearchResults(query) {
+    clearSearchResults();
+    if (!searchResults || !query || !searchIndex) return 0;
+    var tokens = normalize(query).split(/\s+/).filter(Boolean);
+    if (!tokens.length) return 0;
+
+    var buckets = {};
+    SEARCH_GROUPS.forEach(function (group) { buckets[group[0]] = []; });
+    var total = 0;
+
+    var fullQuery = tokens.join(" ");
+    searchIndex.forEach(function (entry, index) {
+      if (!buckets[entry.type]) return;
+      var matches = tokens.every(function (token) {
+        return entry.haystack.indexOf(token) !== -1;
+      });
+      if (!matches) return;
+
+      // Specific entries whose titles match the query should come before a
+      // general page that only mentions the words somewhere in its body.
+      var title = normalize(entry.title);
+      var titleWords = title.split(/\s+/);
+      var meta = normalize(entry.meta);
+      var score = 0;
+      if (title === fullQuery) score += 100;
+      if (title.indexOf(fullQuery) !== -1) score += 40;
+      tokens.forEach(function (token) {
+        if (titleWords.indexOf(token) !== -1) score += 14;
+        else if (title.indexOf(token) !== -1) score += 8;
+      });
+      if (entry.type !== "page") score += 2;
+      if (meta.indexOf(fullQuery) !== -1) score += 3;
+      buckets[entry.type].push({ entry: entry, score: score, index: index });
+      total += 1;
     });
-    if (emptyMessage) emptyMessage.hidden = shown > 0;
+
+    if (!total) return 0;
+
+    var orderedGroups = SEARCH_GROUPS.map(function (group, groupIndex) {
+      var list = buckets[group[0]];
+      if (!list.length) return null;
+      list.sort(function (a, b) { return b.score - a.score || a.index - b.index; });
+      return { key: group[0], label: group[1], list: list, order: groupIndex, top: list[0].score };
+    }).filter(Boolean).sort(function (a, b) {
+      return b.top - a.top || a.order - b.order;
+    });
+
+    var fragment = document.createDocumentFragment();
+    orderedGroups.forEach(function (group) {
+      var list = group.list;
+      var section = document.createElement("div");
+      section.className = "search-group";
+      section.setAttribute("data-type", group.key);
+
+      var heading = document.createElement("h3");
+      heading.className = "search-group-title";
+      heading.textContent = group.label + " (" + list.length + ")";
+      section.appendChild(heading);
+
+      var ul = document.createElement("ul");
+      ul.className = "search-group-list";
+      list.forEach(function (result) {
+        var li = document.createElement("li");
+        var link = document.createElement("a");
+        link.className = "search-result-item";
+        link.href = result.entry.url;
+
+        var title = document.createElement("span");
+        title.className = "search-result-title";
+        title.textContent = result.entry.title;
+        var meta = document.createElement("span");
+        meta.className = "search-result-meta";
+        meta.textContent = result.entry.meta || group[1];
+
+        link.appendChild(title);
+        link.appendChild(meta);
+        li.appendChild(link);
+        ul.appendChild(li);
+      });
+      section.appendChild(ul);
+      fragment.appendChild(section);
+    });
+
+    searchResults.appendChild(fragment);
+    searchResults.hidden = false;
+    return total;
+  }
+
+  function updateSummary(query, quickShown, searchShown, loading) {
+    var total = quickShown + searchShown;
+    if (emptyMessage) {
+      if (query && !loading && !searchError && total === 0) {
+        emptyMessage.textContent = "No matches found.";
+        emptyMessage.hidden = false;
+      } else if (query && !loading && searchError && quickShown === 0) {
+        emptyMessage.textContent = "Site search is unavailable.";
+        emptyMessage.hidden = false;
+      } else {
+        emptyMessage.hidden = true;
+      }
+    }
     if (resultCount) {
       if (!query) resultCount.textContent = "";
-      else if (!shown) resultCount.textContent = "No shortcuts match.";
-      else resultCount.textContent = shown === 1 ? "1 shortcut matches." : shown + " shortcuts match.";
+      else if (loading) resultCount.textContent = "Searching\u2026";
+      else if (searchError) resultCount.textContent = "Site search is unavailable." + (quickShown ? " Showing shortcuts only." : "");
+      else if (!total) resultCount.textContent = "No matches found.";
+      else resultCount.textContent = total === 1 ? "1 result." : total + " results.";
     }
+  }
+
+  function applyFilter() {
+    var query = filterInput ? filterInput.value.trim() : "";
+    var needle = normalize(query);
+    var quickShown = 0;
+
+    allQuickItems().forEach(function (item) {
+      var haystack = normalize(item.textContent + " " + (item.getAttribute("href") || "") + " " + (item.id || ""));
+      var match = !needle || haystack.indexOf(needle) !== -1;
+      item.hidden = !match;
+      if (match) quickShown += 1;
+    });
+
+    if (!query) {
+      clearSearchResults();
+      updateSummary("", quickShown, 0, false);
+      return;
+    }
+
+    var loading = !searchIndex && !searchError;
+    clearSearchResults();
+    updateSummary(query, quickShown, 0, loading);
+    if (loading) {
+      loadSearchIndex().then(function (index) {
+        if (!filterInput || filterInput.value.trim() !== query) return;
+        var shown = index ? renderSearchResults(query) : 0;
+        updateSummary(query, visibleQuickCount(), shown, false);
+      });
+      return;
+    }
+    if (searchError) {
+      updateSummary(query, quickShown, 0, false);
+      return;
+    }
+    var searchShown = renderSearchResults(query);
+    updateSummary(query, quickShown, searchShown, false);
   }
 
   function focusFrom(list, index) {
@@ -84,6 +278,9 @@
     } else {
       focusFrom(items(), 0);
     }
+    // Start fetching the small search index now, so results are ready by the
+    // time the visitor types.
+    loadSearchIndex();
   }
 
   function closePalette() {
@@ -108,8 +305,8 @@
     var row = document.createElement("p");
     row.className = "footer-shortcuts";
     row.innerHTML =
-      '<button type="button" class="footer-shortcuts-btn" data-shortcuts-open aria-haspopup="dialog">Keyboard shortcuts <span aria-hidden="true">(?)</span></button>' +
-      '<span class="footer-shortcuts-hint">Press <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> to open &middot; <kbd>Shift</kbd> + <kbd>D</kbd> toggles dark mode</span>';
+      '<button type="button" class="footer-shortcuts-btn" data-shortcuts-open aria-haspopup="dialog">Search &amp; shortcuts <span aria-hidden="true">(?)</span></button>' +
+      '<span class="footer-shortcuts-hint">Press <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> to search the site &middot; <kbd>Shift</kbd> + <kbd>D</kbd> changes the theme</span>';
 
     var lastUpdated = container.querySelector(".last-updated");
     if (lastUpdated) container.insertBefore(row, lastUpdated);
@@ -126,28 +323,30 @@
     overlay.innerHTML =
       '<div class="shortcut-panel" role="dialog" aria-modal="true" aria-labelledby="shortcutTitle">' +
         '<div class="shortcut-header">' +
-          '<h2 class="shortcut-title" id="shortcutTitle">Shortcuts</h2>' +
-          '<button type="button" class="shortcut-close" aria-label="Close shortcuts">&times;</button>' +
+          '<h2 class="shortcut-title" id="shortcutTitle">Search &amp; shortcuts</h2>' +
+          '<button type="button" class="shortcut-close" aria-label="Close search and shortcuts">&times;</button>' +
         '</div>' +
         '<div class="shortcut-search">' +
-          '<label class="sr-only" for="shortcutFilter">Filter shortcuts</label>' +
-          '<input type="search" id="shortcutFilter" class="shortcut-filter" placeholder="Filter shortcuts" autocomplete="off" spellcheck="false" aria-controls="shortcutList">' +
+          '<label class="sr-only" for="shortcutFilter">Search the site</label>' +
+          '<input type="search" id="shortcutFilter" class="shortcut-filter" placeholder="Search pages, FAQ, news, books\u2026" autocomplete="off" spellcheck="false" aria-controls="shortcutList searchResults">' +
         '</div>' +
-        '<ul class="shortcut-list" id="shortcutList">' +
+        '<ul class="shortcut-list" id="shortcutList" aria-label="Quick shortcuts">' +
           '<li><a class="shortcut-item" href="events-calendar">Events<span class="shortcut-hint" aria-hidden="true">Events Calendar</span></a></li>' +
           '<li><a class="shortcut-item" href="tournaments">Tournaments<span class="shortcut-hint" aria-hidden="true">Upcoming &amp; past</span></a></li>' +
           '<li><a class="shortcut-item" href="./#rules-heading">Rules<span class="shortcut-hint" aria-hidden="true">Club rules</span></a></li>' +
-          '<li><button type="button" class="shortcut-item" id="shortcutTheme">Toggle Dark Mode<span class="shortcut-hint" aria-hidden="true">Shift + D</span></button></li>' +
+          '<li><button type="button" class="shortcut-item" id="shortcutTheme">Change theme<span class="shortcut-hint" aria-hidden="true">Light / Dark / Auto &middot; Shift + D</span></button></li>' +
         '</ul>' +
-        '<p class="shortcut-empty" hidden>No shortcuts match.</p>' +
+        '<div class="search-results" id="searchResults" hidden></div>' +
+        '<p class="shortcut-empty" hidden>No matches found.</p>' +
         '<p class="sr-only" id="shortcutResultCount" role="status" aria-live="polite" aria-atomic="true"></p>' +
-        '<p class="shortcut-foot">Open: <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> &middot; Dark mode: <kbd>Shift</kbd> + <kbd>D</kbd> &middot; Close: <kbd>Esc</kbd></p>' +
+        '<p class="shortcut-foot">Search: <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> &middot; Move: arrows &middot; Open: <kbd>Enter</kbd> &middot; Close: <kbd>Esc</kbd></p>' +
       '</div>';
     document.body.appendChild(overlay);
     panel = overlay.querySelector(".shortcut-panel");
     filterInput = panel.querySelector(".shortcut-filter");
     emptyMessage = panel.querySelector(".shortcut-empty");
     resultCount = panel.querySelector(".shortcut-result-count, #shortcutResultCount");
+    searchResults = panel.querySelector("#searchResults");
     if (filterInput) filterInput.addEventListener("input", applyFilter);
 
     // Calendar-only shortcuts appear in the palette only on that page.
@@ -173,6 +372,10 @@
       }
       if (!target.closest) return;
       if (target.closest(".shortcut-close")) {
+        closePalette();
+        return;
+      }
+      if (target.closest(".search-result-item") || target.closest("a.shortcut-item")) {
         closePalette();
         return;
       }
@@ -255,12 +458,14 @@
 
     if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !typing) {
       var search = visibleSearchInput();
+      event.preventDefault();
       if (search) {
-        event.preventDefault();
         search.focus();
         if (typeof search.select === "function") search.select();
         return;
       }
+      openPalette();
+      return;
     }
 
     var isK = (event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "k" || event.key === "K");

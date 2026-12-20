@@ -79,6 +79,7 @@ const missing = [
   "assets/closures.json",
   "assets/posts.json",
   "assets/banner.json",
+  "assets/search-index.json",
   "assets/vendor/chessground.js",
   "assets/vendor/chess.js",
   "assets/vendor/chessground.base.css",

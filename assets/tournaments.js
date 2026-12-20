@@ -4,13 +4,18 @@
   // The cards themselves are written into tournaments.html from
   // assets/tournaments.json by scripts/render-tournaments.mjs, so the page
   // works without this script. All that is left here is choosing which list
-  // the tabs show, and the "Add to Calendar" buttons.
+  // the tabs show, the "Add to Calendar" buttons, shareable card links and
+  // the Copy link button on each card.
   var state = {
     activeTab: "upcoming"
   };
 
   var tabRow = null;
   var tabThumb = null;
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
 
   function render() {
     var panel = document.getElementById("tournamentGrid");
@@ -58,9 +63,50 @@
     return name === "upcoming" || name === "completed" || name === "first";
   }
 
+  // A card link looks like /tournaments#tournament-trn-... . It works from
+  // any page and on a fresh load: the card is in one of the two lists, and
+  // that list's tab is selected before the card is scrolled into view.
+  function cardFromHash() {
+    var match = /^#(tournament-[A-Za-z0-9_-]+)$/.exec(window.location.hash);
+    if (!match) return null;
+    var card = document.getElementById(match[1]);
+    if (!card || !card.classList || !card.classList.contains("tournament-card")) return null;
+    return card;
+  }
+
+  function tabForCard(card) {
+    var list = card.closest ? card.closest(".tournament-grid") : null;
+    return list && list.id === "completedList" ? "completed" : "upcoming";
+  }
+
+  function scrollToCard(card) {
+    window.requestAnimationFrame(function () {
+      try {
+        card.scrollIntoView({
+          block: "start",
+          behavior: prefersReducedMotion() ? "auto" : "smooth"
+        });
+      } catch (e) {
+        card.scrollIntoView();
+      }
+    });
+  }
+
+  function flashCard(card) {
+    if (!card) return;
+    card.classList.remove("is-linked");
+    void card.offsetWidth;
+    card.classList.add("is-linked");
+    window.clearTimeout(card._linkedFlashTimer);
+    card._linkedFlashTimer = window.setTimeout(function () {
+      card.classList.remove("is-linked");
+    }, 1800);
+  }
+
   // The chosen tab lives in the query string (?tab=completed or ?tab=first).
   // Old shared links that used the hash (#completed, #first) still work and
-  // are rewritten to the query form on load.
+  // are rewritten to the query form on load. keepHash preserves a card hash
+  // (#tournament-...) instead of turning it into a tab.
   function tabFromLocation() {
     var params = new URLSearchParams(window.location.search);
     var tab = params.get("tab");
@@ -71,19 +117,22 @@
     return tab === "completed" || tab === "first" ? tab : "upcoming";
   }
 
-  function tabUrl(name) {
+  function tabUrl(name, keepHash) {
     var params = new URLSearchParams(window.location.search);
     if (name === "upcoming") params.delete("tab");
     else params.set("tab", name);
 
     var hash = window.location.hash;
-    if (isTabName(hash.replace(/^#/, ""))) hash = "";
+    if (!keepHash) {
+      var bare = hash.replace(/^#/, "");
+      if (isTabName(bare) || bare.indexOf("tournament-") === 0) hash = "";
+    }
     var query = params.toString();
     return window.location.pathname + (query ? "?" + query : "") + hash;
   }
 
-  function writeTabUrl(name, push) {
-    var next = tabUrl(name);
+  function writeTabUrl(name, push, keepHash) {
+    var next = tabUrl(name, keepHash);
     var current = window.location.pathname + window.location.search + window.location.hash;
     if (next === current) return;
     if (push && window.history && window.history.pushState) {
@@ -91,6 +140,73 @@
     } else if (window.history && window.history.replaceState) {
       window.history.replaceState({ tournamentTab: name }, "", next);
     }
+  }
+
+  // A copied card link always opens the right list. Only ?tab=completed is
+  // needed (Upcoming is the default when no tab is present).
+  function copyUrlForCard(card) {
+    var tab = tabForCard(card);
+    var params = new URLSearchParams(window.location.search);
+    if (tab === "completed") params.set("tab", "completed");
+    else params.delete("tab");
+    var query = params.toString();
+    return window.location.origin + window.location.pathname + (query ? "?" + query : "") + "#" + card.id;
+  }
+
+  function initCopyLinkButtons() {
+    var cards = document.querySelectorAll(".tournament-card");
+    Array.prototype.forEach.call(cards, function (card) {
+      if (!card.id || card.querySelector(".btn-copy-link")) return;
+
+      var links = card.querySelector(".tournament-links");
+      if (!links) {
+        links = document.createElement("div");
+        links.className = "tournament-links";
+        var host = card.querySelector(".tournament-body-top");
+        var body = host ? host.parentNode : card;
+        body.appendChild(links);
+      }
+
+      var titleEl = card.querySelector(".tournament-title");
+      var title = titleEl ? titleEl.textContent.trim() : "this tournament";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-copy-link";
+      btn.setAttribute("aria-label", "Copy link to " + title);
+      btn.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>' +
+          '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>' +
+        '</svg>' +
+        '<span class="btn-copy-link-text">Copy link</span>';
+
+      var label = btn.querySelector(".btn-copy-link-text");
+      var resetTimer = 0;
+
+      function markCopied() {
+        btn.classList.add("is-copied");
+        if (label) label.textContent = "Link copied!";
+        window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(function () {
+          btn.classList.remove("is-copied");
+          if (label) label.textContent = "Copy link";
+        }, 1600);
+      }
+
+      btn.addEventListener("click", function () {
+        var url = copyUrlForCard(card);
+        var share = window.GCCShare;
+        if (!share || !share.copyLink) return;
+        share.copyLink(url, function () {
+          markCopied();
+          if (share.showToast) share.showToast("Link copied to clipboard!");
+        }, function () {
+          if (share.showToast) share.showToast("Could not copy. Select the address bar and copy it.");
+        });
+      });
+
+      links.appendChild(btn);
+    });
   }
 
   // Each button carries the details the .ics file needs in data attributes,
@@ -196,14 +312,27 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateTabThumb);
   }
 
+  function handleLinkedCard(shouldScroll) {
+    var card = cardFromHash();
+    if (!card) return false;
+    var tab = tabForCard(card);
+    selectTab(tab);
+    writeTabUrl(tab, false, true);
+    if (shouldScroll) {
+      scrollToCard(card);
+      flashCard(card);
+    }
+    return true;
+  }
+
   function init() {
     setupTabThumb();
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var name = btn.getAttribute("data-tab");
-        if (name === state.activeTab) return;
-        selectTab(name);
-        writeTabUrl(name, true);
+        if (name !== state.activeTab) selectTab(name);
+        // A normal tab click leaves any linked-card hash behind.
+        writeTabUrl(name, true, false);
       });
     });
 
@@ -232,19 +361,34 @@
     }
 
     window.addEventListener("popstate", function () {
-      selectTab(tabFromLocation());
+      if (!handleLinkedCard(true)) selectTab(tabFromLocation());
     });
     window.addEventListener("hashchange", function () {
-      if (isTabName(window.location.hash.replace(/^#/, ""))) selectTab(tabFromLocation());
+      var bare = window.location.hash.replace(/^#/, "");
+      if (isTabName(bare)) {
+        selectTab(tabFromLocation());
+        return;
+      }
+      handleLinkedCard(true);
     });
 
     moveFinishedCards();
+    initCopyLinkButtons();
     updateTabThumb();
     initCalendarButtons();
-    var initialTab = tabFromLocation();
+
+    var linkedCard = cardFromHash();
+    var initialTab = linkedCard ? tabForCard(linkedCard) : tabFromLocation();
     selectTab(initialTab);
-    // Tidy old hash links (#first, #completed) into the query-string form.
-    if (isTabName(window.location.hash.replace(/^#/, ""))) writeTabUrl(initialTab, false);
+    if (linkedCard) {
+      // Keep the card hash and make sure the query string matches its tab.
+      writeTabUrl(initialTab, false, true);
+      scrollToCard(linkedCard);
+      flashCard(linkedCard);
+    } else if (isTabName(window.location.hash.replace(/^#/, ""))) {
+      // Tidy old hash links (#first, #completed) into the query-string form.
+      writeTabUrl(initialTab, false, false);
+    }
   }
 
   // This script is the last thing on the page, so the tabs and both lists

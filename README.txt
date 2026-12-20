@@ -81,6 +81,8 @@ DATA (the files you edit to change what the site shows)
       assets/tournaments.json     tournaments (upcoming and completed)
       assets/gallery.json         photo sections and captions
       assets/last-updated.json    GENERATED - run the script, never by hand
+      assets/search-index.json    GENERATED - the offline site search index
+                                  (node scripts/generate-search-index.mjs)
 
 SHARED
 
@@ -95,14 +97,20 @@ SHARED
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
       assets/copy.js              copy buttons and the bottom-corner toast
       assets/action-feedback.js   checkmark feedback for calendar / email actions
-      assets/shortcuts.js         the ? / Ctrl+K shortcut palette with its
-                                  filter box, plus / to focus Search and Escape
-                                  to clear it
+      assets/shortcuts.js         the Search & shortcuts palette: site search
+                                  plus quick shortcuts, with / to focus a page
+                                  search box (or open the palette) and Escape
+                                  to clear or close
       assets/spotlight.js         card border glow that follows the pointer
       assets/odometers.js         the four number odometers on the About page
-      assets/theme.js             light / dark mode toggle
+      assets/theme.js             Auto / Light / Dark theme switch
       assets/share.js             share button in the social row and on an open
-                                  blog post
+                                  blog post, with a phone bottom sheet
+      assets/external-links.js    new-tab arrow and screen-reader note on
+                                  external links (loaded from the footer)
+      assets/print.js             Print buttons and printed page address on
+                                  Events Calendar, Tournaments and Books
+      assets/merch.js             merch photo viewer on merch.html
       assets/last-updated.js      footer date + copyright year
       assets/puzzle-loader.js     starts the puzzle when it is nearly on screen
       assets/puzzle.js            the puzzle board itself
@@ -250,7 +258,9 @@ events-calendar.html - Events Calendar
       assets/closures.json. Clicking a day opens its details; there are
       "add to calendar" buttons that generate .ics files in the browser.
       Below the calendar is a short info paragraph and a link to the
-      registration form.
+      registration form. A Print calendar button beside the Add to Calendar
+      buttons opens the browser's print dialog, and the printed page ends with
+      the page address.
 
       Keyboard: arrow keys move between days, Home/End jump to the ends of the
       week, Page Up / Page Down move a month while keeping the day number, and
@@ -299,6 +309,15 @@ tournaments.html - Tournaments
       query form. The Upcoming and Past Results tabs show only their names,
       with no card counts on the tabs.
 
+      Every card has a stable anchor id such as
+      #tournament-trn-2027-01-16-winter-rapid and a Copy link button in its
+      links row. Opening a card link from anywhere selects that card's tab
+      (Upcoming or Past Results), scrolls it into view and briefly outlines it.
+      The button copies a link that opens the right tab; a normal tab click
+      leaves the card hash behind. A Print button in the tab toolbar prints
+      both tournament lists with their section headings (the first-timer guide
+      stays on screen).
+
       The date decides which tab a card appears in, not the "status" field in
       the JSON: a card moves to Past by itself on the day after its end date.
       scripts/render-tournaments.mjs does that when the page is rebuilt, and
@@ -321,7 +340,10 @@ merch.html - Merch
       One card per item: photo, name, description. Then "Interested in
       Ordering?" and the refund policy. Orders arrive by email, so there is
       nothing to update on the site when stock changes. Merch cards pick up the
-      pointer spotlight (section 5).
+      pointer spotlight (section 5). Selecting a real product photo opens it
+      larger in a lightbox with the product name; the two "Photo coming soon"
+      cards are not changed. Escape, a backdrop click or the Close button
+      dismisses it.
 
 gallery.html - Gallery
       Photos grouped into sections, written into the page from
@@ -336,6 +358,10 @@ gallery.html - Gallery
       a photo down to dismiss it, with a short spring back for short drags.
       Pinch or double-tap to zoom the photo; double-tap again or change photo
       to reset the zoom. The extra motion is off for reduced-motion visitors.
+      Where the browser supports fullscreen, a fullscreen button (or the F key)
+      toggles it; closing the viewer also leaves fullscreen. The previous and
+      next full-size photos preload in the background unless the visitor has
+      turned on data saving.
 
       The lightbox shows "3 of 24" and a sideways row of small thumbnails
       below the caption. The row snaps to a photo and marks the active one in
@@ -358,7 +384,11 @@ faq.html - FAQ
       types. A polite live region says how many questions match, and the Clear
       button empties the box. Press / to focus the search box and Escape to
       clear it. Expand all only opens questions that are visible. Opening a
-      #faq-q link clears a search that hides that question.
+      #faq-q link clears a search that hides that question. Matching words are
+      highlighted in the question and answer, and a short answer snippet
+      appears under each matching question so collapsed answers still show
+      why they matched. The highlight is added around text only, so the
+      protected wording and existing links stay unchanged.
 
 books-for-sale.html - Books for sale
       A hand-written price table: title, author, description, price. Every
@@ -381,11 +411,16 @@ books-for-sale.html - Books for sale
       paragraph above the table says the prices are in CAD and lists the two
       ways to pay (cash or e-transfer). Keep that wording when prices change.
 
-      assets/books.js adds a Sort books control above the table. Choices are
-      Original order, Title (A-Z), Author (A-Z), Price (low to high) and Price
-      (high to low). Sorting moves the existing rows, so the caption, headers,
-      cover previews and title links keep working. Original order restores the
-      order written in the HTML.
+      assets/books.js adds Search books, Sort books and Print controls above
+      the table. Search filters rows as the visitor types (every word must
+      match the title, author, description or price), with a Clear button, a
+      live count and an empty message; hover previews hide while filtering.
+      Sort choices are Original order, Title (A-Z), Author (A-Z), Price (low
+      to high) and Price (high to low). Sorting moves the existing rows, so the
+      caption, headers, cover previews and title links keep working. Original
+      order restores the order written in the HTML. The Print button opens the
+      print dialog with every book row shown, even if a search is hiding some
+      rows on screen.
 
       The page <head> carries one "Product" entry per book, generated from the
       table by scripts/generate-books-table.mjs, so a price is stated once. The
@@ -791,17 +826,19 @@ SHARED SCRIPTS (assets/)
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
                         delays the first paint), never by the error pages.
-      theme.js          Light/dark switch in the footer, with a circular wipe
-                        where the browser supports view transitions. On a first
-                        visit with no saved choice, the system light/dark
-                        setting is used. A saved choice wins after that, and
-                        the choice is saved in the visitor's browser, not on the
-                        site.
+      theme.js          Auto / Light / Dark theme switch in the footer, with a
+                        circular wipe where the browser supports view
+                        transitions. Auto follows the device light/dark
+                        setting, including changes made while the page is
+                        open; Light and Dark are saved choices. The choice is
+                        saved in the visitor's browser, not on the site.
       share.js          The share button: device share sheet where available,
-                        otherwise Facebook / X / copy link. Shows a brief
-                        checkmark on the button and the copy toast after a
-                        successful share or copy link. It also powers the Share
-                        button on an open blog post, with that post's link.
+                        otherwise Facebook / X / copy link, with a bottom
+                        sheet and drag-to-close handle on phone widths. Shows a
+                        brief checkmark on the button and the copy toast after
+                        a successful share or copy link. It also powers the
+                        Share button on an open blog post and exposes its copy
+                        and toast helpers for the tournament Copy link buttons.
       last-updated.js   Writes the copyright year and the footer date.
       magnetic.js       Makes the action buttons on the Home, Events Calendar,
                         Tournaments, Sponsors and Merch pages lean toward the
@@ -813,15 +850,19 @@ SHARED SCRIPTS (assets/)
                         Shows a checkmark and "Added" / "Opening..." on the
                         Add to Calendar and Get in Touch buttons, with a polite
                         live-region toast (see below).
-      shortcuts.js      The keyboard shortcut palette: ? or Ctrl/Cmd + K opens
-                        a menu for Events, Tournaments, Rules and the theme
-                        switch, and Shift + D toggles dark mode directly. A
-                        filter box at the top narrows the list as you type; the
-                        arrow keys, Home/End, Tab and Enter still work. On the
-                        calendar page it also adds Today, Month view and List
-                        view. On pages with a search box, / focuses it and
-                        Escape clears it. Adds the "Keyboard shortcuts" button
-                        and hint to the footer (see below).
+      shortcuts.js      Search & shortcuts palette: ? or Ctrl/Cmd + K opens a
+                        site-wide search over pages, FAQ, news, tournaments
+                        and books, plus quick shortcuts for Events,
+                        Tournaments, Rules and Change theme. A filter box at the
+                        top narrows the quick list and shows grouped search
+                        results as you type; arrow keys, Home/End, Tab and Enter
+                        work across both quick items and results. Shift + D
+                        changes the theme directly. On the calendar page it
+                        also adds Today, Month view and List view. On pages
+                        with a search box (Posts / News, FAQ, Books), / focuses
+                        it; on other pages / opens the palette. Escape clears
+                        a page search or closes the palette. Adds the "Search
+                        & shortcuts" button and hint to the footer (see below).
       spotlight.js      Makes the border of meeting cards, content cards
                         (including Club Rules), tournament cards, sponsor
                         cards, blog post cards and merch products glow softly
@@ -849,17 +890,31 @@ SHARED SCRIPTS (assets/)
                         after a click.
       map-facade.js     Turns the two meeting maps into "Show map" buttons, so
                         Google Maps is not contacted until asked.
+      external-links.js Adds the new-tab arrow and screen-reader note to links
+                        that open in a new tab. Loaded from the shared footer,
+                        so every page gets the same cue; download links and
+                        icon-only buttons with a label are handled separately.
+      print.js          Runs the Print buttons on Events Calendar, Tournaments
+                        and Books for sale, and adds the page address line that
+                        appears only on paper. Loaded only by those three pages.
+      merch.js          Opens a real merch photo larger in a lightbox and
+                        returns focus to the photo button on close. Loaded only
+                        by merch.html.
       blog.js  faq.js  gallery.js  tournaments.js  books.js  odometers.js
                         Search, filters, collapsibles, the lightbox, the tabs
                         and the About page odometers on those pages. faq.js
                         adds the search box, result count, Clear button,
-                        Expand / Collapse all button and question links;
-                        gallery.js adds the lightbox open spring, touch swipe,
-                        counter and thumbnail row; tournaments.js draws the
-                        sliding tab thumb and keeps the open tab in the page
-                        address; books.js adds the sort
-                        control; blog.js adds the post Share button; odometers.js
-                        fills and rolls the four number cards on the About page.
+                        Expand / Collapse all button, question links, match
+                        highlighting and answer snippets; gallery.js adds the
+                        lightbox open spring, touch swipe, fullscreen button and
+                        F key, neighbour preload, counter and thumbnail row;
+                        tournaments.js draws the sliding tab thumb, keeps the
+                        open tab in the page address, opens linked cards and
+                        adds each card's Copy link button; books.js adds
+                        search, sort and print controls plus the live count and
+                        empty message; blog.js adds the post Share button;
+                        odometers.js fills and rolls the four number cards on
+                        the About page.
 
       assets/vendor/ holds two third-party libraries (chessground, chess.js)
       and their stylesheets. They are served from the site instead of a CDN,
@@ -918,10 +973,56 @@ SHARED SCRIPTS (assets/)
 
       The share button in the social row has the same spring press detent and
       briefly shows a checkmark after a successful device share or after
-      "Copy link" in the fallback menu. The fallback menu opens with a short
-      scale-and-fade spring from the button; its focus, Escape, arrow-key and
-      outside-click behaviour is unchanged. The labels and menu items are the
-      same.
+      "Copy link" in the fallback menu. On wider screens the fallback menu
+      opens with a short scale-and-fade spring from the button; its focus,
+      Escape, arrow-key and outside-click behaviour is unchanged. The labels
+      and menu items are the same. On phone widths (640px or narrower, when the
+      browser has no device share sheet) the same menu becomes a bottom sheet:
+      it rises from the bottom over a dim backdrop with a grab handle. Drag
+      the handle down past the threshold to close, or release a shorter drag
+      to spring back; Tab cycles inside the sheet, which also has a Close item
+      at the end. The rest of the page is made inert while the sheet is open,
+      so focus and screen-reader navigation stay inside it. Escape, a backdrop
+      click and the button's own close controls still work, reduced-motion
+      visitors get the sheet at once with no drag gesture, and turning the
+      device to a wider screen closes the sheet and returns the menu to its
+      usual place.
+
+      TOURNAMENT CARD LINKS
+
+      Each tournament card has a stable anchor id built from its JSON id (for
+      example #tournament-trn-2027-01-16-winter-rapid). Copy link copies a URL
+      with the matching ?tab=completed when the card is in Past Results, shows
+      "Link copied!" with a checkmark and a toast, and reuses the share script's
+      copy helpers. Opening a card link from a search result, another page or a
+      shared message selects that card's tab, scrolls to it and pulses a gold
+      outline for about 1.8 seconds (no pulse for reduced motion). Back,
+      Forward and hash changes follow the card as well; a normal tab click
+      removes the card hash from the address.
+
+      EXTERNAL LINK CUES
+
+      assets/external-links.js runs from the shared footer on every page. Every
+      link with target="_blank" gets a small outward arrow after its text and a
+      visually hidden "(opens in a new tab)" note for screen readers. Links
+      that already have an aria-label (such as the icon-only social buttons)
+      get the note added to that label instead of a visible arrow; download
+      links are left alone, and button-like links get the hidden note without
+      the arrow. Book title links on Books for sale are skipped because
+      assets/books.js opens their cover in the page lightbox instead of a new
+      tab. The arrow is hidden in print, where existing print styles list the
+      full address instead.
+
+      PRINT BUTTONS
+
+      Events Calendar, Tournaments and Books for sale have a Print button
+      (assets/print.js) that calls the browser's print dialog. Those pages also
+      add a page-address line at the end of <main> that is hidden on screen and
+      shown only in print. Printing Tournaments shows both Upcoming and Past
+      Results with readable section headings and hides the first-timer guide
+      and Copy link buttons; printing Books shows every book row even when a
+      search is hiding some rows on screen. Print buttons, external-link arrows
+      and FAQ snippets are hidden on paper.
 
       ACTION FEEDBACK
 
@@ -937,11 +1038,13 @@ SHARED SCRIPTS (assets/)
       All the press and spring motion added for copy, share, the FAQ icon, the
       calendar days, the Month / List and tournament tab thumbs and presses,
       the mobile menu, the calendar month slide, the calendar day dialog and
-      its phone panel drag, the share menu, the post Share button, the book
-      cover preview, the blog card fades, the Back to top button, the mobile
-      menu drag, the gallery thumbnail strip, the puzzle piece lift and move
-      cues, the evaluation bar slide and the lightbox gestures turns off for
-      reduced-motion visitors; those controls still change state at once.
+      its phone panel drag, the share menu and its phone bottom sheet drag, the
+      post Share button, the book cover preview, the blog card fades, the Back
+      to top button, the mobile menu drag, the gallery thumbnail strip and
+      fullscreen button, the puzzle piece lift and move cues, the evaluation
+      bar slide, the lightbox gestures and the linked-card outline pulse turns
+      off for reduced-motion visitors; those controls still change state at
+      once.
 
       TOUCH PRESS, BACK TO TOP AND MOBILE MENU DRAG
 
@@ -965,22 +1068,52 @@ SHARED SCRIPTS (assets/)
       shorter drag springs back. Reduced-motion visitors keep the plain toggle,
       Escape and outside-click closes.
 
-      SHORTCUT PALETTE
+      SEARCH & SHORTCUTS PALETTE
 
       assets/shortcuts.js is loaded by the 12 content pages (not the error
-      pages). Press ? or Ctrl/Cmd + K to open a small menu with Events,
-      Tournaments, Rules and Toggle Dark Mode. The filter box at the top has
-      focus when the menu opens; typing hides items that do not match, and a
-      short note appears when nothing matches. Arrow keys move through the
-      visible items, Home/End jump to the ends, Tab stays inside the panel and
-      Enter in the filter box opens the first visible item. Press Shift + D to
-      toggle dark mode directly from anywhere outside a text field. Escape
-      closes the menu, and shortcuts are ignored while typing in a field. On
-      pages with a search box (Posts / News and FAQ), / moves focus into
-      Search and selects any text there, and Escape while in the box clears it
-      and refreshes the results. The script also adds a "Keyboard shortcuts"
-      button and a short key hint to the footer of those pages, so visitors
-      can find the menu without knowing the shortcut in advance.
+      pages). Press ? or Ctrl/Cmd + K to open "Search & shortcuts". The filter
+      box has focus when the panel opens and searches the offline index in
+      assets/search-index.json, built by scripts/generate-search-index.mjs from
+      the twelve content pages (including Privacy and Accessibility), the FAQ
+      questions and answers, news posts, tournaments and books. Results are
+      grouped as Pages, FAQ, News, Tournaments and Books, with title matches
+      ranked first and group counts in each heading. Groups whose top result
+      has a strong title match appear before general pages that only mention
+      the words in their body, so Enter opens the specific match. Results
+      appear below the quick shortcuts for Events,
+      Tournaments, Rules and Change theme. A multi-word query must match every
+      word; typing also filters the quick shortcuts. When nothing matches a
+      short note appears, and if the index cannot load the palette says site
+      search is unavailable while quick shortcuts still work. Arrow keys move
+      through the visible quick items and search results together, Home/End
+      jump to the ends, Tab stays inside the panel, and Enter in the filter box
+      opens the first visible item; choosing a result closes the palette and
+      follows the link. Press Shift + D to change the theme directly from
+      anywhere outside a text field, and Escape closes the panel; shortcuts are
+      ignored while typing in a field. On pages with a visible search box
+      (Posts / News, FAQ and Books), / moves focus into that search box and
+      selects any text there, and Escape while in the box clears it and
+      refreshes the results. On other pages / opens the Search & shortcuts
+      palette so the whole site can be searched. The script adds a "Search &
+      shortcuts" button and a short key hint to the footer, so visitors can
+      find the panel without knowing the shortcut in advance.
+
+      THEME: AUTO, LIGHT AND DARK
+
+      The footer theme switch cycles Auto -> Light -> Dark -> Auto. A first
+      visit with no saved choice starts in Auto, which follows the device's
+      light/dark setting. Light and Dark are saved choices; selecting Auto
+      saves "auto" as well, and the choice is stored in the visitor's browser
+      only. While Auto is selected, theme.js listens for device light/dark
+      changes and updates the page and the browser theme-color meta tag at
+      once, with no circular wipe. The inline script in each page's <head>
+      reads the saved value before first paint, so Auto never flashes the
+      wrong theme. The toggle has three icons (sun, moon and half-filled Auto)
+      and a thumb that slides to the active one; theme.js sets data-theme-mode
+      on <html> and data-mode on the button, updates aria-label to "Theme: Auto
+      mode", "Theme: Light mode" or "Theme: Dark mode", and keeps the old
+      Shift + D shortcut. The circular wipe still runs on a click when view
+      transitions are available, and is skipped for reduced-motion visitors.
 
       PAGE TRANSITIONS AND THEME WIPE
 
@@ -989,7 +1122,7 @@ SHARED SCRIPTS (assets/)
       fade between pages with no extra script. The page body fades and rises a
       little while the sticky header keeps still. theme.js uses the same
       browser feature for the theme switch: the new theme opens in a circle
-      from the toggle and the sun/moon icons turn into place. Browsers without
+      from the toggle and the active icon turns into place. Browsers without
       support load pages as before, and visitors who ask for reduced motion get
       no page transition and switch instantly.
 
@@ -1106,22 +1239,27 @@ checks pass it does this in order:
       11. Rebuild the announcement banner
              node scripts/render-banner.mjs
          Writes assets/banner.json into index.html, between the banner markers.
-      12. Check the data files
+      12. Rebuild the search index
+             node scripts/generate-search-index.mjs
+         Writes assets/search-index.json from the twelve content pages, FAQ,
+         posts, tournaments and book table so the Search & shortcuts palette
+         can search the whole site without a server.
+      13. Check the data files
              node scripts/check-data.mjs
          Reads every JSON file the site is built from and fails the deploy on a
          missing photo file, a missing thumbnail, an impossible date, a
          duplicated id or a closure that falls on a day the club does not meet.
-      13. Build the published site
+      14. Build the published site
              node scripts/build-site.mjs
          Copies the pages, assets/ and the root files a browser needs into
          dist/, and that folder is what gets uploaded. The handbook, the build
          scripts, the partials and the 39 MB of camera originals in
          assets/gallery/ stay in the repository but are no longer published.
          The script fails rather than upload a site with a file missing.
-      14. Upload dist/ and deploy it to GitHub Pages.
+      15. Upload dist/ and deploy it to GitHub Pages.
 
-Steps 3-12 edit files in the deploy copy only - they do not commit anything, so
-the repository keeps its hand-written state. Step 13 only writes dist/. That
+Steps 3-13 edit files in the deploy copy only - they do not commit anything, so
+the repository keeps its hand-written state. Step 14 only writes dist/. That
 also means you never need to run any of them by hand, and you should not run
 them before committing: the dates would be wrong.
 
@@ -1151,8 +1289,9 @@ markers of their own:
             <!-- post-schema:start ... --> ... <!-- post-schema:end -->
 
 They are filled from assets/tournaments.json, assets/gallery.json and
-assets/posts.json on every deploy (section 6, steps 7 to 9), so edit the JSON,
-not the cards.
+assets/posts.json on every deploy (section 6, steps 8 to 10), so edit the JSON,
+not the cards. The site search index (step 12) is rebuilt from the same data,
+so search results follow the JSON and the rendered pages automatically.
 
 The other two blocks in index.html's <head> - "SportsActivityLocation" and
 "Organization" - are hand-written, so their addresses, venue list and social
@@ -1170,7 +1309,8 @@ quietly forgives:
          tags; the data files; the weekly meeting details against the pages
          that state them in prose; the generated book, tournament, gallery,
          post and banner blocks; the event, FAQ and meeting structured data;
-         and the syntax of every script in assets/. It runs them all and
+         the site search index; and the syntax of every script in assets/. It
+         runs them all and
          reports every failure, rather than stopping at the first, so one push
          shows all of the problems.
       2. Validate HTML

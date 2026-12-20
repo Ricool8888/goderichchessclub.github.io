@@ -5207,3 +5207,575 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   .lightbox-thumbs,
   .post-share-wrap { display: none !important; }
 }
+
+/* =========================================================
+   ROUND 7: SITE SEARCH, FAQ HIGHLIGHTS, BOOK FILTER,
+   GALLERY FULLSCREEN, MERCH VIEWER, SHAREABLE CARDS,
+   EXTERNAL LINK CUES, PRINT BUTTONS AND AUTO THEME
+   ========================================================= */
+
+/* ---- Theme toggle: Auto / Light / Dark ---- */
+html .theme-toggle {
+  width: 108px;
+  height: 36px;
+  border-radius: 999px;
+  padding: 0;
+  overflow: hidden;
+}
+
+html .theme-toggle .theme-option {
+  width: 33.3333%;
+  height: 100%;
+  top: 0;
+}
+
+html .theme-toggle .theme-option-light { left: 0; }
+html .theme-toggle .theme-option-dark { left: 33.3333%; right: auto; }
+html .theme-toggle .theme-option-auto { left: 66.6667%; right: auto; }
+
+html .theme-toggle .theme-thumb {
+  width: 33.3333%;
+}
+
+html .theme-toggle[data-mode="light"] .theme-thumb { transform: translateX(0); }
+html .theme-toggle[data-mode="dark"] .theme-thumb { transform: translateX(100%); }
+html .theme-toggle[data-mode="auto"] .theme-thumb { transform: translateX(200%); }
+
+html .theme-toggle .theme-option { color: var(--slate-400); }
+
+html .theme-toggle[data-mode="light"] .theme-option-light,
+html .theme-toggle[data-mode="dark"] .theme-option-dark,
+html .theme-toggle[data-mode="auto"] .theme-option-auto {
+  color: var(--navy-950);
+}
+
+/* Keep the half-filled Auto icon filled in both themes. */
+html .theme-toggle .theme-option-auto .icon-auto path { fill: currentColor; stroke: none; }
+
+/* Inactive icons sit still and dim in every mode; only the chosen one is bright.
+   These selectors out-rank the older two-state light/dark rules above. */
+html .theme-toggle[data-mode="auto"] .theme-option-light svg,
+html .theme-toggle[data-mode="auto"] .theme-option-dark svg,
+html .theme-toggle[data-mode="light"] .theme-option-dark svg,
+html .theme-toggle[data-mode="light"] .theme-option-auto svg,
+html .theme-toggle[data-mode="dark"] .theme-option-light svg,
+html .theme-toggle[data-mode="dark"] .theme-option-auto svg {
+  transform: none;
+  opacity: 0.55;
+}
+
+html .theme-toggle[data-mode="light"] .theme-option-light svg,
+html .theme-toggle[data-mode="dark"] .theme-option-dark svg,
+html .theme-toggle[data-mode="auto"] .theme-option-auto svg {
+  transform: scale(1.08);
+  opacity: 1;
+}
+
+/* One icon morph for the active option, whichever mode is now selected. */
+html .theme-toggle.theme-icon-morph[data-mode="light"] .theme-option-light svg,
+html .theme-toggle.theme-icon-morph[data-mode="dark"] .theme-option-dark svg,
+html .theme-toggle.theme-icon-morph[data-mode="auto"] .theme-option-auto svg {
+  animation: theme-icon-morph 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+html .theme-toggle.theme-icon-morph[data-mode="light"] .theme-option-dark svg,
+html .theme-toggle.theme-icon-morph[data-mode="light"] .theme-option-auto svg,
+html .theme-toggle.theme-icon-morph[data-mode="dark"] .theme-option-light svg,
+html .theme-toggle.theme-icon-morph[data-mode="dark"] .theme-option-auto svg,
+html .theme-toggle.theme-icon-morph[data-mode="auto"] .theme-option-light svg,
+html .theme-toggle.theme-icon-morph[data-mode="auto"] .theme-option-dark svg {
+  animation: none !important;
+}
+
+/* ---- External link cue ---- */
+.external-link-icon {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.24em;
+  vertical-align: -0.02em;
+  flex-shrink: 0;
+  background-color: currentColor;
+  opacity: 0.78;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---- FAQ search highlights and answer snippets ---- */
+.faq-question-text { flex: 1 1 auto; min-width: 0; text-align: left; }
+
+.faq-mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--gold);
+  color: var(--navy-950);
+  font-weight: 600;
+}
+
+.faq-snippet {
+  margin: 0 22px 16px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--gold);
+  border-radius: 0 8px 8px 0;
+  background: var(--gold-10);
+  color: var(--slate-300);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.faq-snippet[hidden] { display: none !important; }
+
+/* ---- Books search, count, print button and filtered rows ---- */
+.books-toolbar {
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.books-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.books-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--navy-950);
+  color: var(--white);
+  font: inherit;
+  font-size: 14px;
+}
+
+.books-search-input::placeholder { color: var(--slate-400); }
+.books-search-input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--gold);
+}
+
+.books-search-clear {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--gold-30);
+  border-radius: 999px;
+  background: var(--gold-10);
+  color: var(--gold);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.books-search-clear:hover { border-color: var(--gold); background: var(--gold-20); }
+.books-search-clear[hidden] { display: none !important; }
+
+.books-sort-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.books-print-btn { flex-shrink: 0; }
+
+.books-result-count {
+  order: 5;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--slate-400);
+}
+
+.books-empty {
+  order: 6;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  color: var(--slate-400);
+}
+
+.books-empty[hidden] { display: none !important; }
+.price-table tbody tr[hidden] { display: none !important; }
+
+@media (max-width: 640px) {
+  .books-toolbar { align-items: stretch; }
+  .books-search-wrap { max-width: none; flex-basis: 100%; }
+  .books-sort-group { flex: 1 1 auto; }
+}
+
+/* ---- Gallery fullscreen button ---- */
+.lightbox-fullscreen {
+  position: absolute;
+  top: 20px;
+  right: 64px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  cursor: pointer;
+}
+
+.lightbox-fullscreen[hidden] { display: none !important; }
+.lightbox-fullscreen:hover,
+.lightbox-fullscreen:focus-visible { color: var(--gold); border-color: var(--gold); }
+.lightbox-fullscreen svg { display: block; width: 18px; height: 18px; }
+.lightbox-fullscreen .fs-exit-icon { display: none; }
+.lightbox-fullscreen.is-fullscreen .fs-enter-icon { display: none; }
+.lightbox-fullscreen.is-fullscreen .fs-exit-icon { display: inline; }
+
+.gallery-lightbox:fullscreen,
+.gallery-lightbox:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  padding: 16px;
+  background: var(--lightbox-overlay-bg);
+}
+
+.gallery-lightbox:fullscreen .lightbox-content img,
+.gallery-lightbox:-webkit-full-screen .lightbox-content img { max-height: 72vh; }
+
+/* ---- Merch photo button ---- */
+.merch-photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+.merch-photo-btn img { display: block; width: 100%; height: auto; }
+
+.merch-photo-btn:focus-visible {
+  outline: 3px solid var(--gold) !important;
+  outline-offset: -3px;
+}
+
+/* ---- Share fallback menu as a phone bottom sheet ---- */
+.share-sheet-handle { display: none; }
+
+.share-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(2, 6, 23, 0.62);
+  animation: share-backdrop-in 0.2s ease both;
+}
+
+.share-sheet-backdrop[hidden] { display: none !important; }
+
+body.share-sheet-open { overflow: hidden; }
+
+@keyframes share-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.share-menu.is-sheet {
+  position: fixed;
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 270;
+  min-width: 0;
+  max-height: 78vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-top: 1px solid var(--gold-20);
+  border-radius: 20px 20px 0 0;
+  background-color: var(--navy-800);
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.42);
+}
+
+.share-menu.is-sheet:not([hidden]) {
+  animation: share-sheet-in 0.3s var(--press-spring) both;
+}
+
+.share-menu.is-sheet.is-dragging {
+  animation: none !important;
+  transition: none !important;
+}
+
+.share-menu.is-sheet.is-snapping {
+  animation: none !important;
+  transition: transform 0.28s var(--press-spring);
+}
+
+@keyframes share-sheet-in {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.share-menu.is-sheet .share-sheet-handle {
+  display: block;
+  position: relative;
+  height: 24px;
+  margin: -4px 0 4px;
+  flex-shrink: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.share-menu.is-sheet .share-sheet-handle::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  width: 44px;
+  height: 5px;
+  margin-left: -22px;
+  border-radius: 999px;
+  background: var(--slate-400);
+  opacity: 0.6;
+}
+
+.share-menu.is-sheet a,
+.share-menu.is-sheet button {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.share-menu.is-sheet > :not(.share-sheet-handle) + :not(.share-sheet-handle) { margin-top: 4px; }
+
+/* The Close item is only shown in the phone bottom sheet; the desktop menu
+   keeps its original three items and closes with Escape, Tab or an outside click. */
+.share-close-sheet { display: none; }
+
+.share-menu.is-sheet .share-close-sheet {
+  display: flex;
+  color: var(--slate-400);
+  border-top: 1px solid var(--gold-15) !important;
+  border-radius: 0 0 10px 10px !important;
+}
+
+.share-menu.is-sheet[hidden] { display: none !important; }
+
+/* ---- Site-wide search results ---- */
+.shortcut-panel {
+  width: min(100%, 500px);
+  max-height: calc(100vh - max(12vh, 24px) - 24px);
+  overflow-y: auto;
+}
+
+.search-results[hidden] { display: none !important; }
+
+.search-results {
+  max-height: min(42vh, 340px);
+  margin-top: 10px;
+  padding-right: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.search-group + .search-group { margin-top: 10px; }
+
+.search-group-title {
+  margin: 6px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--slate-400);
+}
+
+.search-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-result-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--navy-950);
+  color: var(--slate-100);
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.search-result-item:hover,
+.search-result-item:focus-visible {
+  border-color: var(--gold);
+  background: var(--gold-10);
+  color: var(--white);
+}
+
+.search-result-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.search-result-meta {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--slate-400);
+}
+
+/* ---- Shareable tournament cards ---- */
+.tournament-card { scroll-margin-top: 112px; }
+
+.tournament-card.is-linked {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+  animation: tournament-linked-pulse 0.6s ease-out 2;
+}
+
+@keyframes tournament-linked-pulse {
+  0% { box-shadow: 0 0 0 0 var(--gold-60); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+
+.tournament-links .btn-copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--slate-300);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-copy-link svg { display: block; width: 14px; height: 14px; flex-shrink: 0; }
+
+.tournament-links .btn-copy-link:hover,
+.tournament-links .btn-copy-link:focus-visible,
+.tournament-links .btn-copy-link.is-copied {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-10);
+}
+
+.btn-copy-link.is-copied svg { display: none; }
+
+.btn-copy-link.is-copied::before {
+  content: "";
+  width: 5px;
+  height: 10px;
+  margin: 0 2px 0 1px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-1px);
+}
+
+/* ---- Print buttons and printed page address ---- */
+.print-page-address { display: none; }
+
+/* ---- Reduced motion for the new pieces ---- */
+@media (prefers-reduced-motion: reduce) {
+  .theme-thumb { transition: none !important; }
+  html .theme-toggle.theme-icon-morph[data-mode] .theme-option svg {
+    animation: none !important;
+    transition: none !important;
+  }
+  .share-menu.is-sheet,
+  .share-menu.is-sheet.is-snapping,
+  .share-sheet-backdrop { animation: none !important; transition: none !important; }
+  .tournament-card.is-linked { animation: none !important; }
+  .search-result-item,
+  .btn-copy-link,
+  .merch-photo-btn img { transition: none !important; }
+}
+
+/* ---- Print: schedules, book list, cues and notes ---- */
+@media print {
+  .print-btn,
+  .btn-copy-link,
+  .books-result-count,
+  .books-empty,
+  .external-link-icon,
+  .faq-snippet,
+  .share-sheet-backdrop,
+  .lightbox-overlay { display: none !important; }
+
+  .print-page-address {
+    display: block !important;
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid #999999;
+    color: #444444;
+    font-size: 10pt;
+    word-break: break-all;
+  }
+
+  .faq-mark {
+    padding: 0;
+    background: transparent !important;
+    color: #000000 !important;
+    font-weight: 700;
+    text-decoration: underline;
+  }
+
+  /* Both tournament lists print, with readable section headings; the
+     first-tournament guide belongs on screen only. */
+  #upcomingList[hidden],
+  #completedList[hidden] { display: flex !important; }
+  #tournamentGrid[hidden] { display: block !important; }
+  #firstTournament { display: none !important; }
+
+  .tournament-grid > h2.sr-only {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+    clip-path: none !important;
+    white-space: normal !important;
+    border: 0 !important;
+    font-size: 14pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    break-after: avoid;
+  }
+
+  .tournament-card {
+    break-inside: avoid;
+    outline: none !important;
+    animation: none !important;
+  }
+
+  .price-table tr { break-inside: avoid; }
+
+  /* A search on screen must not shorten the printed book list. */
+  .price-table tbody tr[hidden] { display: table-row !important; }
+}

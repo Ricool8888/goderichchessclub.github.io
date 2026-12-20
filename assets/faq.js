@@ -13,6 +13,38 @@
       return btn.closest ? btn.closest(".faq-item") : null;
     }
 
+    function cleanText(text) {
+      return String(text || "").replace(/\s+/g, " ").trim();
+    }
+
+    function normalize(text) {
+      return cleanText(text).toLowerCase();
+    }
+
+    function escapeRegex(text) {
+      return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function answerInnerFor(item) {
+      return item ? item.querySelector(".faq-answer-inner") : null;
+    }
+
+    // The original wording is read once, before any highlighting or snippets
+    // touch the DOM, so filtering always compares the protected page text.
+    function initSearchData(btn, item) {
+      var clone = btn.cloneNode(true);
+      Array.prototype.forEach.call(clone.querySelectorAll(".faq-icon"), function (icon) {
+        icon.parentNode.removeChild(icon);
+      });
+      var answerInner = answerInnerFor(item);
+      var answerText = cleanText(answerInner ? answerInner.textContent : "");
+      btn._faqSearch = {
+        question: normalize(clone.textContent),
+        answer: normalize(answerText),
+        answerText: answerText
+      };
+    }
+
     function setOpen(btn, open) {
       var item = itemFor(btn);
       if (!item) return;
@@ -41,20 +73,174 @@
       toggleAll.textContent = shown.length > 0 && allOpen() ? "Collapse all answers" : "Expand all answers";
     }
 
-    function itemHaystack(item) {
-      return (item.textContent || "").toLowerCase().replace(/\s+/g, " ");
+    function unwrapHighlights(item) {
+      if (!item) return;
+      Array.prototype.forEach.call(item.querySelectorAll("mark.faq-mark"), function (mark) {
+        var parent = mark.parentNode;
+        if (!parent) return;
+        parent.replaceChild(document.createTextNode(mark.textContent || ""), mark);
+        parent.normalize();
+      });
+    }
+
+    function clearSnippet(item) {
+      if (!item || !item._faqSnippet) return;
+      item._faqSnippet.hidden = true;
+      item._faqSnippet.textContent = "";
+    }
+
+    function clearSearchDecorations(item) {
+      if (!item) return;
+      unwrapHighlights(item);
+      clearSnippet(item);
+    }
+
+    function shouldSkipNode(node, root) {
+      var parent = node.parentNode;
+      if (!parent || !parent.closest) return true;
+      if (parent.closest("script, style, .faq-icon")) return true;
+      var button = parent.closest("button");
+      return !!(button && button !== root && !button.contains(root));
+    }
+
+    // The question button is a flex row (question text + plus icon), so marks
+    // placed straight inside it would become separate flex items and spread
+    // out. Wrap the text in one inline span first; the wording and listeners
+    // on the button stay the same.
+    function questionTextContainer(btn) {
+      var span = btn.querySelector(".faq-question-text");
+      if (span) return span;
+      span = document.createElement("span");
+      span.className = "faq-question-text";
+      Array.prototype.slice.call(btn.childNodes).forEach(function (node) {
+        if (node.nodeType === 1 && node.classList && node.classList.contains("faq-icon")) return;
+        span.appendChild(node);
+      });
+      btn.insertBefore(span, btn.firstChild);
+      return span;
+    }
+
+    // Wrap matches in existing text nodes. No element is replaced, so links
+    // and buttons inside answers keep the listeners they already have.
+    function highlightTextNodes(root, regex) {
+      if (!root) return;
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (node) {
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          if (shouldSkipNode(node, root)) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+
+      nodes.forEach(function (node) {
+        var text = node.nodeValue;
+        regex.lastIndex = 0;
+        if (!regex.test(text)) return;
+        regex.lastIndex = 0;
+        var fragment = document.createDocumentFragment();
+        var last = 0;
+        var match;
+        while ((match = regex.exec(text)) !== null) {
+          if (match.index > last) fragment.appendChild(document.createTextNode(text.slice(last, match.index)));
+          var mark = document.createElement("mark");
+          mark.className = "faq-mark";
+          mark.textContent = match[0];
+          fragment.appendChild(mark);
+          last = match.index + match[0].length;
+          if (match[0].length === 0) regex.lastIndex += 1;
+        }
+        if (last < text.length) fragment.appendChild(document.createTextNode(text.slice(last)));
+        if (node.parentNode) node.parentNode.replaceChild(fragment, node);
+      });
+    }
+
+    function appendMarkedText(root, text, regex) {
+      regex.lastIndex = 0;
+      var last = 0;
+      var match;
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > last) root.appendChild(document.createTextNode(text.slice(last, match.index)));
+        var mark = document.createElement("mark");
+        mark.className = "faq-mark";
+        mark.textContent = match[0];
+        root.appendChild(mark);
+        last = match.index + match[0].length;
+        if (match[0].length === 0) regex.lastIndex += 1;
+      }
+      if (last < text.length) root.appendChild(document.createTextNode(text.slice(last)));
+    }
+
+    function showSnippet(item, answer, tokens, regex) {
+      if (!answer) return;
+      var answerLower = normalize(answer);
+      var index = answerLower.indexOf(tokens.join(" "));
+      var length = tokens.join(" ").length;
+      if (index === -1) {
+        // The match may be on one word of a multi-word search; centre the
+        // snippet on the earliest matching word instead.
+        tokens.forEach(function (token) {
+          var at = answerLower.indexOf(token);
+          if (at !== -1 && (index === -1 || at < index)) {
+            index = at;
+            length = token.length;
+          }
+        });
+      }
+      if (index === -1) return;
+
+      if (!item._faqSnippet) {
+        var snippet = document.createElement("p");
+        snippet.className = "faq-snippet";
+        snippet.hidden = true;
+        item.appendChild(snippet);
+        item._faqSnippet = snippet;
+      }
+
+      var start = Math.max(0, index - 60);
+      var end = Math.min(answer.length, index + length + 105);
+      if (start > 0) {
+        var nextSpace = answer.indexOf(" ", start);
+        if (nextSpace !== -1 && nextSpace < index) start = nextSpace + 1;
+      }
+      if (end < answer.length) {
+        var lastSpace = answer.lastIndexOf(" ", end);
+        if (lastSpace > index + length + 25) end = lastSpace;
+      }
+
+      var p = item._faqSnippet;
+      p.textContent = "";
+      if (start > 0) p.appendChild(document.createTextNode("\u2026 "));
+      appendMarkedText(p, answer.slice(start, end), regex);
+      if (end < answer.length) p.appendChild(document.createTextNode(" \u2026"));
+      p.hidden = false;
     }
 
     function applySearch() {
-      var query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+      var rawQuery = searchInput ? searchInput.value.trim() : "";
+      var query = normalize(rawQuery);
+      var tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+      var regex = tokens.length ? new RegExp("(" + tokens.slice().sort(function (a, b) { return b.length - a.length; }).map(escapeRegex).join("|") + ")", "gi") : null;
       var shown = 0;
 
       questions.forEach(function (btn) {
         var item = itemFor(btn);
         if (!item) return;
-        var show = !query || itemHaystack(item).indexOf(query) !== -1;
+        clearSearchDecorations(item);
+        var data = btn._faqSearch || { question: normalize(btn.textContent), answer: "" };
+        var haystack = data.question + " " + data.answer;
+        var show = !query || haystack.indexOf(query) !== -1;
         item.hidden = !show;
-        if (show) shown += 1;
+        if (!show) return;
+        shown += 1;
+        if (query && regex) {
+          highlightTextNodes(questionTextContainer(btn), regex);
+          highlightTextNodes(answerInnerFor(item), regex);
+          if (data.answer.indexOf(query) !== -1 || tokens.some(function (token) { return data.answer.indexOf(token) !== -1; })) {
+            showSnippet(item, data.answerText || data.answer, tokens, regex);
+          }
+        }
       });
 
       if (emptyMessage) emptyMessage.hidden = !(query && shown === 0);
@@ -146,6 +332,8 @@
 
     questions.forEach(function (btn) {
       var item = itemFor(btn);
+      initSearchData(btn, item);
+      questionTextContainer(btn);
       setOpen(btn, !!(item && item.classList.contains("open")));
 
       btn.addEventListener("click", function () {

@@ -411,12 +411,15 @@
   <div class="container">
     <div class="theme-control">
       <span class="theme-label">Theme</span>
-      <button type="button" id="themeToggle" class="theme-toggle" aria-label="Theme: Dark mode" aria-pressed="false">
+      <button type="button" id="themeToggle" class="theme-toggle" data-mode="auto" aria-label="Theme: Auto mode" title="Switch theme: Auto, Light, Dark">
         <span class="theme-option theme-option-light" aria-hidden="true">
           <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </span>
         <span class="theme-option theme-option-dark" aria-hidden="true">
           <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </span>
+        <span class="theme-option theme-option-auto" aria-hidden="true">
+          <svg class="icon-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
         </span>
         <span class="theme-thumb" aria-hidden="true"></span>
       </button>
@@ -425,11 +428,15 @@
     Affiliated Platforms: <a href="https://www.chess.ca/en/">CFC</a> &bull; <a href="https://www.fide.com/">FIDE</a> <br> <a href="privacy">Privacy Policy</a> &bull; <a href="accessibility">Accessibility</a> </p>
     <p class="last-updated" hidden>Last updated: <span id="lastUpdatedText"></span></p>
   </div>
+  <script src="assets/external-links.js"></script>
 </footer>
 
 <!-- Lightbox for viewing a photo enlarged -->
 <div class="lightbox-overlay gallery-lightbox" id="lightboxOverlay" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Close">&times;</button>
+  <button type="button" class="lightbox-fullscreen" id="lightboxFullscreenBtn" aria-label="Enter fullscreen" title="Fullscreen (F)" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fs-enter-icon" d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/><path class="fs-exit-icon" d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+  </button>
   <button type="button" class="lightbox-nav lightbox-nav-prev" id="lightboxPrevBtn" aria-label="Previous photo">&#8249;</button>
   <div class="lightbox-content">
     <p class="lightbox-counter" id="lightboxCounter"></p>

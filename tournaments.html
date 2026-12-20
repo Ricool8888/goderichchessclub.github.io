@@ -94,6 +94,7 @@
         <button type="button" class="tab-btn" id="tabFirst" data-tab="first" role="tab" aria-selected="false" aria-controls="firstTournament" tabindex="-1">Your First Tournament</button>
       </div>
       <a href="assets/downloads/goderich-chess-club-scoresheet.pdf" class="btn-secondary tab-toolbar-btn" download="Goderich Chess Club scoresheet.pdf" target="_blank" rel="noopener"><span aria-hidden="true">&#8595;</span> Download Printable Scoresheet (PDF)</a>
+      <button type="button" class="btn-secondary tab-toolbar-btn print-btn" data-print-page>Print</button>
     </div>
 
     <div class="tournament-panel" id="tournamentGrid" role="tabpanel" aria-labelledby="tabUpcoming">
@@ -102,7 +103,7 @@
       <!-- tournaments:start - generated from assets/tournaments.json by scripts/render-tournaments.mjs -->
         <div class="tournament-grid" id="upcomingList" data-status="upcoming">
           <h2 class="sr-only">Upcoming tournaments</h2>
-          <article class="tournament-card" data-date="2027-01-16" data-end-date="2027-01-16" data-status="upcoming">
+          <article class="tournament-card" id="tournament-trn-2027-01-16-winter-rapid" data-date="2027-01-16" data-end-date="2027-01-16" data-status="upcoming">
             <div class="tournament-date-block">
               <div class="month">Jan</div>
               <div class="day">16</div>
@@ -230,7 +231,7 @@
         </div>
         <div class="tournament-grid" id="completedList" data-status="completed">
           <h2 class="sr-only">Past results</h2>
-          <article class="tournament-card" data-date="2026-09-05" data-end-date="2026-09-05" data-status="completed">
+          <article class="tournament-card" id="tournament-trn-2026-09-05-beachside-rapid" data-date="2026-09-05" data-end-date="2026-09-05" data-status="completed">
             <div class="tournament-date-block">
               <div class="month">Sep</div>
               <div class="day">5</div>
@@ -254,7 +255,7 @@
               </div>
             </div>
           </article>
-          <article class="tournament-card" data-date="2026-06-13" data-end-date="2026-06-13" data-status="completed">
+          <article class="tournament-card" id="tournament-trn-2026-06-13-Goderich-Gambit" data-date="2026-06-13" data-end-date="2026-06-13" data-status="completed">
             <div class="tournament-date-block">
               <div class="month">Jun</div>
               <div class="day">13</div>
@@ -453,12 +454,15 @@
   <div class="container">
     <div class="theme-control">
       <span class="theme-label">Theme</span>
-      <button type="button" id="themeToggle" class="theme-toggle" aria-label="Theme: Dark mode" aria-pressed="false">
+      <button type="button" id="themeToggle" class="theme-toggle" data-mode="auto" aria-label="Theme: Auto mode" title="Switch theme: Auto, Light, Dark">
         <span class="theme-option theme-option-light" aria-hidden="true">
           <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </span>
         <span class="theme-option theme-option-dark" aria-hidden="true">
           <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </span>
+        <span class="theme-option theme-option-auto" aria-hidden="true">
+          <svg class="icon-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
         </span>
         <span class="theme-thumb" aria-hidden="true"></span>
       </button>
@@ -467,6 +471,7 @@
     Affiliated Platforms: <a href="https://www.chess.ca/en/">CFC</a> &bull; <a href="https://www.fide.com/">FIDE</a> <br> <a href="privacy">Privacy Policy</a> &bull; <a href="accessibility">Accessibility</a> </p>
     <p class="last-updated" hidden>Last updated: <span id="lastUpdatedText"></span></p>
   </div>
+  <script src="assets/external-links.js"></script>
 </footer>
 
 <script src="assets/ics.js"></script>
@@ -480,6 +485,7 @@
 <script src="assets/magnetic.js"></script>
 <script src="assets/action-feedback.js"></script>
 <script src="assets/spotlight.js"></script>
+<script src="assets/print.js"></script>
 <script src="assets/shortcuts.js"></script>
 <script src="assets/clean-urls.js"></script>
 </body>

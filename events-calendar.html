@@ -183,6 +183,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
         Add Friday Meeting to Calendar
       </button>
+      <button type="button" class="btn-secondary print-btn" data-print-page>Print calendar</button>
     </div>
 
     <!--
@@ -221,12 +222,15 @@
   <div class="container">
     <div class="theme-control">
       <span class="theme-label">Theme</span>
-      <button type="button" id="themeToggle" class="theme-toggle" aria-label="Theme: Dark mode" aria-pressed="false">
+      <button type="button" id="themeToggle" class="theme-toggle" data-mode="auto" aria-label="Theme: Auto mode" title="Switch theme: Auto, Light, Dark">
         <span class="theme-option theme-option-light" aria-hidden="true">
           <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </span>
         <span class="theme-option theme-option-dark" aria-hidden="true">
           <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </span>
+        <span class="theme-option theme-option-auto" aria-hidden="true">
+          <svg class="icon-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
         </span>
         <span class="theme-thumb" aria-hidden="true"></span>
       </button>
@@ -235,6 +239,7 @@
     Affiliated Platforms: <a href="https://www.chess.ca/en/">CFC</a> &bull; <a href="https://www.fide.com/">FIDE</a> <br> <a href="privacy">Privacy Policy</a> &bull; <a href="accessibility">Accessibility</a> </p>
     <p class="last-updated" hidden>Last updated: <span id="lastUpdatedText"></span></p>
   </div>
+  <script src="assets/external-links.js"></script>
 </footer>
 
 <!-- Day detail modal (view-only) -->
@@ -308,6 +313,7 @@
 <script src="assets/back-to-top.js"></script>
 <script src="assets/magnetic.js"></script>
 <script src="assets/action-feedback.js"></script>
+<script src="assets/print.js"></script>
 <script src="assets/shortcuts.js"></script>
 <script src="assets/clean-urls.js"></script>
 </body>
