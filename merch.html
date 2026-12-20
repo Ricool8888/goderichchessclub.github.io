@@ -90,7 +90,9 @@
     <div class="merch-grid merch-products">
       <article class="merch-card merch-product">
         <div class="merch-photo">
-          <img src="assets/merch/Pens.jpg" alt="Two navy Goderich Chess Club pens, one with rose gold trim and one with silver trim" width="880" height="1168" loading="lazy">
+          <button type="button" class="merch-photo-btn" aria-label="View larger photo of Goderich Chess Club Pens">
+            <img src="assets/merch/Pens.jpg" alt="Two navy Goderich Chess Club pens, one with rose gold trim and one with silver trim" width="880" height="1168" loading="lazy">
+          </button>
         </div>
         <h2 class="merch-name">Goderich Chess Club Pens</h2>
         <p class="merch-desc">Branded club pens - handy for keeping score or jotting down your next opening idea.</p>
@@ -98,7 +100,9 @@
 
       <article class="merch-card merch-product">
         <div class="merch-photo">
-          <img src="assets/merch/Purple%20Coaster.jpg" alt="Round purple Goderich Chess Club coaster with the knight logo" width="1079" height="1273" loading="lazy">
+          <button type="button" class="merch-photo-btn" aria-label="View larger photo of Goderich Chess Club Coasters">
+            <img src="assets/merch/Purple%20Coaster.jpg" alt="Round purple Goderich Chess Club coaster with the knight logo" width="1079" height="1273" loading="lazy">
+          </button>
         </div>
         <h2 class="merch-name">Goderich Chess Club Coasters</h2>
         <p class="merch-desc">A set of durable coasters with a chess-themed club design for your table at home.</p>
@@ -106,7 +110,9 @@
 
       <article class="merch-card merch-product">
         <div class="merch-photo">
-          <img src="assets/merch/Can%20Sleeve%20Orange.jpg" alt="Purple Goderich Chess Club can sleeve with the knight logo, on a can" width="880" height="1168" loading="lazy">
+          <button type="button" class="merch-photo-btn" aria-label="View larger photo of Goderich Chess Club Can Sleeves">
+            <img src="assets/merch/Can%20Sleeve%20Orange.jpg" alt="Purple Goderich Chess Club can sleeve with the knight logo, on a can" width="880" height="1168" loading="lazy">
+          </button>
         </div>
         <h2 class="merch-name">Goderich Chess Club Can Sleeves</h2>
         <p class="merch-desc">An insulated can sleeve with the club knight logo - keeps your drink cold through a long endgame.</p>
@@ -184,12 +190,15 @@
   <div class="container">
     <div class="theme-control">
       <span class="theme-label">Theme</span>
-      <button type="button" id="themeToggle" class="theme-toggle" aria-label="Theme: Dark mode" aria-pressed="false">
+      <button type="button" id="themeToggle" class="theme-toggle" data-mode="auto" aria-label="Theme: Auto mode" title="Switch theme: Auto, Light, Dark">
         <span class="theme-option theme-option-light" aria-hidden="true">
           <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </span>
         <span class="theme-option theme-option-dark" aria-hidden="true">
           <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </span>
+        <span class="theme-option theme-option-auto" aria-hidden="true">
+          <svg class="icon-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
         </span>
         <span class="theme-thumb" aria-hidden="true"></span>
       </button>
@@ -198,7 +207,17 @@
     Affiliated Platforms: <a href="https://www.chess.ca/en/">CFC</a> &bull; <a href="https://www.fide.com/">FIDE</a> <br> <a href="privacy">Privacy Policy</a> &bull; <a href="accessibility">Accessibility</a> </p>
     <p class="last-updated" hidden>Last updated: <span id="lastUpdatedText"></span></p>
   </div>
+  <script src="assets/external-links.js"></script>
 </footer>
+
+<!-- Lightbox for viewing a merch photo enlarged -->
+<div class="lightbox-overlay" id="merchLightboxOverlay" role="dialog" aria-modal="true" aria-label="Merch photo">
+  <button type="button" class="lightbox-close" id="merchLightboxCloseBtn" aria-label="Close">&times;</button>
+  <div class="lightbox-content">
+    <img id="merchLightboxImage" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+    <p class="lightbox-caption" id="merchLightboxCaption"></p>
+  </div>
+</div>
 
 <script src="assets/theme.js"></script>
 <script src="assets/share.js"></script>
@@ -208,6 +227,7 @@
 <script src="assets/back-to-top.js"></script>
 <script src="assets/spotlight.js"></script>
 <script src="assets/magnetic.js"></script>
+<script src="assets/merch.js"></script>
 <script src="assets/shortcuts.js"></script>
 <script src="assets/clean-urls.js"></script>
 </body>

@@ -1,21 +1,43 @@
 (function () {
   "use strict";
 
+  // Theme control: cycles Auto -> Light -> Dark -> Auto. Auto follows the
+  // device's light/dark setting and updates when the device changes. Light
+  // and Dark are saved choices. The inline script in each page's <head>
+  // applies the saved choice (or the device setting for Auto) before paint.
+
   var STORAGE_KEY = "gcc-theme";
+  var MODE_LABELS = { auto: "Auto", light: "Light", dark: "Dark" };
+  var systemQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  var currentMode = "auto";
   var morphTimer = 0;
 
-  function getStoredTheme() {
+  function getStoredMode() {
     try {
-      return window.localStorage.getItem(STORAGE_KEY);
-    } catch (e) {
-      return null;
-    }
+      var saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved === "light" || saved === "dark" || saved === "auto") return saved;
+    } catch (e) { /* storage unavailable, ignore */ }
+    return "auto";
   }
 
-  function storeTheme(theme) {
+  function storeMode(mode) {
     try {
-      window.localStorage.setItem(STORAGE_KEY, theme);
+      window.localStorage.setItem(STORAGE_KEY, mode);
     } catch (e) { /* storage unavailable, ignore */ }
+  }
+
+  function systemTheme() {
+    return systemQuery && systemQuery.matches ? "light" : "dark";
+  }
+
+  function effectiveTheme(mode) {
+    return mode === "auto" ? systemTheme() : mode;
+  }
+
+  function nextMode(mode) {
+    if (mode === "auto") return "light";
+    if (mode === "light") return "dark";
+    return "auto";
   }
 
   // Matches --navy-950: the header colour, which is what the phone's browser
@@ -41,7 +63,7 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
-  // The sun and moon icons turn and settle once the new theme is in place.
+  // The active icon turns and settles once the new theme is in place.
   function playIconMorph(toggle) {
     if (!toggle || prefersReducedMotion()) return;
     toggle.classList.remove("theme-icon-morph");
@@ -54,21 +76,28 @@
     }, 600);
   }
 
-  function setTheme(next, toggle) {
-    applyTheme(next);
-    storeTheme(next);
-    toggle.setAttribute("aria-pressed", next === "light" ? "true" : "false");
+  function updateToggle(toggle, mode) {
+    toggle.setAttribute("data-mode", mode);
+    toggle.setAttribute("aria-label", "Theme: " + MODE_LABELS[mode] + " mode");
+    toggle.removeAttribute("aria-pressed");
+    document.documentElement.setAttribute("data-theme-mode", mode);
   }
 
-  function toggleTheme(toggle, event) {
-    var isLight = document.documentElement.getAttribute("data-theme") === "light";
-    var next = isLight ? "dark" : "light";
+  function setMode(next, toggle) {
+    currentMode = next;
+    applyTheme(effectiveTheme(next));
+    storeMode(next);
+    updateToggle(toggle, next);
+  }
+
+  function cycleTheme(toggle, event) {
+    var next = nextMode(currentMode);
     var root = document.documentElement;
 
     // Older browsers, and visitors who ask for reduced motion, switch the
     // theme at once without the circular wipe.
     if (typeof document.startViewTransition !== "function" || prefersReducedMotion()) {
-      setTheme(next, toggle);
+      setMode(next, toggle);
       playIconMorph(toggle);
       return;
     }
@@ -91,11 +120,11 @@
     var transition;
     try {
       transition = document.startViewTransition(function () {
-        setTheme(next, toggle);
+        setMode(next, toggle);
       });
     } catch (e) {
       root.classList.remove("theme-wiping");
-      setTheme(next, toggle);
+      setMode(next, toggle);
       playIconMorph(toggle);
       return;
     }
@@ -110,16 +139,25 @@
     var toggle = document.getElementById("themeToggle");
     if (!toggle) return;
 
+    currentMode = getStoredMode();
+    applyTheme(effectiveTheme(currentMode));
+    updateToggle(toggle, currentMode);
+
     toggle.addEventListener("click", function (event) {
-      toggleTheme(toggle, event);
+      cycleTheme(toggle, event);
     });
 
-    // Reflect whatever theme is already active (set by the inline
-    // head script before the page painted - a saved choice, or the system
-    // light/dark setting on a first visit) in the button's state.
-    var current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-    toggle.setAttribute("aria-pressed", current === "light" ? "true" : "false");
-    applyTheme(current);
+    // While Auto is selected, follow device changes at once (no wipe).
+    if (systemQuery) {
+      var onSystemChange = function () {
+        if (currentMode === "auto") applyTheme(systemTheme());
+      };
+      if (typeof systemQuery.addEventListener === "function") {
+        systemQuery.addEventListener("change", onSystemChange);
+      } else if (typeof systemQuery.addListener === "function") {
+        systemQuery.addListener(onSystemChange);
+      }
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);

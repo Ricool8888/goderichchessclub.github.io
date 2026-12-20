@@ -10,8 +10,28 @@
     return IMAGES_DIR + encodeURIComponent(title) + ".jpg";
   }
 
+  // Copy the node's visible text without the screen-reader-only new-tab notes
+  // that assets/external-links.js adds inside links; titles must stay clean
+  // for the cover image filename, captions, sorting and search.
+  function cleanText(node) {
+    var clone = node.cloneNode(true);
+    Array.prototype.forEach.call(clone.querySelectorAll(".sr-only"), function (note) {
+      note.parentNode.removeChild(note);
+    });
+    return clone.textContent.trim();
+  }
+
   function rowTitle(row) {
-    return row.cells[0].textContent.trim();
+    return cleanText(row.cells[0]);
+  }
+
+  function normalize(text) {
+    return String(text || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   // The cover opens in a lightbox. Returns { open, close }.
@@ -70,6 +90,13 @@
       var link = row.cells[0].querySelector(".book-title-link");
       if (!link) return;
 
+      // These links open the cover lightbox in the page, not a new tab; keep
+      // the shared external-link script from adding a new-tab cue.
+      link.setAttribute("data-external-cue", "skip");
+      Array.prototype.forEach.call(link.querySelectorAll(".external-link-icon, .sr-only"), function (cue) {
+        cue.parentNode.removeChild(cue);
+      });
+
       link.addEventListener("click", function (e) {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
@@ -107,6 +134,7 @@
     function show(row, src) {
       clearTimeout(hideTimer);
       if (activeRow === row) return;
+      if (row.hidden) return;
       activeRow = row;
       preview.src = src;
       preview.classList.add("visible");
@@ -145,23 +173,49 @@
     return hide;
   }
 
-  // Sort control above the table. Sorting moves the existing rows, so the
-  // table caption, column headers and title links keep working. The first
+  // Toolbar above the table: search, sort, print and a live count. Sorting
+  // moves the existing rows, so the table caption, column headers, title
+  // links and (while searching) hidden rows all keep working. The first sort
   // option leaves the authored order unchanged.
-  function initSort(hidePreview) {
+  function initToolbar(hidePreview) {
     var table = document.querySelector(".price-table");
     var wrap = table ? table.closest(".table-wrap") : null;
     var tbody = table ? table.tBodies[0] : null;
     if (!table || !wrap || !wrap.parentNode || !tbody) return;
 
+    if (!table.id) table.id = "booksTable";
+
     var toolbar = document.createElement("div");
     toolbar.className = "books-toolbar";
 
-    var label = document.createElement("label");
-    label.className = "books-sort-label";
-    label.htmlFor = "booksSort";
-    label.textContent = "Sort books";
+    // Search group
+    var searchWrap = document.createElement("div");
+    searchWrap.className = "books-search-wrap";
+    var searchLabel = document.createElement("label");
+    searchLabel.className = "sr-only";
+    searchLabel.htmlFor = "booksSearchInput";
+    searchLabel.textContent = "Search books";
+    var searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.id = "booksSearchInput";
+    searchInput.className = "books-search-input";
+    searchInput.placeholder = "Search books";
+    searchInput.autocomplete = "off";
+    searchInput.setAttribute("aria-controls", table.id);
+    var clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "books-search-clear";
+    clearBtn.textContent = "Clear";
+    clearBtn.hidden = true;
+    searchWrap.appendChild(searchLabel);
+    searchWrap.appendChild(searchInput);
+    searchWrap.appendChild(clearBtn);
 
+    // Sort group
+    var sortLabel = document.createElement("label");
+    sortLabel.className = "books-sort-label";
+    sortLabel.htmlFor = "booksSort";
+    sortLabel.textContent = "Sort books";
     var selectWrap = document.createElement("span");
     selectWrap.className = "books-sort-wrap";
     var select = document.createElement("select");
@@ -180,13 +234,41 @@
       select.appendChild(opt);
     });
     selectWrap.appendChild(select);
-    toolbar.appendChild(label);
-    toolbar.appendChild(selectWrap);
+    var sortGroup = document.createElement("div");
+    sortGroup.className = "books-sort-group";
+    sortGroup.appendChild(sortLabel);
+    sortGroup.appendChild(selectWrap);
+
+    // Print button (assets/print.js opens the browser print dialog).
+    var printBtn = document.createElement("button");
+    printBtn.type = "button";
+    printBtn.className = "btn-secondary print-btn books-print-btn";
+    printBtn.setAttribute("data-print-page", "");
+    printBtn.textContent = "Print";
+
+    var count = document.createElement("p");
+    count.id = "booksResultCount";
+    count.className = "books-result-count";
+    count.setAttribute("role", "status");
+    count.setAttribute("aria-live", "polite");
+    count.setAttribute("aria-atomic", "true");
+
+    var empty = document.createElement("p");
+    empty.className = "books-empty muted-note";
+    empty.textContent = "No books match your search.";
+    empty.hidden = true;
+
+    toolbar.appendChild(searchWrap);
+    toolbar.appendChild(sortGroup);
+    toolbar.appendChild(printBtn);
+    toolbar.appendChild(count);
+    toolbar.appendChild(empty);
     wrap.parentNode.insertBefore(toolbar, wrap);
 
     // Remember the authored order once, so "Original order" can restore it
     // after sorting by another column.
     var originalOrder = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+    var haystacks = originalOrder.map(function (row) { return normalize(cleanText(row)); });
 
     function priceFor(row) {
       var cell = row.querySelector(".price-col");
@@ -201,8 +283,8 @@
         return {
           row: row,
           index: original === -1 ? index : original,
-          title: (row.cells[0] ? row.cells[0].textContent : "").trim(),
-          author: (row.cells[1] ? row.cells[1].textContent : "").trim(),
+          title: (row.cells[0] ? cleanText(row.cells[0]) : "").trim(),
+          author: (row.cells[1] ? cleanText(row.cells[1]) : "").trim(),
           price: priceFor(row)
         };
       });
@@ -219,10 +301,42 @@
       entries.forEach(function (entry) { tbody.appendChild(entry.row); });
     }
 
+    function applyFilter() {
+      var query = normalize(searchInput.value);
+      var tokens = query ? query.split(" ").filter(Boolean) : [];
+      var shown = 0;
+
+      originalOrder.forEach(function (row, index) {
+        var show = !tokens.length || tokens.every(function (token) {
+          return haystacks[index].indexOf(token) !== -1;
+        });
+        row.hidden = !show;
+        if (show) shown += 1;
+      });
+
+      if (hidePreview) hidePreview();
+      clearBtn.hidden = !query;
+      empty.hidden = !(query && shown === 0);
+      if (!query) {
+        count.textContent = originalOrder.length + (originalOrder.length === 1 ? " book" : " books");
+      } else {
+        count.textContent = shown + " of " + originalOrder.length + (originalOrder.length === 1 ? " book" : " books");
+      }
+    }
+
+    searchInput.addEventListener("input", applyFilter);
+    clearBtn.addEventListener("click", function () {
+      searchInput.value = "";
+      applyFilter();
+      searchInput.focus();
+    });
+
     select.addEventListener("change", function () {
       if (hidePreview) hidePreview();
       sortRows(select.value);
     });
+
+    applyFilter();
   }
 
   function init() {
@@ -235,7 +349,7 @@
       hidePreview = initHoverPreview(rows);
     }
 
-    initSort(hidePreview);
+    initToolbar(hidePreview);
     initTitleLinks(rows, lightbox, hidePreview);
   }
 

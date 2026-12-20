@@ -62,6 +62,8 @@ jobs:
         run: node scripts/render-posts.mjs
       - name: Rebuild the announcement banner
         run: node scripts/render-banner.mjs
+      - name: Rebuild the search index
+        run: node scripts/generate-search-index.mjs
       - name: Check the data files
         run: node scripts/check-data.mjs
       # Copies the site - the pages, assets/, and the root files a browser

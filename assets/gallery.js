@@ -21,6 +21,10 @@
   var zoomScale = 1;
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
+  // Full-size neighbours are preloaded so the next / previous tap is instant.
+  // The references stay alive until the next photo is shown.
+  var preloadedNeighbours = [];
+
   function resetGestures() {
     zoomScale = 1;
     var overlay = document.getElementById("lightboxOverlay");
@@ -110,6 +114,26 @@
     if (counter) counter.textContent = currentPhotoIndex + 1 + " of " + photos.length;
     updateThumbs();
     centerActiveThumb(true);
+    preloadNeighbours();
+  }
+
+  function preloadNeighbours() {
+    if (!photos.length) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    var wanted = [];
+    [1, -1].forEach(function (offset) {
+      var photo = photos[((currentPhotoIndex + offset) % photos.length + photos.length) % photos.length];
+      if (!photo || !photo.src) return;
+      if (photo.src === photos[currentPhotoIndex].src) return;
+      if (wanted.indexOf(photo.src) !== -1) return;
+      wanted.push(photo.src);
+    });
+    preloadedNeighbours = wanted.map(function (src) {
+      var loader = new Image();
+      loader.decoding = "async";
+      loader.src = src;
+      return loader;
+    });
   }
 
   function openLightbox(index, trigger) {
@@ -135,13 +159,32 @@
     var overlay = document.getElementById("lightboxOverlay");
     if (!overlay || !overlay.classList.contains("open")) return;
 
+    var wasFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (wasFullscreen) {
+      try {
+        if (document.exitFullscreen) {
+          var exitResult = document.exitFullscreen();
+          if (exitResult && typeof exitResult.catch === "function") exitResult.catch(function () {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) { /* fullscreen was already left */ }
+    }
+
     resetGestures();
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
 
-    // Send focus back to the card the visitor came from.
-    if (returnFocusTo && returnFocusTo.isConnected) returnFocusTo.focus();
+    // Send focus back to the card the visitor came from. Leaving fullscreen
+    // can move focus to the page after this runs, so wait a moment in that
+    // case before restoring it.
+    var focusTarget = returnFocusTo;
     returnFocusTo = null;
+    function restoreFocus() {
+      if (focusTarget && focusTarget.isConnected) focusTarget.focus();
+    }
+    if (wasFullscreen) window.setTimeout(restoreFocus, 80);
+    else restoreFocus();
   }
 
   function init() {
@@ -149,6 +192,49 @@
     var closeBtn = document.getElementById("lightboxCloseBtn");
     var prevBtn = document.getElementById("lightboxPrevBtn");
     var nextBtn = document.getElementById("lightboxNextBtn");
+    var fullscreenBtn = document.getElementById("lightboxFullscreenBtn");
+
+    function fullscreenSupported() {
+      return !!(overlay && (overlay.requestFullscreen || overlay.webkitRequestFullscreen));
+    }
+
+    function isFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function updateFullscreenButton() {
+      if (!fullscreenBtn) return;
+      var active = isFullscreen();
+      fullscreenBtn.classList.toggle("is-fullscreen", active);
+      fullscreenBtn.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
+      fullscreenBtn.title = active ? "Exit fullscreen (F)" : "Fullscreen (F)";
+    }
+
+    function toggleFullscreen() {
+      if (!overlay || !overlay.classList.contains("open") || !fullscreenSupported()) return;
+      try {
+        if (isFullscreen()) {
+          if (document.exitFullscreen) {
+            var exitResult = document.exitFullscreen();
+            if (exitResult && typeof exitResult.catch === "function") exitResult.catch(function () {});
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        } else {
+          var request = overlay.requestFullscreen || overlay.webkitRequestFullscreen;
+          var result = request.call(overlay);
+          if (result && typeof result.catch === "function") result.catch(function () {});
+        }
+      } catch (e) { /* fullscreen refused by the browser */ }
+    }
+
+    if (fullscreenBtn && fullscreenSupported()) {
+      fullscreenBtn.hidden = false;
+      fullscreenBtn.addEventListener("click", toggleFullscreen);
+      updateFullscreenButton();
+      document.addEventListener("fullscreenchange", updateFullscreenButton);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+    }
 
     photos = [];
 
@@ -235,11 +321,21 @@
         return;
       }
 
+      if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        if (fullscreenSupported()) {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+        return;
+      }
+
       if (e.key === "Tab") {
         // Include the active thumbnail, so the thumbnail row can be reached
         // from the keyboard without stepping through every photo.
         var activeThumb = overlay.querySelector(".lightbox-thumb.is-active");
-        var controls = [prevBtn, nextBtn, closeBtn, activeThumb].filter(function (el) { return !!el; });
+        var controls = [prevBtn, nextBtn, fullscreenBtn, closeBtn, activeThumb].filter(function (el) {
+          return !!el && !el.hidden;
+        });
         if (!controls.length) return;
         var at = controls.indexOf(document.activeElement);
         if (at === -1 && document.activeElement && document.activeElement.classList.contains("lightbox-thumb")) {
