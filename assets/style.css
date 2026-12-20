@@ -192,6 +192,12 @@ html:not([data-theme="light"]) ::selection {
   color: var(--navy-950);
 }
 
+/* Light mode: a pale Goderich-red wash with dark navy text. */
+html[data-theme="light"] ::selection {
+  background: rgba(200, 16, 46, 0.18);
+  color: #0B1F3A;
+}
+
 /* Gold heading accents get a soft glow against the purple. */
 html:not([data-theme="light"]) .gold-text {
   text-shadow: 0 0 28px rgba(225, 177, 44, 0.28);

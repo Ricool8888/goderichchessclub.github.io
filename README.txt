@@ -919,6 +919,10 @@ SHARED SCRIPTS (assets/)
       lightbox, shortcut overlay and header use solid backgrounds instead of
       see-through ones.
 
+      Selected text is gold with deep purple text in the dark theme. In the
+      light theme it is a pale Goderich-red wash with dark navy text, so it
+      matches the red, white and blue palette instead of the browser default.
+
       assets/nav.js moves a rounded highlight pill behind the active menu item
       on desktop, glides it to the item under the pointer or keyboard focus,
       and returns it when the pointer leaves. The pill is hidden below 992px,
