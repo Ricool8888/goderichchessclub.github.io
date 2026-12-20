@@ -162,30 +162,6 @@
     }
   }
 
-  // Show how many cards sit behind each list as a small visual badge. The
-  // badge is hidden from assistive technology, so each tab keeps its plain
-  // name ("Upcoming" or "Past Results").
-  function updateCounts() {
-    [
-      ["upcoming", "tabUpcoming", "#upcomingList"],
-      ["completed", "tabCompleted", "#completedList"]
-    ].forEach(function (entry) {
-      var btn = document.getElementById(entry[1]);
-      var list = document.querySelector(entry[2]);
-      if (!btn || !list) return;
-      var count = list.querySelectorAll(".tournament-card").length;
-      var badge = btn.querySelector(".tab-count");
-      if (!badge) {
-        badge = document.createElement("span");
-        badge.className = "tab-count";
-        badge.setAttribute("aria-hidden", "true");
-        btn.appendChild(badge);
-      }
-      badge.textContent = count;
-    });
-    updateTabThumb();
-  }
-
   function updateTabThumb() {
     if (!tabThumb || !tabRow) return;
     var active = tabRow.querySelector(".tab-btn.active");
@@ -263,7 +239,7 @@
     });
 
     moveFinishedCards();
-    updateCounts();
+    updateTabThumb();
     initCalendarButtons();
     var initialTab = tabFromLocation();
     selectTab(initialTab);
