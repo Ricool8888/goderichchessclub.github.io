@@ -104,6 +104,21 @@
     document.body.appendChild(overlay);
     panel = overlay.querySelector(".shortcut-panel");
 
+    // Calendar-only shortcuts appear in the palette only on that page.
+    if (document.getElementById("calendarGrid")) {
+      var list = panel.querySelector(".shortcut-list");
+      if (list) {
+        list.insertAdjacentHTML("beforeend",
+          '<li><button type="button" class="shortcut-item" id="shortcutCalToday">Today<span class="shortcut-hint" aria-hidden="true">T &middot; Calendar</span></button></li>' +
+          '<li><button type="button" class="shortcut-item" id="shortcutCalMonth">Month view<span class="shortcut-hint" aria-hidden="true">M &middot; Calendar</span></button></li>' +
+          '<li><button type="button" class="shortcut-item" id="shortcutCalList">List view<span class="shortcut-hint" aria-hidden="true">L &middot; Calendar</span></button></li>');
+      }
+      var foot = panel.querySelector(".shortcut-foot");
+      if (foot) {
+        foot.insertAdjacentHTML("beforeend", " &middot; Calendar: <kbd>T</kbd> Today &middot; <kbd>M</kbd> Month &middot; <kbd>L</kbd> List");
+      }
+    }
+
     overlay.addEventListener("click", function (event) {
       var target = event.target;
       if (target === overlay) {
@@ -118,6 +133,14 @@
       if (target.closest("#shortcutTheme")) {
         closePalette();
         toggleTheme();
+        return;
+      }
+      var calendarAction = target.closest("#shortcutCalToday, #shortcutCalMonth, #shortcutCalList");
+      if (calendarAction) {
+        var targetId = calendarAction.id === "shortcutCalToday" ? "todayBtn" : calendarAction.id === "shortcutCalMonth" ? "monthViewBtn" : "listViewBtn";
+        closePalette();
+        var button = document.getElementById(targetId);
+        if (button) button.click();
       }
     });
   }

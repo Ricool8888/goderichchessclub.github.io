@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <script>
   (function () {
-    try {
-      if (localStorage.getItem("gcc-theme") === "light") {
-        document.documentElement.setAttribute("data-theme", "light");
-      }
-    } catch (e) {}
+    var saved = null;
+    try { saved = localStorage.getItem("gcc-theme"); } catch (e) {}
+    var theme = saved === "light" || saved === "dark"
+      ? saved
+      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    if (theme === "light") document.documentElement.setAttribute("data-theme", "light");
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -148,16 +149,16 @@
         <div class="calendar-month-label" id="calendarMonthLabel" aria-live="polite">Loading…</div>
         <div class="calendar-toolbar-actions">
           <div class="calendar-view-toggle" role="group" aria-label="Calendar view">
-            <button type="button" class="calendar-view-btn" id="monthViewBtn" aria-pressed="true">
+            <button type="button" class="calendar-view-btn" id="monthViewBtn" aria-pressed="true" aria-keyshortcuts="M">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M9 10v11M15 10v11"/></svg>
-              Month
+              Month <kbd class="key-hint" aria-hidden="true">M</kbd>
             </button>
-            <button type="button" class="calendar-view-btn" id="listViewBtn" aria-pressed="false">
+            <button type="button" class="calendar-view-btn" id="listViewBtn" aria-pressed="false" aria-keyshortcuts="L">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
-              List
+              List <kbd class="key-hint" aria-hidden="true">L</kbd>
             </button>
           </div>
-          <button type="button" class="btn-secondary" id="todayBtn" style="padding:8px 16px;font-size:14px;">Today</button>
+          <button type="button" class="btn-secondary" id="todayBtn" style="padding:8px 16px;font-size:14px;" aria-keyshortcuts="T">Today <kbd class="key-hint" aria-hidden="true">T</kbd></button>
           <button type="button" class="calendar-nav-btn" id="nextMonthBtn" aria-label="Next month">&#8594;</button>
         </div>
       </div>
@@ -302,6 +303,8 @@
 <script src="assets/share.js"></script>
 <script src="assets/last-updated.js"></script>
 <script src="assets/nav.js"></script>
+<script src="assets/press.js"></script>
+<script src="assets/back-to-top.js"></script>
 <script src="assets/magnetic.js"></script>
 <script src="assets/action-feedback.js"></script>
 <script src="assets/shortcuts.js"></script>

@@ -23,6 +23,12 @@
     var nav = document.getElementById("primaryNav");
     if (!toggle || !nav) return;
 
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+    var backdrop = document.createElement("div");
+    backdrop.className = "nav-backdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    document.body.appendChild(backdrop);
+
     function isOpen() {
       return nav.classList.contains("open");
     }
@@ -30,8 +36,15 @@
     function setOpen(open, focusFirstLink) {
       nav.classList.toggle("open", open);
       toggle.setAttribute("aria-expanded", String(open));
+      backdrop.classList.toggle("is-visible", open);
 
-      if (!open) return;
+      if (!open) {
+        nav.classList.remove("is-dragging");
+        nav.style.transform = "";
+        nav.style.opacity = "";
+        backdrop.style.opacity = "";
+        return;
+      }
 
       // Opening the menu is the visitor asking to use it, so put focus on its
       // first link instead of leaving it on the button they just pressed.
@@ -42,6 +55,10 @@
     toggle.addEventListener("click", function () {
       var opening = !isOpen();
       setOpen(opening, opening);
+    });
+
+    backdrop.addEventListener("click", function () {
+      if (isOpen()) setOpen(false);
     });
 
     document.addEventListener("keydown", function (event) {
@@ -60,7 +77,80 @@
 
     setupNavPill(nav);
     setupHeaderElevation();
+    setupNavDrag(nav, backdrop, setOpen, reduceMotion);
   });
+
+  // Let a finger drag the open phone menu upward to close it. The menu follows
+  // the finger, then snaps open or closed on release. Reduced-motion visitors
+  // keep the plain toggle and backdrop.
+  function setupNavDrag(nav, backdrop, setOpen, reduceMotion) {
+    var startX = null;
+    var startY = null;
+    var dragging = false;
+    var currentDy = 0;
+
+    function clearStyles() {
+      nav.classList.remove("is-dragging");
+      nav.style.transform = "";
+      nav.style.opacity = "";
+      backdrop.style.opacity = "";
+    }
+
+    nav.addEventListener("touchstart", function (e) {
+      if (reduceMotion && reduceMotion.matches) return;
+      if (!nav.classList.contains("open")) return;
+      if (e.touches.length !== 1 || nav.scrollTop > 0) { startY = null; return; }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dragging = false;
+      currentDy = 0;
+    }, { passive: true });
+
+    nav.addEventListener("touchmove", function (e) {
+      if (startY === null || e.touches.length !== 1) return;
+      var dx = e.touches[0].clientX - startX;
+      var dy = e.touches[0].clientY - startY;
+
+      if (!dragging) {
+        if (dy > 0) { startY = null; return; }
+        if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+        if (Math.abs(dy) <= Math.abs(dx) * 1.1) { startY = null; return; }
+        dragging = true;
+        nav.classList.add("is-dragging");
+      }
+
+      e.preventDefault();
+      currentDy = dy;
+      var height = Math.max(nav.offsetHeight, 1);
+      nav.style.transform = "translateY(" + dy + "px)";
+      nav.style.opacity = String(Math.max(0.35, 1 + dy / height));
+      backdrop.style.opacity = String(Math.max(0.15, 1 + dy / 260));
+    }, { passive: false });
+
+    function endDrag() {
+      if (startY === null) return;
+      var wasDragging = dragging;
+      var dy = currentDy;
+      startX = null;
+      startY = null;
+      dragging = false;
+      currentDy = 0;
+      if (!wasDragging) return;
+
+      clearStyles();
+      var threshold = Math.min(120, Math.max(48, nav.offsetHeight * 0.25));
+      if (dy < -threshold) setOpen(false);
+    }
+
+    nav.addEventListener("touchend", endDrag, { passive: true });
+    nav.addEventListener("touchcancel", function () {
+      startX = null;
+      startY = null;
+      dragging = false;
+      currentDy = 0;
+      clearStyles();
+    }, { passive: true });
+  }
 
   function setupHeaderElevation() {
     var header = document.querySelector(".site-header");

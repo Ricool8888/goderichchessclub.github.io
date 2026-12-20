@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <script>
   (function () {
-    try {
-      if (localStorage.getItem("gcc-theme") === "light") {
-        document.documentElement.setAttribute("data-theme", "light");
-      }
-    } catch (e) {}
+    var saved = null;
+    try { saved = localStorage.getItem("gcc-theme"); } catch (e) {}
+    var theme = saved === "light" || saved === "dark"
+      ? saved
+      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    if (theme === "light") document.documentElement.setAttribute("data-theme", "light");
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -90,5 +91,7 @@
 <script src="/assets/last-updated.js"></script>
 <script src="/assets/banner.js"></script>
 <script src="/assets/nav.js"></script>
+<script src="/assets/press.js"></script>
+<script src="/assets/back-to-top.js"></script>
 </body>
 </html>
