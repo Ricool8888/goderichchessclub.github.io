@@ -12,6 +12,9 @@
   var overlay = null;
   var panel = null;
   var lastFocus = null;
+  var filterInput = null;
+  var emptyMessage = null;
+  var resultCount = null;
 
   function isTyping(target) {
     if (!target || !target.tagName) return false;
@@ -28,12 +31,39 @@
     return null;
   }
 
-  function items() {
+  function allItems() {
     return panel ? Array.prototype.slice.call(panel.querySelectorAll(".shortcut-item")) : [];
   }
 
+  function items() {
+    return allItems().filter(function (item) { return !item.hidden; });
+  }
+
   function tabbables() {
-    return panel ? Array.prototype.slice.call(panel.querySelectorAll(".shortcut-item, .shortcut-close")) : [];
+    if (!panel) return [];
+    var stops = [];
+    if (filterInput) stops.push(filterInput);
+    stops = stops.concat(items());
+    var closeBtn = panel.querySelector(".shortcut-close");
+    if (closeBtn) stops.push(closeBtn);
+    return stops;
+  }
+
+  function applyFilter() {
+    var query = filterInput ? filterInput.value.trim().toLowerCase() : "";
+    var shown = 0;
+    allItems().forEach(function (item) {
+      var haystack = (item.textContent + " " + (item.getAttribute("href") || "") + " " + (item.id || "")).toLowerCase();
+      var match = !query || haystack.indexOf(query) !== -1;
+      item.hidden = !match;
+      if (match) shown += 1;
+    });
+    if (emptyMessage) emptyMessage.hidden = shown > 0;
+    if (resultCount) {
+      if (!query) resultCount.textContent = "";
+      else if (!shown) resultCount.textContent = "No shortcuts match.";
+      else resultCount.textContent = shown === 1 ? "1 shortcut matches." : shown + " shortcuts match.";
+    }
   }
 
   function focusFrom(list, index) {
@@ -47,7 +77,13 @@
     lastFocus = document.activeElement;
     overlay.hidden = false;
     document.body.classList.add("shortcut-open");
-    focusFrom(items(), 0);
+    if (filterInput) {
+      filterInput.value = "";
+      applyFilter();
+      filterInput.focus();
+    } else {
+      focusFrom(items(), 0);
+    }
   }
 
   function closePalette() {
@@ -93,16 +129,26 @@
           '<h2 class="shortcut-title" id="shortcutTitle">Shortcuts</h2>' +
           '<button type="button" class="shortcut-close" aria-label="Close shortcuts">&times;</button>' +
         '</div>' +
-        '<ul class="shortcut-list">' +
+        '<div class="shortcut-search">' +
+          '<label class="sr-only" for="shortcutFilter">Filter shortcuts</label>' +
+          '<input type="search" id="shortcutFilter" class="shortcut-filter" placeholder="Filter shortcuts" autocomplete="off" spellcheck="false" aria-controls="shortcutList">' +
+        '</div>' +
+        '<ul class="shortcut-list" id="shortcutList">' +
           '<li><a class="shortcut-item" href="events-calendar">Events<span class="shortcut-hint" aria-hidden="true">Events Calendar</span></a></li>' +
           '<li><a class="shortcut-item" href="tournaments">Tournaments<span class="shortcut-hint" aria-hidden="true">Upcoming &amp; past</span></a></li>' +
           '<li><a class="shortcut-item" href="./#rules-heading">Rules<span class="shortcut-hint" aria-hidden="true">Club rules</span></a></li>' +
           '<li><button type="button" class="shortcut-item" id="shortcutTheme">Toggle Dark Mode<span class="shortcut-hint" aria-hidden="true">Shift + D</span></button></li>' +
         '</ul>' +
+        '<p class="shortcut-empty" hidden>No shortcuts match.</p>' +
+        '<p class="sr-only" id="shortcutResultCount" role="status" aria-live="polite" aria-atomic="true"></p>' +
         '<p class="shortcut-foot">Open: <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> &middot; Dark mode: <kbd>Shift</kbd> + <kbd>D</kbd> &middot; Close: <kbd>Esc</kbd></p>' +
       '</div>';
     document.body.appendChild(overlay);
     panel = overlay.querySelector(".shortcut-panel");
+    filterInput = panel.querySelector(".shortcut-filter");
+    emptyMessage = panel.querySelector(".shortcut-empty");
+    resultCount = panel.querySelector(".shortcut-result-count, #shortcutResultCount");
+    if (filterInput) filterInput.addEventListener("input", applyFilter);
 
     // Calendar-only shortcuts appear in the palette only on that page.
     if (document.getElementById("calendarGrid")) {
@@ -173,6 +219,14 @@
       if (event.key === "Escape" || event.key === "Esc") {
         event.preventDefault();
         closePalette();
+        return;
+      }
+      if (event.key === "Enter" && document.activeElement === filterInput) {
+        var firstMatch = items()[0];
+        if (firstMatch) {
+          event.preventDefault();
+          firstMatch.click();
+        }
         return;
       }
       if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
