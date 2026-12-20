@@ -32,6 +32,7 @@ const ROOT_FILES = [
   "CNAME",
   ".nojekyll",
   "goderich-chess.vcf",
+  "sw.js",
 ];
 
 // Never published, and not even copied: documentation, tooling, and the
