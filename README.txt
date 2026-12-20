@@ -90,16 +90,19 @@ SHARED
       assets/nav.js               mobile menu open/close behaviour, drag-to-close
                                   and desktop highlight pill
       assets/press.js             pressed state for buttons on touch screens
-      assets/back-to-top.js       the floating Back to top button
+      assets/back-to-top.js       the floating Back to top button with a
+                                  reading progress ring
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
       assets/copy.js              copy buttons and the bottom-corner toast
       assets/action-feedback.js   checkmark feedback for calendar / email actions
-      assets/shortcuts.js         the ? / Ctrl+K shortcut palette, plus / to
-                                  focus Search and Escape to clear it
+      assets/shortcuts.js         the ? / Ctrl+K shortcut palette with its
+                                  filter box, plus / to focus Search and Escape
+                                  to clear it
       assets/spotlight.js         card border glow that follows the pointer
       assets/odometers.js         the four number odometers on the About page
       assets/theme.js             light / dark mode toggle
-      assets/share.js             share button in the social row
+      assets/share.js             share button in the social row and on an open
+                                  blog post
       assets/last-updated.js      footer date + copyright year
       assets/puzzle-loader.js     starts the puzzle when it is nearly on screen
       assets/puzzle.js            the puzzle board itself
@@ -108,7 +111,8 @@ SHARED
       assets/map-facade.js        the "Show map" buttons on the home page
       assets/ics.js               builds the .ics files behind "add to calendar"
       assets/calendar.js          draws the Events Calendar page, its Month / List
-                                  thumb and its keyboard navigation
+                                  thumb, its keyboard navigation and the phone
+                                  day panel drag
       assets/vendor/              the two chess libraries the puzzle board uses
 
 BUILD / DEPLOY
@@ -156,6 +160,10 @@ index.html - Home
         becomes - queen, rook, bishop or knight - before the move is played,
         so an underpromotion can be tried. Cancel or Escape puts the pawn
         back and asks for a move again.
+      - The puzzle marks where a move started and ended, and flashes a short
+        green or red cue on those squares after a move. The picked-up piece
+        lifts with a soft shadow while dragged. The evaluation bar glides to
+        its new level. The extra motion is off for reduced-motion visitors.
       - The page <head> carries three structured-data blocks: a
         "SportsActivityLocation" one (hand-written - its address and venue
         list have to be updated by hand, section 9), an "Organization" one
@@ -224,6 +232,11 @@ posts-and-news.html - Posts / News
       text). Each chip has a remove button; removing one updates the list and
       the page address. The chips and count also follow Back/Forward.
 
+      When a post is open, a Share button sits beside its heading. It uses the
+      same share menu, copy toast and checkmark as the social row, and its link
+      ends with #post-id so it opens that post directly. The button is hidden
+      while the post is closed.
+
 events-calendar.html - Events Calendar
       Month grid plus a list view of what is coming up (a visitor's last choice
       is remembered). The list shows the shown month from today on; at the end
@@ -253,6 +266,12 @@ events-calendar.html - Events Calendar
       pressed; the selected button stays seated on its gold thumb. Both turn
       off for reduced-motion visitors.
 
+      On phones the day dialog is a panel that rises from the bottom of the
+      screen. A grab handle at its top can be dragged down: past the threshold
+      the panel closes, and a shorter drag springs back. Focus return, Escape,
+      the Close button and the backdrop click stay the same. Reduced-motion
+      visitors keep the plain dialog and the drag gesture is off.
+
       On touch screens, swipe left or right on the month grid or list to move
       to the next or previous month; mostly vertical drags are ignored so
       scrolling stays safe. Press T for Today, M for the month grid and L for
@@ -273,6 +292,12 @@ tournaments.html - Tournaments
       buttons; the selected tab stays seated on its gold thumb. This turns off
       for reduced-motion visitors. The guide text and the scoresheet download
       link are written in the HTML.
+
+      The open tab is kept in the page address as ?tab=completed or ?tab=first
+      (Upcoming removes the parameter). Back, Forward and shared links restore
+      the tab; old #completed or #first links still work and are tidied to the
+      query form. The Upcoming and Past Results tabs show how many cards each
+      list holds, and their accessible names include the count.
 
       The date decides which tab a card appears in, not the "status" field in
       the JSON: a card moves to Past by itself on the day after its end date.
@@ -312,6 +337,13 @@ gallery.html - Gallery
       Pinch or double-tap to zoom the photo; double-tap again or change photo
       to reset the zoom. The extra motion is off for reduced-motion visitors.
 
+      The lightbox shows "3 of 24" and a sideways row of small thumbnails
+      below the caption. The row snaps to a photo and marks the active one in
+      gold; choosing a thumbnail jumps to that photo. Only the active thumbnail
+      is in the tab order, so keyboard visitors can reach it without stepping
+      through every photo. The strip uses the 480 px WebP copies already built
+      for the grid.
+
 faq.html - FAQ
       Nineteen collapsible question/answer pairs written directly in the HTML.
       The page <head> also carries a "FAQPage" structured-data block that is
@@ -321,6 +353,12 @@ faq.html - FAQ
       assets/faq.js adds an Expand / Collapse all answers button above the list
       and a link icon next to each question; opening a question link
       (#faq-q-4) expands that question and scrolls it to the top.
+
+      A search box above the list filters questions and answers as the visitor
+      types. A polite live region says how many questions match, and the Clear
+      button empties the box. Press / to focus the search box and Escape to
+      clear it. Expand all only opens questions that are visible. Opening a
+      #faq-q link clears a search that hides that question.
 
 books-for-sale.html - Books for sale
       A hand-written price table: title, author, description, price. Every
@@ -342,6 +380,12 @@ books-for-sale.html - Books for sale
       headers, so a screen reader says which column a price belongs to. The
       paragraph above the table says the prices are in CAD and lists the two
       ways to pay (cash or e-transfer). Keep that wording when prices change.
+
+      assets/books.js adds a Sort books control above the table. Choices are
+      Original order, Title (A-Z), Author (A-Z), Price (low to high) and Price
+      (high to low). Sorting moves the existing rows, so the caption, headers,
+      cover previews and title links keep working. Original order restores the
+      order written in the HTML.
 
       The page <head> carries one "Product" entry per book, generated from the
       table by scripts/generate-books-table.mjs, so a price is stated once. The
@@ -741,8 +785,9 @@ SHARED SCRIPTS (assets/)
                         buttons and button-like links respond on phones where
                         CSS :active can be unreliable. Included by every page.
       back-to-top.js    Adds the floating Back to top button after the first
-                        screen and moves focus to the top of the page.
-                        Included by every page.
+                        screen, fills a thin gold progress ring around it as
+                        the page is read, and moves focus to the top of the
+                        page. Included by every page.
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
                         delays the first paint), never by the error pages.
@@ -754,8 +799,9 @@ SHARED SCRIPTS (assets/)
                         site.
       share.js          The share button: device share sheet where available,
                         otherwise Facebook / X / copy link. Shows a brief
-                        checkmark on the button after a successful share or
-                        copy link.
+                        checkmark on the button and the copy toast after a
+                        successful share or copy link. It also powers the Share
+                        button on an open blog post, with that post's link.
       last-updated.js   Writes the copyright year and the footer date.
       magnetic.js       Makes the action buttons on the Home, Events Calendar,
                         Tournaments, Sponsors and Merch pages lean toward the
@@ -769,7 +815,9 @@ SHARED SCRIPTS (assets/)
                         live-region toast (see below).
       shortcuts.js      The keyboard shortcut palette: ? or Ctrl/Cmd + K opens
                         a menu for Events, Tournaments, Rules and the theme
-                        switch, and Shift + D toggles dark mode directly. On the
+                        switch, and Shift + D toggles dark mode directly. A
+                        filter box at the top narrows the list as you type; the
+                        arrow keys, Home/End, Tab and Enter still work. On the
                         calendar page it also adds Today, Month view and List
                         view. On pages with a search box, / focuses it and
                         Escape clears it. Adds the "Keyboard shortcuts" button
@@ -788,8 +836,8 @@ SHARED SCRIPTS (assets/)
                         assets/meetings.json, tournaments.json, events.json
                         and closures.json. Also draws the sliding Month / List
                         thumb, the selected-day ring, the directional month
-                        slide and the keyboard navigation (arrow keys,
-                        Home/End, Page Up / Page Down).
+                        slide, the phone day panel drag and the keyboard
+                        navigation (arrow keys, Home/End, Page Up / Page Down).
       banner.js         Shows the announcement strip written into the page
                         from assets/banner.json.
       puzzle-loader.js  Waits until the puzzle is nearly on screen, loads the
@@ -804,11 +852,14 @@ SHARED SCRIPTS (assets/)
       blog.js  faq.js  gallery.js  tournaments.js  books.js  odometers.js
                         Search, filters, collapsibles, the lightbox, the tabs
                         and the About page odometers on those pages. faq.js
-                        adds the Expand / Collapse all button and question
-                        links; gallery.js adds the lightbox open spring and
-                        touch swipe; tournaments.js draws the sliding tab
-                        thumb; odometers.js fills and rolls the four number
-                        cards on the About page.
+                        adds the search box, result count, Clear button,
+                        Expand / Collapse all button and question links;
+                        gallery.js adds the lightbox open spring, touch swipe,
+                        counter and thumbnail row; tournaments.js draws the
+                        sliding tab thumb and keeps the open tab in the page
+                        address with card counts; books.js adds the sort
+                        control; blog.js adds the post Share button; odometers.js
+                        fills and rolls the four number cards on the About page.
 
       assets/vendor/ holds two third-party libraries (chessground, chess.js)
       and their stylesheets. They are served from the site instead of a CDN,
@@ -885,9 +936,11 @@ SHARED SCRIPTS (assets/)
 
       All the press and spring motion added for copy, share, the FAQ icon, the
       calendar days, the Month / List and tournament tab thumbs and presses,
-      the mobile menu, the calendar month slide, the calendar day dialog, the
-      share menu, the book cover preview, the blog card fades, the Back to top
-      button, the mobile menu drag and the lightbox gestures turns off for
+      the mobile menu, the calendar month slide, the calendar day dialog and
+      its phone panel drag, the share menu, the post Share button, the book
+      cover preview, the blog card fades, the Back to top button, the mobile
+      menu drag, the gallery thumbnail strip, the puzzle piece lift and move
+      cues, the evaluation bar slide and the lightbox gestures turns off for
       reduced-motion visitors; those controls still change state at once.
 
       TOUCH PRESS, BACK TO TOP AND MOBILE MENU DRAG
@@ -901,8 +954,10 @@ SHARED SCRIPTS (assets/)
 
       assets/back-to-top.js adds one floating Back to top button to every page.
       It appears after about the first screen, sits above the copy toast, rises
-      with a short spring and compresses on press. The click scrolls smoothly,
-      or jumps at once for reduced motion, and moves focus to #main-content. It
+      with a short spring and compresses on press. A thin gold ring around it
+      fills as the visitor reads down the page; the ring is visual only and
+      the button keeps its "Back to top" name. The click scrolls smoothly, or
+      jumps at once for reduced motion, and moves focus to #main-content. It
       is hidden in print.
 
       On phones the open menu has a dim backdrop. Dragging the menu upward makes
@@ -914,24 +969,29 @@ SHARED SCRIPTS (assets/)
 
       assets/shortcuts.js is loaded by the 12 content pages (not the error
       pages). Press ? or Ctrl/Cmd + K to open a small menu with Events,
-      Tournaments, Rules and Toggle Dark Mode. Press Shift + D to toggle dark
-      mode directly from anywhere outside a text field. Escape closes the
-      menu, arrow keys move through it, and shortcuts are ignored while typing
-      in a field. On pages with a search box (currently Posts / News), / moves
-      focus into Search and selects any text there, and Escape while in the
-      box clears it and refreshes the results. The script also adds a
-      "Keyboard shortcuts" button and a short key hint to the footer of those
-      pages, so visitors can find the menu without knowing the shortcut in
-      advance.
+      Tournaments, Rules and Toggle Dark Mode. The filter box at the top has
+      focus when the menu opens; typing hides items that do not match, and a
+      short note appears when nothing matches. Arrow keys move through the
+      visible items, Home/End jump to the ends, Tab stays inside the panel and
+      Enter in the filter box opens the first visible item. Press Shift + D to
+      toggle dark mode directly from anywhere outside a text field. Escape
+      closes the menu, and shortcuts are ignored while typing in a field. On
+      pages with a search box (Posts / News and FAQ), / moves focus into
+      Search and selects any text there, and Escape while in the box clears it
+      and refreshes the results. The script also adds a "Keyboard shortcuts"
+      button and a short key hint to the footer of those pages, so visitors
+      can find the menu without knowing the shortcut in advance.
 
       PAGE TRANSITIONS AND THEME WIPE
 
       style.css turns on the browser's own cross-document view transitions
       (@view-transition { navigation: auto; }), so browsers that support it
-      fade between pages with no extra script. theme.js uses the same browser
-      feature for the theme switch: the new theme opens in a circle from the
-      toggle and the sun/moon icons turn into place. Browsers without support,
-      and visitors who ask for reduced motion, switch instantly.
+      fade between pages with no extra script. The page body fades and rises a
+      little while the sticky header keeps still. theme.js uses the same
+      browser feature for the theme switch: the new theme opens in a circle
+      from the toggle and the sun/moon icons turn into place. Browsers without
+      support load pages as before, and visitors who ask for reduced motion get
+      no page transition and switch instantly.
 
       The sticky header has its own view-transition name, so it stays still
       while page content cross-fades between pages. During a theme switch it

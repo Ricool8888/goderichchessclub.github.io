@@ -41,10 +41,51 @@
     return img ? img.alt : "";
   }
 
+  function thumbFor(card) {
+    var img = card.querySelector("img");
+    if (!img) return "";
+    // The grid uses srcset; the first candidate is the 480 px thumbnail, which
+    // is plenty for the small strip and lighter than the grid image.
+    var srcset = img.getAttribute("srcset");
+    if (srcset) {
+      var first = srcset.split(",")[0].trim().split(/\s+/)[0];
+      if (first) return first;
+    }
+    return img.getAttribute("src") || img.src || "";
+  }
+
+  function updateThumbs() {
+    photos.forEach(function (photo, index) {
+      var button = photo.thumbButton;
+      if (!button) return;
+      var active = index === currentPhotoIndex;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+      button.tabIndex = active ? 0 : -1;
+    });
+  }
+
+  function centerActiveThumb(animate) {
+    var overlay = document.getElementById("lightboxOverlay");
+    if (!overlay || !overlay.classList.contains("open")) return;
+    var active = overlay.querySelector(".lightbox-thumb.is-active");
+    if (!active || typeof active.scrollIntoView !== "function") return;
+    var noMotion = reduceMotion && reduceMotion.matches;
+    try {
+      active.scrollIntoView({
+        block: "nearest",
+        inline: "center",
+        behavior: animate && !noMotion ? "smooth" : "auto"
+      });
+    } catch (e) {
+      /* older browsers without scroll options */
+    }
+  }
+
   /*
    * Show one photo in the lightbox. Called both when a card is clicked and
    * when the visitor steps to the next / previous photo, so the caption,
-   * counter and alt text always match.
+   * counter, thumbnails and alt text always match.
    */
   function showPhoto(index) {
     if (!photos.length) return;
@@ -66,7 +107,9 @@
     img.alt = photo.alt;
     caption.textContent = photo.caption;
 
-    if (counter) counter.textContent = currentPhotoIndex + 1 + " / " + photos.length;
+    if (counter) counter.textContent = currentPhotoIndex + 1 + " of " + photos.length;
+    updateThumbs();
+    centerActiveThumb(true);
   }
 
   function openLightbox(index, trigger) {
@@ -85,6 +128,7 @@
     // between photos.
     var closeBtn = document.getElementById("lightboxCloseBtn");
     if (closeBtn) closeBtn.focus();
+    window.requestAnimationFrame(function () { centerActiveThumb(false); });
   }
 
   function closeLightbox() {
@@ -112,8 +156,43 @@
       var src = card.dataset.full;
       if (!src) return;
 
-      photos.push({ src: src, caption: captionFor(card), alt: altFor(card), card: card });
+      photos.push({
+        src: src,
+        thumb: thumbFor(card),
+        caption: captionFor(card),
+        alt: altFor(card),
+        card: card
+      });
     });
+
+    // A strip of small thumbnails below the photo makes it easy to jump
+    // around the gallery. It scrolls sideways and snaps the chosen photo to
+    // the middle; the active thumbnail has a gold border.
+    var thumbStrip = document.getElementById("lightboxThumbs");
+    if (thumbStrip) {
+      thumbStrip.innerHTML = "";
+      photos.forEach(function (photo, index) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "lightbox-thumb";
+        button.tabIndex = -1;
+        button.setAttribute("aria-label", "Show photo " + (index + 1) + " of " + photos.length);
+        button.setAttribute("aria-pressed", "false");
+
+        var thumb = document.createElement("img");
+        thumb.src = photo.thumb;
+        thumb.alt = "";
+        thumb.loading = "lazy";
+        thumb.decoding = "async";
+        button.appendChild(thumb);
+
+        button.addEventListener("click", (function (photoIndex) {
+          return function () { showPhoto(photoIndex); };
+        })(index));
+        thumbStrip.appendChild(button);
+        photo.thumbButton = button;
+      });
+    }
 
     photos.forEach(function (photo, index) {
       photo.card.addEventListener("click", function () {
@@ -157,19 +236,21 @@
       }
 
       if (e.key === "Tab") {
-        var controls = [prevBtn, nextBtn, closeBtn].filter(function (el) { return !!el; });
+        // Include the active thumbnail, so the thumbnail row can be reached
+        // from the keyboard without stepping through every photo.
+        var activeThumb = overlay.querySelector(".lightbox-thumb.is-active");
+        var controls = [prevBtn, nextBtn, closeBtn, activeThumb].filter(function (el) { return !!el; });
         if (!controls.length) return;
-
-        var first = controls[0];
-        var last = controls[controls.length - 1];
-
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
+        var at = controls.indexOf(document.activeElement);
+        if (at === -1 && document.activeElement && document.activeElement.classList.contains("lightbox-thumb")) {
+          at = controls.indexOf(activeThumb);
         }
+        if (at === -1) return;
+        e.preventDefault();
+        var next = e.shiftKey
+          ? (at - 1 + controls.length) % controls.length
+          : (at + 1) % controls.length;
+        controls[next].focus();
       }
     });
 

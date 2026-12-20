@@ -32,6 +32,7 @@ function init(root) {
   var busy = false;      // true while a reply/animation is pending
   var picker = null;     // the promotion panel, built the first time it is used
   var pendingPromotion = null;  // { orig, dest } waiting for the solver's choice
+  var moveGeneration = 0;       // invalidates pending move marks when the puzzle restarts
 
   fetch(API_URL, { headers: { Accept: "application/json" } })
     .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
@@ -65,6 +66,7 @@ function init(root) {
   function start() {
     chess = new Chess(puzzle.fen);
     step = 0;
+    moveGeneration += 1;
     busy = false;
     pendingPromotion = null;
     hidePicker();
@@ -137,6 +139,45 @@ function init(root) {
     return (piece.color === "w" && rank === "8") || (piece.color === "b" && rank === "1");
   }
 
+  // Chessground keeps the square key on each square element. These extra
+  // classes mark where a move started and ended, and flash a short green or
+  // red cue over both squares after the solver moves.
+  function squareFor(key) {
+    var squares = boardEl.querySelectorAll("cg-board square");
+    for (var i = 0; i < squares.length; i++) {
+      if (squares[i].cgKey === key) return squares[i];
+    }
+    return null;
+  }
+
+  function flashSquare(el, cueClass) {
+    if (!el) return;
+    window.clearTimeout(el._puzzleCueTimer);
+    el.classList.remove("puzzle-cue-good", "puzzle-cue-bad");
+    void el.offsetWidth;
+    el.classList.add(cueClass);
+    el._puzzleCueTimer = window.setTimeout(function () {
+      el.classList.remove("puzzle-cue-good", "puzzle-cue-bad");
+    }, 650);
+  }
+
+  function markMove(orig, dest, tone) {
+    // Chessground draws on the next animation frame and animates a moved
+    // piece for 200 ms. Wait for that to finish, so the square classes are
+    // not overwritten by the board redraw.
+    var generation = moveGeneration;
+    window.setTimeout(function () {
+      if (generation !== moveGeneration) return;
+      var from = squareFor(orig);
+      var to = squareFor(dest);
+      if (from) from.classList.add("puzzle-mark-start");
+      if (to) to.classList.add("puzzle-mark-end");
+      var cue = tone === "good" ? "puzzle-cue-good" : "puzzle-cue-bad";
+      flashSquare(from, cue);
+      flashSquare(to, cue);
+    }, 230);
+  }
+
   function applyUserMove(orig, dest, promotion) {
     var expected = puzzle.solution[step];
     var move = chess.move({ from: orig, to: dest, promotion: promotion || undefined });
@@ -145,10 +186,15 @@ function init(root) {
     // Like Lichess, any move that delivers checkmate counts as solving it.
     if (uci === expected || chess.isCheckmate()) {
       step++;
-      if (chess.isCheckmate() || step >= puzzle.solution.length) return solved();
+      if (chess.isCheckmate() || step >= puzzle.solution.length) {
+        solved();
+        markMove(orig, dest, "good");
+        return;
+      }
       setStatus("Best move! Keep going…", "good");
       busy = true;
       refresh(uci);
+      markMove(orig, dest, "good");
       setTimeout(playReply, REPLY_DELAY);
       return;
     }
@@ -156,6 +202,7 @@ function init(root) {
     setStatus("Not the move — try again.", "bad");
     busy = true;
     refresh(uci);
+    markMove(orig, dest, "bad");
     setTimeout(function () {
       chess.undo();
       busy = false;

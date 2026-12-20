@@ -4683,3 +4683,527 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   .nav-backdrop,
   .blog-active-filters { display: none !important; }
 }
+
+/* =========================================================
+   ROUND 6 TACTILE AND FRONT-END UX UPGRADES
+   ========================================================= */
+
+/* Softer page changes between pages. The shared @view-transition rule and
+   still header live near the theme wipe styles; this adds a gentle fade and
+   small rise to the page body. Browsers without cross-document view
+   transitions simply load the next page as before. Reduced-motion visitors
+   get no page transition at all. */
+::view-transition-old(root) {
+  animation: page-out 0.18s ease both;
+}
+
+::view-transition-new(root) {
+  animation: page-in 0.26s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 1;
+}
+
+@keyframes page-out {
+  to { opacity: 0; }
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Phone calendar day panel (assets/calendar.js). On wider screens the dialog
+   stays a centred box; on phones it rises from the bottom with a grab handle
+   that can be dragged down to close. */
+.modal-sheet-handle { display: none; }
+
+@media (max-width: 640px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-overlay.open .modal-box {
+    animation: day-sheet-in 0.32s var(--press-spring);
+  }
+
+  .modal-box {
+    max-width: none;
+    width: 100%;
+    max-height: 82vh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translateY(0);
+  }
+
+  .modal-sheet-handle {
+    display: block;
+    width: 44px;
+    height: 5px;
+    margin: 0 auto 10px;
+    border-radius: 999px;
+    background: var(--control-border);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .modal-box.is-sheet-dragging,
+  .modal-overlay.open .modal-box.is-sheet-dragging,
+  .modal-box.is-sheet-snapping,
+  .modal-overlay.open .modal-box.is-sheet-snapping {
+    animation: none;
+  }
+
+  .modal-box.is-sheet-dragging {
+    transition: none !important;
+  }
+
+  .modal-box.is-sheet-snapping {
+    transition: transform 0.28s var(--press-spring);
+  }
+
+  .modal-header { margin-bottom: 12px; }
+}
+
+@keyframes day-sheet-in {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Progress ring around the Back to top button (assets/back-to-top.js). */
+.back-to-top .back-to-top-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.back-to-top .back-to-top-ring circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.back-to-top .back-to-top-ring-track {
+  stroke: var(--control-border);
+  opacity: 0.55;
+}
+
+.back-to-top .back-to-top-ring-fill {
+  stroke: var(--gold);
+  stroke-linecap: round;
+}
+
+.back-to-top .back-to-top-icon {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+/* FAQ search box, result count and Clear button (assets/faq.js). */
+.faq-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.faq-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  max-width: 420px;
+  order: 1;
+}
+
+.faq-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--navy-950);
+  color: var(--white);
+  font: inherit;
+  font-size: 14px;
+}
+
+.faq-search-input::placeholder { color: var(--slate-400); }
+.faq-search-input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--gold);
+}
+
+.faq-search-clear {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--gold-30);
+  border-radius: 999px;
+  background: var(--gold-10);
+  color: var(--gold);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.faq-search-clear:hover { border-color: var(--gold); background: var(--gold-20); }
+.faq-search-clear[hidden] { display: none; }
+
+.faq-result-count {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--slate-400);
+}
+
+.faq-tools .faq-controls {
+  order: 2;
+  margin: 0 0 0 auto;
+  justify-content: flex-end;
+}
+
+.faq-item[hidden],
+.faq-empty[hidden] { display: none; }
+
+.faq-empty { margin: 4px 2px 0; }
+.faq-toggle-all:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 600px) {
+  .faq-search-wrap { max-width: none; flex-basis: 100%; }
+  .faq-tools .faq-controls { margin-left: 0; }
+}
+
+/* Gallery lightbox counter and thumbnail row (assets/gallery.js). */
+.gallery-lightbox .lightbox-content {
+  max-height: 94vh;
+}
+
+.gallery-lightbox .lightbox-content img {
+  max-height: 64vh;
+}
+
+.lightbox-thumbs {
+  display: flex;
+  gap: 8px;
+  max-width: min(90vw, 640px);
+  margin-top: 12px;
+  padding: 4px 4px 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+}
+
+.lightbox-thumbs::-webkit-scrollbar { height: 6px; }
+.lightbox-thumbs::-webkit-scrollbar-track { background: transparent; }
+.lightbox-thumbs::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.lightbox-thumb {
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--navy-950);
+  overflow: hidden;
+  opacity: 0.6;
+  cursor: pointer;
+  scroll-snap-align: center;
+  touch-action: pan-x;
+  transition: opacity 0.18s ease, border-color 0.18s ease;
+}
+
+.lightbox-thumb:hover { opacity: 0.9; }
+.lightbox-thumb.is-active { opacity: 1; border-color: var(--gold); }
+.lightbox-thumb:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; opacity: 1; }
+
+.lightbox-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .gallery-lightbox .lightbox-content img { max-height: 58vh; }
+  .lightbox-thumb { width: 46px; height: 46px; }
+}
+
+/* Sort control above the book table (assets/books.js). */
+.books-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+
+.books-sort-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--slate-400);
+}
+
+.books-sort-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.books-sort-wrap::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 2px solid var(--slate-400);
+  border-bottom: 2px solid var(--slate-400);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.books-sort-select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 36px;
+  padding: 7px 34px 7px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--navy-950);
+  color: var(--slate-100);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.books-sort-select:hover { border-color: var(--gold-30); }
+.books-sort-select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--gold);
+}
+
+/* Share button beside the heading of an open blog post (assets/blog.js,
+   assets/share.js). */
+.post-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.post-heading-row .post-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.share-wrap[hidden] { display: none; }
+
+.post-share-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 86px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--navy-950);
+  color: var(--slate-300);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  scale: 1;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    scale 0.34s var(--press-spring);
+}
+
+.post-share-btn:hover,
+.post-share-btn:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-10);
+}
+
+.post-share-btn.is-pressed { scale: 0.94; }
+
+.post-share-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.post-share-label { line-height: 1; }
+
+.post-share-btn.is-copied {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-10);
+}
+
+.post-share-btn.is-copied .post-share-icon,
+.post-share-btn.is-copied .post-share-label { opacity: 0; }
+
+.post-share-btn.is-copied::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 11px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translate(-50%, -60%) rotate(45deg);
+  animation: share-check-pop 0.3s var(--press-spring) both;
+}
+
+.post-share-wrap .share-menu { z-index: 30; }
+
+/* Puzzle board move feedback and smooth evaluation bar (assets/puzzle.js,
+   assets/live-eval.js). */
+.puzzle-board piece.dragging {
+  scale: 1.08;
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.45));
+  transition: scale 0.12s ease, filter 0.12s ease;
+}
+
+.puzzle-board cg-board square.puzzle-mark-start {
+  box-shadow: inset 0 0 0 3px var(--gold);
+}
+
+.puzzle-board cg-board square.puzzle-mark-end {
+  box-shadow: inset 0 0 0 3px var(--chess-green);
+}
+
+.puzzle-board cg-board square.puzzle-cue-good::after,
+.puzzle-board cg-board square.puzzle-cue-bad::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--chess-green);
+  opacity: 0;
+  pointer-events: none;
+  animation: puzzle-cue-flash 0.6s ease-out;
+}
+
+.puzzle-board cg-board square.puzzle-cue-bad::after {
+  background: #dc2626;
+}
+
+@keyframes puzzle-cue-flash {
+  0% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+
+.eval-bar-white {
+  transition: height 0.45s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+/* Filter box in the shortcut palette (assets/shortcuts.js). */
+.shortcut-search { margin-bottom: 10px; }
+
+.shortcut-filter {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--navy-950);
+  color: var(--white);
+  font: inherit;
+  font-size: 14px;
+}
+
+.shortcut-filter::placeholder { color: var(--slate-400); }
+.shortcut-filter:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--gold);
+}
+
+.shortcut-item[hidden],
+.shortcut-empty[hidden] { display: none !important; }
+
+.shortcut-empty {
+  margin: 12px 2px 0;
+  font-size: 14px;
+  color: var(--slate-400);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .site-header { view-transition-name: none; }
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(site-header),
+  ::view-transition-old(site-header),
+  ::view-transition-new(site-header) { animation: none !important; }
+
+  .modal-overlay.open .modal-box { animation: none !important; }
+  .modal-box,
+  .modal-box.is-sheet-snapping { transition: none !important; }
+  .lightbox-thumb { transition: none !important; }
+  .post-share-btn,
+  .post-share-icon,
+  .post-share-btn.is-copied::after,
+  .share-toast { animation: none !important; transition: none !important; }
+  .post-share-btn.is-pressed { scale: none !important; }
+
+  .puzzle-board piece.dragging {
+    scale: none;
+    filter: none;
+    transition: none;
+  }
+  .puzzle-board cg-board square.puzzle-cue-good::after,
+  .puzzle-board cg-board square.puzzle-cue-bad::after {
+    animation: none !important;
+    opacity: 0;
+  }
+  .eval-bar-white { transition: none !important; }
+}
+
+@media print {
+  .modal-sheet-handle,
+  .books-toolbar,
+  .faq-search-wrap,
+  .faq-result-count,
+  .faq-empty,
+  .lightbox-thumbs,
+  .post-share-wrap { display: none !important; }
+}

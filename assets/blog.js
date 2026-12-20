@@ -378,6 +378,53 @@
 
   /* ------------------------------------------------------- Read more / less */
 
+  function postUrl(id) {
+    var base = window.location.origin + window.location.pathname.replace(/\.html$/, "");
+    return base + "#" + encodeURIComponent(id);
+  }
+
+  // A Share button sits beside the heading of an open post. It uses the same
+  // share menu, copy toast and checkmark feedback as the social row, but its
+  // shared link points straight at that post.
+  function buildPostShare(post) {
+    var title = post.card.querySelector(".post-title");
+    if (!title) return;
+    var link = title.querySelector("a");
+    var shareTitle = link ? link.textContent.trim() : title.textContent.trim();
+
+    var row = document.createElement("div");
+    row.className = "post-heading-row";
+    title.parentNode.insertBefore(row, title);
+    row.appendChild(title);
+
+    var wrap = document.createElement("span");
+    wrap.className = "share-wrap post-share-wrap";
+    wrap.hidden = true;
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "post-share-btn";
+    btn.setAttribute("aria-label", "Share this post");
+    btn.setAttribute("aria-haspopup", "true");
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML =
+      '<svg class="post-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>' +
+        '<path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>' +
+      '</svg>' +
+      '<span class="post-share-label">Share</span>';
+    wrap.appendChild(btn);
+    row.appendChild(wrap);
+
+    if (window.GCCShare && typeof window.GCCShare.attach === "function") {
+      post.shareController = window.GCCShare.attach(btn, function () {
+        return { title: shareTitle, url: postUrl(post.id) };
+      });
+    }
+    post.shareWrap = wrap;
+    post.shareButton = btn;
+  }
+
   function setExpanded(id) {
     state.expandedId = id;
 
@@ -394,12 +441,20 @@
         post.button.setAttribute("aria-expanded", open ? "true" : "false");
         post.button.textContent = open ? "Show less \u2191" : "Read more \u2192";
       }
+
+      if (post.shareWrap) post.shareWrap.hidden = !open;
+      if (!open) {
+        if (post.shareController) post.shareController.close();
+        if (post.shareButton) post.shareButton.setAttribute("aria-expanded", "false");
+      }
     });
   }
 
   function init() {
     state.posts = readPosts();
     applyUrlState();
+
+    state.posts.forEach(buildPostShare);
 
     state.posts.forEach(function (post) {
       if (!post.button) return;

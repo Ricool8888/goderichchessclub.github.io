@@ -145,6 +145,86 @@
     return hide;
   }
 
+  // Sort control above the table. Sorting moves the existing rows, so the
+  // table caption, column headers and title links keep working. The first
+  // option leaves the authored order unchanged.
+  function initSort(hidePreview) {
+    var table = document.querySelector(".price-table");
+    var wrap = table ? table.closest(".table-wrap") : null;
+    var tbody = table ? table.tBodies[0] : null;
+    if (!table || !wrap || !wrap.parentNode || !tbody) return;
+
+    var toolbar = document.createElement("div");
+    toolbar.className = "books-toolbar";
+
+    var label = document.createElement("label");
+    label.className = "books-sort-label";
+    label.htmlFor = "booksSort";
+    label.textContent = "Sort books";
+
+    var selectWrap = document.createElement("span");
+    selectWrap.className = "books-sort-wrap";
+    var select = document.createElement("select");
+    select.id = "booksSort";
+    select.className = "books-sort-select";
+    [
+      ["original", "Original order"],
+      ["title", "Title (A\u2013Z)"],
+      ["author", "Author (A\u2013Z)"],
+      ["price-asc", "Price (low to high)"],
+      ["price-desc", "Price (high to low)"]
+    ].forEach(function (option) {
+      var opt = document.createElement("option");
+      opt.value = option[0];
+      opt.textContent = option[1];
+      select.appendChild(opt);
+    });
+    selectWrap.appendChild(select);
+    toolbar.appendChild(label);
+    toolbar.appendChild(selectWrap);
+    wrap.parentNode.insertBefore(toolbar, wrap);
+
+    // Remember the authored order once, so "Original order" can restore it
+    // after sorting by another column.
+    var originalOrder = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+
+    function priceFor(row) {
+      var cell = row.querySelector(".price-col");
+      if (!cell) return 0;
+      var value = parseFloat(cell.textContent.replace(/[^0-9.]/g, ""));
+      return isFinite(value) ? value : 0;
+    }
+
+    function sortRows(mode) {
+      var entries = Array.prototype.slice.call(tbody.querySelectorAll("tr")).map(function (row, index) {
+        var original = originalOrder.indexOf(row);
+        return {
+          row: row,
+          index: original === -1 ? index : original,
+          title: (row.cells[0] ? row.cells[0].textContent : "").trim(),
+          author: (row.cells[1] ? row.cells[1].textContent : "").trim(),
+          price: priceFor(row)
+        };
+      });
+
+      entries.sort(function (a, b) {
+        if (mode === "title" || mode === "author") {
+          return a[mode].localeCompare(b[mode], undefined, { numeric: true, sensitivity: "base" }) || a.index - b.index;
+        }
+        if (mode === "price-asc") return a.price - b.price || a.index - b.index;
+        if (mode === "price-desc") return b.price - a.price || a.index - b.index;
+        return a.index - b.index;
+      });
+
+      entries.forEach(function (entry) { tbody.appendChild(entry.row); });
+    }
+
+    select.addEventListener("change", function () {
+      if (hidePreview) hidePreview();
+      sortRows(select.value);
+    });
+  }
+
   function init() {
     var rows = Array.prototype.slice.call(document.querySelectorAll(".price-table tbody tr"));
     var lightbox = initLightbox();
@@ -155,6 +235,7 @@
       hidePreview = initHoverPreview(rows);
     }
 
+    initSort(hidePreview);
     initTitleLinks(rows, lightbox, hidePreview);
   }
 

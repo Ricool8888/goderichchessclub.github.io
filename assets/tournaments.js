@@ -26,8 +26,9 @@
     });
   }
 
-  // The active tab is kept in the URL hash (e.g. tournaments#first) so the
-  // browser's back button and shared links return to the same tab.
+  // The active tab is kept in the query string (e.g. tournaments?tab=first)
+  // so the browser's Back/Forward buttons and shared links return to the same
+  // tab. Old hash links such as tournaments#first still work.
   function selectTab(name) {
     var tabs = document.querySelectorAll(".tab-btn");
     var match = null;
@@ -53,8 +54,43 @@
     updateTabThumb();
   }
 
-  function tabFromHash() {
-    return window.location.hash.replace(/^#/, "") || "upcoming";
+  function isTabName(name) {
+    return name === "upcoming" || name === "completed" || name === "first";
+  }
+
+  // The chosen tab lives in the query string (?tab=completed or ?tab=first).
+  // Old shared links that used the hash (#completed, #first) still work and
+  // are rewritten to the query form on load.
+  function tabFromLocation() {
+    var params = new URLSearchParams(window.location.search);
+    var tab = params.get("tab");
+    if (!isTabName(tab)) {
+      var hash = window.location.hash.replace(/^#/, "");
+      tab = isTabName(hash) ? hash : "upcoming";
+    }
+    return tab === "completed" || tab === "first" ? tab : "upcoming";
+  }
+
+  function tabUrl(name) {
+    var params = new URLSearchParams(window.location.search);
+    if (name === "upcoming") params.delete("tab");
+    else params.set("tab", name);
+
+    var hash = window.location.hash;
+    if (isTabName(hash.replace(/^#/, ""))) hash = "";
+    var query = params.toString();
+    return window.location.pathname + (query ? "?" + query : "") + hash;
+  }
+
+  function writeTabUrl(name, push) {
+    var next = tabUrl(name);
+    var current = window.location.pathname + window.location.search + window.location.hash;
+    if (next === current) return;
+    if (push && window.history && window.history.pushState) {
+      window.history.pushState({ tournamentTab: name }, "", next);
+    } else if (window.history && window.history.replaceState) {
+      window.history.replaceState({ tournamentTab: name }, "", next);
+    }
   }
 
   // Each button carries the details the .ics file needs in data attributes,
@@ -126,6 +162,35 @@
     }
   }
 
+  // Show how many cards sit behind each list, and give each tab a full
+  // accessible name that includes its count.
+  function updateCounts() {
+    [
+      ["upcoming", "tabUpcoming", "#upcomingList"],
+      ["completed", "tabCompleted", "#completedList"]
+    ].forEach(function (entry) {
+      var btn = document.getElementById(entry[1]);
+      var list = document.querySelector(entry[2]);
+      if (!btn || !list) return;
+      var base = btn.getAttribute("data-label");
+      if (!base) {
+        base = btn.textContent.trim();
+        btn.setAttribute("data-label", base);
+      }
+      var count = list.querySelectorAll(".tournament-card").length;
+      var badge = btn.querySelector(".tab-count");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "tab-count";
+        badge.setAttribute("aria-hidden", "true");
+        btn.appendChild(badge);
+      }
+      badge.textContent = count;
+      btn.setAttribute("aria-label", base + ", " + count + (count === 1 ? " tournament" : " tournaments"));
+    });
+    updateTabThumb();
+  }
+
   function updateTabThumb() {
     if (!tabThumb || !tabRow) return;
     var active = tabRow.querySelector(".tab-btn.active");
@@ -165,10 +230,9 @@
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var name = btn.getAttribute("data-tab");
-        history.replaceState(null, "", name === "upcoming"
-          ? window.location.pathname + window.location.search
-          : "#" + name);
+        if (name === state.activeTab) return;
         selectTab(name);
+        writeTabUrl(name, true);
       });
     });
 
@@ -196,11 +260,20 @@
       });
     }
 
-    window.addEventListener("hashchange", function () { selectTab(tabFromHash()); });
+    window.addEventListener("popstate", function () {
+      selectTab(tabFromLocation());
+    });
+    window.addEventListener("hashchange", function () {
+      if (isTabName(window.location.hash.replace(/^#/, ""))) selectTab(tabFromLocation());
+    });
 
     moveFinishedCards();
+    updateCounts();
     initCalendarButtons();
-    selectTab(tabFromHash());
+    var initialTab = tabFromLocation();
+    selectTab(initialTab);
+    // Tidy old hash links (#first, #completed) into the query-string form.
+    if (isTabName(window.location.hash.replace(/^#/, ""))) writeTabUrl(initialTab, false);
   }
 
   // This script is the last thing on the page, so the tabs and both lists

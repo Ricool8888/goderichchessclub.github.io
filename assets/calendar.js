@@ -407,8 +407,86 @@
 
   // The day button that opened the modal, so focus can go back to it on close.
   var dayModalReturnFocus = null;
+  var sheetGesture = null;
+  var SHEET_BREAKPOINT = 640;
+
+  function resetDayModalSheet() {
+    var overlay = document.getElementById("dayModalOverlay");
+    var box = overlay ? overlay.querySelector(".modal-box") : null;
+    sheetGesture = null;
+    if (overlay) overlay.classList.remove("is-sheet-snapping");
+    if (box) {
+      box.classList.remove("is-sheet-dragging", "is-sheet-snapping");
+      box.style.transform = "";
+    }
+  }
+
+  // On phones the day dialog is a panel that rises from the bottom of the
+  // screen. Its grab handle can be dragged down: past the threshold the
+  // dialog closes, and a shorter drag springs back into place. Reduced-motion
+  // visitors keep the plain Close button, Escape and outside-click closes.
+  function setupDayModalSheet() {
+    var overlay = document.getElementById("dayModalOverlay");
+    var box = overlay ? overlay.querySelector(".modal-box") : null;
+    var handle = overlay ? overlay.querySelector(".modal-sheet-handle") : null;
+    if (!overlay || !box || !handle) return;
+
+    function canDrag() {
+      if (!window.matchMedia("(max-width: " + SHEET_BREAKPOINT + "px)").matches) return false;
+      return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+
+    handle.addEventListener("touchstart", function (e) {
+      if (!overlay.classList.contains("open") || !canDrag()) return;
+      if (e.touches.length !== 1) return;
+      sheetGesture = { startY: e.touches[0].clientY, lastDy: 0 };
+      overlay.classList.remove("is-sheet-snapping");
+      box.classList.remove("is-sheet-snapping");
+      box.classList.add("is-sheet-dragging");
+    }, { passive: true });
+
+    handle.addEventListener("touchmove", function (e) {
+      if (!sheetGesture || e.touches.length !== 1) return;
+      var dy = e.touches[0].clientY - sheetGesture.startY;
+      var shift = Math.min(Math.max(dy, 0), Math.max(window.innerHeight * 0.75, 200));
+      sheetGesture.lastDy = shift;
+      box.style.transform = "translateY(" + shift + "px)";
+      e.preventDefault();
+    }, { passive: false });
+
+    function endSheetDrag(e, cancelled) {
+      if (!sheetGesture) return;
+      var g = sheetGesture;
+      sheetGesture = null;
+      if (!overlay.classList.contains("open")) {
+        resetDayModalSheet();
+        return;
+      }
+      var touch = e.changedTouches && e.changedTouches[0];
+      var dy = g.lastDy || (touch ? touch.clientY - g.startY : 0);
+      box.classList.remove("is-sheet-dragging");
+      var threshold = Math.min(140, window.innerHeight * 0.18);
+      // A cancelled touch (for example, the browser took over the gesture)
+      // springs the panel back instead of counting as a close.
+      if (!cancelled && dy > threshold) {
+        closeDayModal();
+      } else {
+        box.style.transform = "";
+        box.classList.add("is-sheet-snapping");
+        overlay.classList.add("is-sheet-snapping");
+        window.setTimeout(function () {
+          box.classList.remove("is-sheet-snapping");
+          overlay.classList.remove("is-sheet-snapping");
+        }, 320);
+      }
+    }
+
+    handle.addEventListener("touchend", function (e) { endSheetDrag(e, false); }, { passive: true });
+    handle.addEventListener("touchcancel", function (e) { endSheetDrag(e, true); }, { passive: true });
+  }
 
   function openDayModal(iso, dayOfWeek) {
+    resetDayModalSheet();
     selectDay(iso);
     var overlay = document.getElementById("dayModalOverlay");
     var titleEl = document.getElementById("dayModalTitle");
@@ -469,6 +547,7 @@
     if (!overlay.classList.contains("open")) return;
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
+    resetDayModalSheet();
 
     // Put focus back on the day that was opened, so keyboard users keep
     // their place in the month instead of starting over at the top.
@@ -607,6 +686,7 @@
   function init() {
     setupViewThumb();
     setupSwipe();
+    setupDayModalSheet();
     document.getElementById("prevMonthBtn").addEventListener("click", function () { shiftMonth(-1); });
     document.getElementById("nextMonthBtn").addEventListener("click", function () { shiftMonth(1); });
     document.getElementById("todayBtn").addEventListener("click", goToToday);
