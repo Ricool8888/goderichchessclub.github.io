@@ -26,6 +26,17 @@
   // fill the Back button with one history entry per letter.
   var searchUrlTimer = 0;
 
+  var blogLayout = null;
+  var blogSidebar = null;
+  var blogToolbar = null;
+  var filterButton = null;
+  var filterCountBadge = null;
+  var filterSheet = null;
+  var categoryBox = null;
+  var archiveBox = null;
+  var currentVisible = 0;
+  var sheetMedia = window.matchMedia ? window.matchMedia("(max-width: 991px)") : null;
+
   function readPosts() {
     return Array.prototype.slice.call(document.querySelectorAll("#blogList .post-card")).map(function (card) {
       var date = new Date(card.getAttribute("data-date") + "T00:00:00");
@@ -46,6 +57,24 @@
 
   function hasFilter() {
     return state.filterYear !== null || state.filterCategory !== null || state.searchTerm !== "";
+  }
+
+  function filterCount() {
+    return (state.filterYear !== null || state.filterMonth !== null ? 1 : 0) +
+      (state.filterCategory ? 1 : 0) +
+      (state.searchTerm ? 1 : 0);
+  }
+
+  function sheetFilterCount() {
+    return (state.filterYear !== null || state.filterMonth !== null ? 1 : 0) +
+      (state.filterCategory ? 1 : 0);
+  }
+
+  function summaryCountText(visible) {
+    var text = visible + (visible === 1 ? " post found" : " posts found");
+    var active = filterCount();
+    if (active) text += " \u00b7 " + active + (active === 1 ? " filter" : " filters");
+    return text;
   }
 
   /* ---------------------------------------------------- filter summary */
@@ -122,7 +151,7 @@
     var chips = document.getElementById("activeFilters");
     if (!count || !chips) return;
 
-    count.textContent = visible + (visible === 1 ? " post found" : " posts found");
+    count.textContent = summaryCountText(visible);
     chips.innerHTML = "";
 
     if (state.filterYear !== null) {
@@ -141,6 +170,107 @@
     }
 
     chips.hidden = !chips.children.length;
+
+    var sheetCount = sheetFilterCount();
+    if (filterCountBadge) {
+      filterCountBadge.textContent = sheetCount ? String(sheetCount) : "";
+      filterCountBadge.hidden = sheetCount === 0;
+    }
+    if (filterButton) {
+      filterButton.setAttribute("aria-label", sheetCount
+        ? "Filters, " + sheetCount + (sheetCount === 1 ? " active filter" : " active filters")
+        : "Filters");
+    }
+    if (filterSheet) filterSheet.setStatus(count.textContent);
+  }
+
+  function resetAllFilters(focusSearch) {
+    window.clearTimeout(searchUrlTimer);
+    state.filterYear = null;
+    state.filterMonth = null;
+    state.filterCategory = null;
+    state.searchTerm = "";
+    var searchInput = document.getElementById("searchInput");
+    if (searchInput) searchInput.value = "";
+    renderList("all");
+    writeUrl("push");
+    if (focusSearch && searchInput) searchInput.focus();
+  }
+
+  /* ------------------------------------------------------- sticky toolbar */
+
+  function syncSheetLayout() {
+    if (!filterSheet) return;
+    var sheetMode = !!(sheetMedia && sheetMedia.matches);
+    var body = filterSheet.getBody();
+    if (sheetMode) {
+      if (categoryBox && categoryBox.parentNode !== body) body.appendChild(categoryBox);
+      if (archiveBox && archiveBox.parentNode !== body) body.appendChild(archiveBox);
+      if (blogLayout) blogLayout.classList.add("sheet-layout");
+    } else {
+      if (categoryBox && categoryBox.parentNode !== blogSidebar) blogSidebar.appendChild(categoryBox);
+      if (archiveBox && archiveBox.parentNode !== blogSidebar) blogSidebar.appendChild(archiveBox);
+      if (blogLayout) blogLayout.classList.remove("sheet-layout");
+    }
+  }
+
+  // Search stays in a compact sticky bar above the posts. On widths where the
+  // sidebar drops below the list (under 992px), Categories and Archive move
+  // into a draggable filter sheet opened by the Filters button.
+  function buildStickyToolbar() {
+    blogLayout = document.querySelector(".blog-layout");
+    blogSidebar = document.querySelector(".blog-sidebar");
+    if (!blogLayout || !blogSidebar || !blogLayout.parentNode) return;
+
+    var searchInput = document.getElementById("searchInput");
+    var searchBox = searchInput && searchInput.closest ? searchInput.closest(".sidebar-box") : null;
+    var resetBtn = document.getElementById("resetFiltersBtn");
+
+    blogToolbar = document.createElement("div");
+    blogToolbar.className = "filter-sticky blog-sticky";
+    if (searchBox) blogToolbar.appendChild(searchBox);
+
+    filterButton = document.createElement("button");
+    filterButton.type = "button";
+    filterButton.className = "filter-open-btn blog-filter-btn";
+    filterButton.innerHTML = 'Filters <span class="filter-count-badge" hidden></span>';
+    filterCountBadge = filterButton.querySelector(".filter-count-badge");
+    blogToolbar.appendChild(filterButton);
+
+    if (resetBtn) {
+      resetBtn.classList.add("filter-clear");
+      resetBtn.textContent = "Clear";
+      resetBtn.style.display = "none";
+      blogToolbar.appendChild(resetBtn);
+    }
+
+    blogLayout.parentNode.insertBefore(blogToolbar, blogLayout);
+
+    var categoryList = document.getElementById("categoryList");
+    var archiveList = document.getElementById("archiveList");
+    categoryBox = categoryList ? categoryList.closest(".sidebar-box") : null;
+    archiveBox = archiveList ? archiveList.closest(".sidebar-box") : null;
+
+    if (window.GCCFilterSheet) {
+      filterSheet = window.GCCFilterSheet.create({
+        id: "blogFilterSheet",
+        title: "Filter posts",
+        trigger: filterButton,
+        clearLabel: "Clear filters",
+        doneLabel: "Show posts",
+        maxWidth: 991,
+        onClear: function () { resetAllFilters(false); },
+        onOpen: function () { if (filterSheet) filterSheet.setStatus(summaryCountText(currentVisible)); }
+      });
+      syncSheetLayout();
+      if (sheetMedia) {
+        var onChange = function () { syncSheetLayout(); };
+        if (typeof sheetMedia.addEventListener === "function") sheetMedia.addEventListener("change", onChange);
+        else if (typeof sheetMedia.addListener === "function") sheetMedia.addListener(onChange);
+      }
+    } else {
+      filterButton.hidden = true;
+    }
   }
 
   /* ------------------------------------------------------------ page address */
@@ -257,12 +387,13 @@
       if (motion && visible === 0 && wasEmptyHidden) replayEnter(empty, 0);
     }
 
+    currentVisible = visible;
     syncArchive();
     syncCategories();
     syncSummary(visible);
 
     var resetBtn = document.getElementById("resetFiltersBtn");
-    if (resetBtn) resetBtn.style.display = hasFilter() ? "inline" : "none";
+    if (resetBtn) resetBtn.style.display = hasFilter() ? "inline-flex" : "none";
   }
 
   /* ---------------------------------------------------------------- archive */
@@ -425,17 +556,110 @@
     post.shareButton = btn;
   }
 
-  function setExpanded(id) {
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function finishPostAnimation(post) {
+    var full = post.card.querySelector(".post-full");
+    if (post.fullAnimation) {
+      var anim = post.fullAnimation;
+      post.fullAnimation = null;
+      try { anim.cancel(); } catch (e) {}
+    }
+    // Finished fill-mode animations stay attached to the element and would
+    // hold the old height. Cancel every animation on this panel before it is
+    // measured or opened again.
+    if (full && typeof full.getAnimations === "function") {
+      full.getAnimations().forEach(function (running) {
+        try { running.cancel(); } catch (e) {}
+      });
+    }
+    if (full) {
+      full.style.height = "";
+      full.style.overflow = "";
+      full.style.opacity = "";
+    }
+  }
+
+  // Read more / Show less uses a measured-height reveal, so the card opens to
+  // its real height with a soft spring instead of jumping. Reduced-motion
+  // visitors and browsers without the Web Animations API change at once.
+  function revealPost(post, animate) {
+    var full = post.card.querySelector(".post-full");
+    finishPostAnimation(post);
+    post.card.classList.add("expanded");
+    post.card.classList.remove("collapsed");
+    if (!animate || !full || typeof full.animate !== "function" || prefersReducedMotion()) return;
+
+    var target = full.offsetHeight;
+    if (!target) return;
+    full.style.overflow = "hidden";
+    full.style.height = "0px";
+    full.style.opacity = "0";
+    var anim = full.animate(
+      [{ height: "0px", opacity: 0 }, { height: target + "px", opacity: 1 }],
+      { duration: 360, easing: "cubic-bezier(0.22, 0.9, 0.3, 1.12)", fill: "both" }
+    );
+    post.fullAnimation = anim;
+    anim.addEventListener("finish", function () {
+      if (post.fullAnimation !== anim) return;
+      post.fullAnimation = null;
+      try { anim.cancel(); } catch (e) {}
+      full.style.height = "";
+      full.style.overflow = "";
+      full.style.opacity = "";
+    });
+    anim.addEventListener("cancel", function () {
+      if (post.fullAnimation === anim) post.fullAnimation = null;
+    });
+  }
+
+  function hidePost(post, animate) {
+    var full = post.card.querySelector(".post-full");
+    var wasVisible = !!(full && full.getClientRects().length);
+    var from = wasVisible ? full.getBoundingClientRect().height : 0;
+    finishPostAnimation(post);
+    if (animate && wasVisible && from && typeof full.animate === "function" && !prefersReducedMotion()) {
+      full.style.overflow = "hidden";
+      full.style.height = from + "px";
+      var anim = full.animate(
+        [{ height: from + "px", opacity: 1 }, { height: "0px", opacity: 0 }],
+        { duration: 260, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" }
+      );
+      post.fullAnimation = anim;
+      var finish = function () {
+        if (post.fullAnimation !== anim) return;
+        post.fullAnimation = null;
+        try { anim.cancel(); } catch (e) {}
+        full.style.height = "";
+        full.style.overflow = "";
+        full.style.opacity = "";
+        post.card.classList.remove("expanded");
+        post.card.classList.add("collapsed");
+      };
+      anim.addEventListener("finish", finish);
+      anim.addEventListener("cancel", function () {
+        if (post.fullAnimation === anim) post.fullAnimation = null;
+      });
+      return;
+    }
+    post.card.classList.remove("expanded");
+    // Collapsed is the default once the script is running: without it the
+    // full text stays visible, which is what a visitor without JavaScript
+    // should get.
+    post.card.classList.add("collapsed");
+  }
+
+  function setExpanded(id, animate) {
+    var previousId = state.expandedId;
     state.expandedId = id;
 
     state.posts.forEach(function (post) {
       var open = post.id === id;
-
-      post.card.classList.toggle("expanded", open);
-      // Collapsed is the default once the script is running: without it the
-      // full text stays visible, which is what a visitor without JavaScript
-      // should get.
-      post.card.classList.toggle("collapsed", !open);
+      if (open) revealPost(post, animate);
+      else if (post.id === previousId) hidePost(post, animate);
+      else hidePost(post, false);
 
       if (post.button) {
         post.button.setAttribute("aria-expanded", open ? "true" : "false");
@@ -459,7 +683,7 @@
     state.posts.forEach(function (post) {
       if (!post.button) return;
       post.button.addEventListener("click", function () {
-        setExpanded(state.expandedId === post.id ? null : post.id);
+        setExpanded(state.expandedId === post.id ? null : post.id, true);
       });
     });
 
@@ -484,6 +708,7 @@
     buildSummary();
     buildArchive();
     buildCategories();
+    buildStickyToolbar();
 
     var searchInput = document.getElementById("searchInput");
     if (searchInput) {
@@ -498,17 +723,7 @@
     var resetBtn = document.getElementById("resetFiltersBtn");
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
-        window.clearTimeout(searchUrlTimer);
-        state.filterYear = null;
-        state.filterMonth = null;
-        state.filterCategory = null;
-        state.searchTerm = "";
-        if (searchInput) {
-          searchInput.value = "";
-          searchInput.focus();
-        }
-        renderList("all");
-        writeUrl("push");
+        resetAllFilters(true);
       });
     }
 

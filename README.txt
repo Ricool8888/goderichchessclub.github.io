@@ -108,6 +108,10 @@ SHARED
                                   blog post, with a phone bottom sheet
       assets/external-links.js    new-tab arrow and screen-reader note on
                                   external links (loaded from the footer)
+      assets/offline.js           registers the offline cache and shows the
+                                  offline badge (loaded from the footer)
+      assets/filter-sheet.js      draggable phone filter / sort bottom sheet
+                                  used by Posts / News and Books for sale
       assets/print.js             Print buttons and printed page address on
                                   Events Calendar, Tournaments and Books
       assets/merch.js             merch photo viewer on merch.html
@@ -122,6 +126,8 @@ SHARED
                                   thumb, its keyboard navigation and the phone
                                   day panel drag
       assets/vendor/              the two chess libraries the puzzle board uses
+      sw.js                       the offline cache service worker; its version
+                                  is stamped by scripts/stamp-sw.mjs
 
 BUILD / DEPLOY
 
@@ -172,6 +178,12 @@ index.html - Home
         green or red cue on those squares after a move. The picked-up piece
         lifts with a soft shadow while dragged. The evaluation bar glides to
         its new level. The extra motion is off for reduced-motion visitors.
+      - A Sound button in the puzzle controls turns on soft generated tones
+        for moves, captures and solving, paired with a short phone vibration.
+        It starts Off on every visit, the choice is not saved, and pressing it
+        again mutes the tones and vibration. No audio files are downloaded;
+        the tones are made in the browser with the Web Audio API. Vibration is
+        skipped for reduced-motion visitors. There is no board flip control.
       - The page <head> carries three structured-data blocks: a
         "SportsActivityLocation" one (hand-written - its address and venue
         list have to be updated by hand, section 9), an "Organization" one
@@ -245,6 +257,22 @@ posts-and-news.html - Posts / News
       ends with #post-id so it opens that post directly. The button is hidden
       while the post is closed.
 
+      The search box and Clear button sit in a sticky toolbar above the list,
+      so search stays within reach while reading. The Categories and Archive
+      boxes stay in the sidebar on wide screens; below 992px, where the
+      sidebar falls below the list, the toolbar shows a Filters button that
+      opens a draggable bottom sheet with the same Categories and Archive
+      controls. The button carries a count of active filters, the result
+      count and sheet status update as choices change, and the sheet's Clear
+      filters button clears the category, date and search together. Close the
+      sheet with Show posts, Close, Escape, a backdrop click or a downward drag
+      on its handle; focus returns to the Filters button.
+
+      "Read more" opens a post with a measured-height spring reveal and "Show
+      less" folds it back the same way, cancelling any running animation
+      cleanly if the button is pressed again quickly. Posts opened from a
+      #post-id link and reduced-motion visitors open and close at once.
+
 events-calendar.html - Events Calendar
       Month grid plus a list view of what is coming up (a visitor's last choice
       is remembered). The list shows the shown month from today on; at the end
@@ -308,6 +336,14 @@ tournaments.html - Tournaments
       the tab; old #completed or #first links still work and are tidied to the
       query form. The Upcoming and Past Results tabs show only their names,
       with no card counts on the tabs.
+
+      On touch screens, swipe left or right on either tournament list to move
+      between Upcoming, Past Results and Your First Tournament in order. The
+      list follows the finger, resists with a rubber band at the first and
+      last tab, and springs to the next tab or back into place on release. A
+      swipe that starts on a card link does not follow the link. The tab
+      buttons, arrow keys, page address and linked cards keep working as
+      before; reduced-motion visitors switch without the drag or slide.
 
       Every card has a stable anchor id such as
       #tournament-trn-2027-01-16-winter-rapid and a Copy link button in its
@@ -392,6 +428,12 @@ faq.html - FAQ
       why they matched. The highlight is added around text only, so the
       protected wording and existing links stay unchanged.
 
+      The search box, result count and Expand / Collapse button sit in a
+      sticky toolbar below the header so they stay within reach while
+      scrolling. The search text is kept in the page address (?q=refund), so a
+      copied link opens the same filtered FAQ and Back/Forward restore the
+      box. The count ends with "· 1 filter" while a search is active.
+
 books-for-sale.html - Books for sale
       A hand-written price table: title, author, description, price. Every
       title is a link to its cover image, so the cover can be opened from a
@@ -423,6 +465,18 @@ books-for-sale.html - Books for sale
       order restores the order written in the HTML. The Print button opens the
       print dialog with every book row shown, even if a search is hiding some
       rows on screen.
+
+      The search, sort, Print, active chips, live count and Clear controls sit
+      in a sticky toolbar. Below 992px the toolbar stays at hand while the
+      table scrolls. The search text and sort choice live in the page address
+      (?q=endgame&sort=title); defaults are left out, so a copied link opens
+      the same list and Back/Forward restore the controls. On screens up to
+      640px the sort menu becomes a "Sort books" button that opens a draggable
+      bottom sheet with the same five choices and a badge for the active sort;
+      choosing one closes the sheet. The sheet and toolbar update their live
+      count and active filter chips as the search or sort changes, and Clear
+      resets both. The sheet also closes with Show books, Close, Escape, a
+      backdrop click or a downward drag and returns focus to Sort books.
 
       The page <head> carries one "Product" entry per book, generated from the
       table by scripts/generate-books-table.mjs, so a price is stated once. The
@@ -702,7 +756,7 @@ The check in section 6 fails if a photo is missing its thumbnails, so it is not
 possible to forget this step without noticing.
 
 Nothing has to be copied into gallery.html: the photo cards there are written
-from this file on every deploy (section 6, step 8), between the
+from this file on every deploy (section 6, step 9), between the
 <!-- gallery:start ... --> markers. Editing those cards by hand only lasts
 until the next deploy.
 
@@ -744,6 +798,23 @@ A page with uncommitted changes is dated today, so the date that ships with
 the page is the date of that change. node scripts/check-all.mjs runs the same
 script with --check and fails when a page was edited without refreshing its
 date. Never edit either file by hand.
+
+
+4.9 sw.js - offline cache version, stamped by script
+-------------------------------------------------------------------------------
+sw.js is the service worker that saves the core pages for offline use. Its
+PRECACHE list names every page, stylesheet, script, data file and image it
+saves, and CACHE_VERSION is a hash of those files. scripts/stamp-sw.mjs reads
+PRECACHE, hashes the matching files and writes the new version into sw.js, so
+a deploy that changes any cached file installs a fresh cache and removes the
+old gcc-offline-* caches. Run it after changing any cached page or asset (or
+the PRECACHE list itself) and commit sw.js:
+
+      node scripts/stamp-sw.mjs
+
+node scripts/check-all.mjs runs the same script with --check and also checks
+the syntax of sw.js. The deploy workflow runs it after the generators and
+before building the site. Never edit the cache version string by hand.
 
 
 ==============================================================================
@@ -854,7 +925,8 @@ SHARED SCRIPTS (assets/)
                         Shows a checkmark and "Added" / "Opening..." on the
                         Add to Calendar and Get in Touch buttons, with a polite
                         live-region toast (see below).
-      shortcuts.js      Search & shortcuts palette: ? or Ctrl/Cmd + K opens a
+      shortcuts.js      Search & shortcuts palette, loaded on every page
+                        including the error pages: ? or Ctrl/Cmd + K opens a
                         site-wide search over pages, FAQ, news, tournaments
                         and books, plus quick shortcuts for Events,
                         Tournaments, Rules and Change theme. A filter box at the
@@ -901,6 +973,10 @@ SHARED SCRIPTS (assets/)
       print.js          Runs the Print buttons on Events Calendar, Tournaments
                         and Books for sale, and adds the page address line that
                         appears only on paper. Loaded only by those three pages.
+      filter-sheet.js   Shared draggable phone filter / sort bottom sheet for
+                        Posts / News and Books for sale.
+      offline.js        Registers the offline cache worker and shows the
+                        offline badge; loaded from the shared footer.
       merch.js          Opens a real merch photo larger in a lightbox and
                         returns focus to the photo button on close. Loaded only
                         by merch.html.
@@ -1046,9 +1122,11 @@ SHARED SCRIPTS (assets/)
       post Share button, the book cover preview, the blog card fades, the Back
       to top button, the mobile menu drag, the gallery thumbnail strip and
       fullscreen button, the puzzle piece lift and move cues, the evaluation
-      bar slide, the lightbox gestures and the linked-card outline pulse turns
-      off for reduced-motion visitors; those controls still change state at
-      once.
+      bar slide, the lightbox gestures, the linked-card outline pulse, the
+      sticky toolbar filter sheets, the measured-height Read more reveal, the
+      tournament swipe and the error-page knight turn off for reduced-motion
+      visitors; those controls still change state at once (and puzzle
+      vibration is skipped).
 
       TOUCH PRESS, BACK TO TOP AND MOBILE MENU DRAG
 
@@ -1074,8 +1152,8 @@ SHARED SCRIPTS (assets/)
 
       SEARCH & SHORTCUTS PALETTE
 
-      assets/shortcuts.js is loaded by the 12 content pages (not the error
-      pages). Press ? or Ctrl/Cmd + K to open "Search & shortcuts". The filter
+      assets/shortcuts.js is loaded by every page, including all five error
+      pages. Press ? or Ctrl/Cmd + K to open "Search & shortcuts". The filter
       box has focus when the panel opens and searches the offline index in
       assets/search-index.json, built by scripts/generate-search-index.mjs from
       the twelve content pages (including Privacy and Accessibility), the FAQ
@@ -1101,6 +1179,49 @@ SHARED SCRIPTS (assets/)
       palette so the whole site can be searched. The script adds a "Search &
       shortcuts" button and a short key hint to the footer, so visitors can
       find the panel without knowing the shortcut in advance.
+
+      On the error pages, which have no canonical link and can be served at any
+      address, the palette uses root-absolute paths for the search index
+      (/assets/search-index.json) and its quick shortcuts. Each error page also
+      has a "Search the site" button ([data-shortcuts-open]) in its button row
+      that opens the palette; the script listens for clicks on any such button
+      anywhere on the page.
+
+      PHONE FILTER AND SORT SHEETS
+
+      assets/filter-sheet.js is the shared bottom sheet behind the Posts / News
+      Filters button and the Books for sale Sort books button. It rises from
+      the bottom over a dim backdrop with a drag handle, keeps Tab focus
+      inside, makes the rest of the page inert while open, and closes on
+      Escape, a backdrop click, Close, its Show button or a downward drag past
+      the threshold. A shorter drag springs back. It closes itself when the
+      screen widens past its breakpoint and returns focus to the button that
+      opened it. Reduced-motion visitors get the sheet with no drag or slide
+      animation.
+
+      OFFLINE CACHE AND BADGE
+
+      sw.js saves a copy of Home, Events Calendar, Tournaments (which also
+      covers the Your First Tournament guide), FAQ, Books for sale, the 404
+      page and the shared files they need (stylesheet, scripts, JSON data,
+      search index, logos, tournament images, scoresheet PDF, book covers,
+      vendor chess libraries and social icons) in the visitor's browser. A
+      first visit installs the cache in the background; after that the core
+      pages open from the saved copy with no connection, and any other
+      address falls back to the saved 404 page rather than a browser error.
+      Cached assets are served from the saved copy and refreshed when a new
+      cache version activates; non-GET requests and other sites are never
+      intercepted. Old gcc-offline-* caches are deleted on activation.
+
+      assets/offline.js, loaded from the shared footer, registers sw.js and
+      shows a fixed badge at the bottom only while offline: "Offline: showing
+      saved pages" when the cache is in control, or "Offline: check your
+      connection" when it is not. It checks the connection on page load,
+      listens for the browser's online and offline events, and retries every
+      few seconds and on focus or visibility while the badge is visible, so
+      the badge hides promptly when the connection returns. The badge is a
+      status region for screen readers and is hidden in print. Nothing leaves
+      the visitor's browser.
 
       THEME: AUTO, LIGHT AND DARK
 
@@ -1253,17 +1374,23 @@ checks pass it does this in order:
          Reads every JSON file the site is built from and fails the deploy on a
          missing photo file, a missing thumbnail, an impossible date, a
          duplicated id or a closure that falls on a day the club does not meet.
-      14. Build the published site
+      14. Stamp the offline cache version
+             node scripts/stamp-sw.mjs
+         Hashes the files listed in sw.js PRECACHE and writes the new
+         CACHE_VERSION into sw.js, so this deploy installs a fresh offline
+         cache and deletes the old gcc-offline-* cache (section 4.9). Runs
+         after the generators so the version matches the files actually built.
+      15. Build the published site
              node scripts/build-site.mjs
          Copies the pages, assets/ and the root files a browser needs into
          dist/, and that folder is what gets uploaded. The handbook, the build
          scripts, the partials and the 39 MB of camera originals in
          assets/gallery/ stay in the repository but are no longer published.
          The script fails rather than upload a site with a file missing.
-      15. Upload dist/ and deploy it to GitHub Pages.
+      16. Upload dist/ and deploy it to GitHub Pages.
 
-Steps 3-13 edit files in the deploy copy only - they do not commit anything, so
-the repository keeps its hand-written state. Step 14 only writes dist/. That
+Steps 3-14 edit files in the deploy copy only - they do not commit anything, so
+the repository keeps its hand-written state. Step 15 only writes dist/. That
 also means you never need to run any of them by hand, and you should not run
 them before committing: the dates would be wrong.
 
@@ -1313,8 +1440,8 @@ quietly forgives:
          tags; the data files; the weekly meeting details against the pages
          that state them in prose; the generated book, tournament, gallery,
          post and banner blocks; the event, FAQ and meeting structured data;
-         the site search index; and the syntax of every script in assets/. It
-         runs them all and
+         the site search index; the offline cache version in sw.js; and the
+         syntax of sw.js and every script in assets/. It runs them all and
          reports every failure, rather than stopping at the first, so one push
          shows all of the problems.
       2. Validate HTML
@@ -1386,6 +1513,14 @@ Worth knowing:
       - All five share the standard header, footer, banner and theme switch.
         If you change the menu you do not need to touch them by hand - the sync
         script covers them.
+      - Each error page has a "Search the site" button in its button row that
+        opens the Search & shortcuts palette, so a visitor who lands on a bad
+        address can search the rest of the site. assets/shortcuts.js is loaded
+        on these pages too; because they have no canonical link, the palette
+        uses root-absolute paths for the search index and quick shortcuts.
+      - 404.html's knight returns to the board with a small hop-and-settle
+        animation. Hovering or focusing the main button makes it hop again.
+        The animation is off for reduced-motion visitors.
       - Their links are root-absolute (/about, /assets/style.css) rather than
         relative, because 404.html is served at whatever address the visitor
         mistyped: on /nope/deep/path a relative "assets/style.css" would ask for

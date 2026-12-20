@@ -8,6 +8,7 @@
     var clearButton = null;
     var resultCount = null;
     var emptyMessage = null;
+    var searchUrlTimer = 0;
 
     function itemFor(btn) {
       return btn.closest ? btn.closest(".faq-item") : null;
@@ -247,7 +248,7 @@
       if (clearButton) clearButton.hidden = !query;
       if (resultCount) {
         if (query) {
-          resultCount.textContent = shown === 1 ? "1 matching question" : shown + " matching questions";
+          resultCount.textContent = (shown === 1 ? "1 matching question" : shown + " matching questions") + " \u00b7 1 filter";
         } else {
           resultCount.textContent = questions.length + (questions.length === 1 ? " question" : " questions");
         }
@@ -255,15 +256,49 @@
       updateToggleAll();
     }
 
-    function clearSearch() {
+    // The search text lives in the page address (?q=refund), so a copied link
+    // opens the same filtered FAQ and Back/Forward restore the search box.
+    function readQueryFromUrl() {
+      var params = new URLSearchParams(window.location.search);
+      return params.get("q") || "";
+    }
+
+    function stateUrl() {
+      var params = new URLSearchParams(window.location.search);
+      var query = searchInput ? searchInput.value.trim() : "";
+      if (query) params.set("q", query);
+      else params.delete("q");
+      var search = params.toString();
+      return window.location.pathname + (search ? "?" + search : "") + window.location.hash;
+    }
+
+    function writeSearchUrl(mode) {
+      var next = stateUrl();
+      var current = window.location.pathname + window.location.search + window.location.hash;
+      if (next === current) return;
+      if (mode === "push" && window.history && window.history.pushState) {
+        window.history.pushState({ faqSearch: true }, "", next);
+      } else if (window.history && window.history.replaceState) {
+        window.history.replaceState({ faqSearch: true }, "", next);
+      }
+    }
+
+    function queueSearchUrl() {
+      window.clearTimeout(searchUrlTimer);
+      searchUrlTimer = window.setTimeout(function () { writeSearchUrl("push"); }, 350);
+    }
+
+    function clearSearch(mode) {
       if (!searchInput) return;
+      window.clearTimeout(searchUrlTimer);
       searchInput.value = "";
       applySearch();
+      if (mode !== "none") writeSearchUrl(mode === "replace" ? "replace" : "push");
     }
 
     if (list && !document.querySelector(".faq-tools")) {
       var tools = document.createElement("div");
-      tools.className = "faq-tools";
+      tools.className = "faq-tools filter-sticky";
 
       var searchWrap = document.createElement("div");
       searchWrap.className = "faq-search-wrap";
@@ -317,7 +352,10 @@
       emptyMessage.hidden = true;
       list.parentNode.insertBefore(emptyMessage, list.nextSibling);
 
-      searchInput.addEventListener("input", applySearch);
+      searchInput.addEventListener("input", function () {
+        applySearch();
+        queueSearchUrl();
+      });
       clearButton.addEventListener("click", function () {
         clearSearch();
         searchInput.focus();
@@ -377,7 +415,7 @@
 
       // A shared link to a question should show that question even when a
       // search is hiding it.
-      if (item.hidden) clearSearch();
+      if (item.hidden) clearSearch("replace");
 
       setOpen(btn, true);
       updateToggleAll();
@@ -387,8 +425,15 @@
       });
     }
 
+    if (searchInput) searchInput.value = readQueryFromUrl();
     applySearch();
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
+    window.addEventListener("popstate", function () {
+      window.clearTimeout(searchUrlTimer);
+      if (!searchInput) return;
+      searchInput.value = readQueryFromUrl();
+      applySearch();
+    });
   });
 })();

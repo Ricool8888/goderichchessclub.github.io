@@ -23,6 +23,7 @@ function init(root) {
   var hintBtn = root.querySelector("[data-puzzle='hint']");
   var solutionBtn = root.querySelector("[data-puzzle='solution']");
   var retryBtn = root.querySelector("[data-puzzle='retry']");
+  var soundBtn = root.querySelector("[data-puzzle='sound']");
 
   var puzzle = null;     // { id, fen, lastMove, solution: [uci...], rating }
   var chess = null;
@@ -33,6 +34,103 @@ function init(root) {
   var picker = null;     // the promotion panel, built the first time it is used
   var pendingPromotion = null;  // { orig, dest } waiting for the solver's choice
   var moveGeneration = 0;       // invalidates pending move marks when the puzzle restarts
+  var soundOn = false;          // sound + phone vibration are off until asked for
+  var audioCtx = null;
+  var audioMaster = null;
+
+  // Soft Web Audio tones: no audio files, no network request, no saved setting.
+  // Sound and vibration stay off on every visit until the visitor presses the
+  // Sound button; the choice is not stored anywhere.
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    var AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    if (!audioCtx) {
+      try {
+        audioCtx = new AudioCtor();
+        audioMaster = audioCtx.createGain();
+        audioMaster.gain.value = 0.55;
+        audioMaster.connect(audioCtx.destination);
+      } catch (e) {
+        audioCtx = null;
+        audioMaster = null;
+        return null;
+      }
+    }
+    if (audioCtx.state === "suspended" && audioCtx.resume) {
+      try { audioCtx.resume().catch(function () {}); } catch (e) {}
+    }
+    return audioCtx;
+  }
+
+  function tone(freq, delay, duration, type, volume) {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var start = ctx.currentTime + (delay || 0);
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(audioMaster || ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.03);
+  }
+
+  function vibrate(pattern) {
+    if (!soundOn || prefersReducedMotion()) return;
+    if (!navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (e) {}
+  }
+
+  function playMoveSound(isCapture) {
+    if (!soundOn) return;
+    vibrate(isCapture ? [14, 22, 10] : 10);
+    if (!ensureAudio()) return;
+    if (isCapture) {
+      tone(150, 0, 0.09, "triangle", 0.09);
+      tone(105, 0.035, 0.12, "sine", 0.06);
+    } else {
+      tone(220, 0, 0.055, "triangle", 0.06);
+      tone(360, 0.005, 0.035, "sine", 0.03);
+    }
+  }
+
+  function playSolvedSound() {
+    if (!soundOn) return;
+    vibrate([16, 35, 16]);
+    if (!ensureAudio()) return;
+    [523.25, 659.25, 783.99].forEach(function (freq, i) {
+      tone(freq, 0.1 + i * 0.11, 0.32, "sine", 0.06);
+    });
+  }
+
+  function updateSoundButton() {
+    if (!soundBtn) return;
+    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    updateSoundButton();
+    if (soundOn) {
+      ensureAudio();
+      playMoveSound(false);
+    } else {
+      if (navigator.vibrate) { try { navigator.vibrate(0); } catch (e) {} }
+      if (audioCtx && audioCtx.suspend) {
+        try { audioCtx.suspend().catch(function () {}); } catch (e) {}
+      }
+    }
+  }
 
   fetch(API_URL, { headers: { Accept: "application/json" } })
     .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
@@ -51,6 +149,8 @@ function init(root) {
       hintBtn.addEventListener("click", showHint);
       solutionBtn.addEventListener("click", showSolution);
       retryBtn.addEventListener("click", start);
+      if (soundBtn) soundBtn.addEventListener("click", toggleSound);
+      updateSoundButton();
       root.classList.add("is-ready");
       // puzzle-loader.js watches for this so it stops waiting and never
       // replaces a working board with its "didn't load" message.
@@ -181,7 +281,9 @@ function init(root) {
   function applyUserMove(orig, dest, promotion) {
     var expected = puzzle.solution[step];
     var move = chess.move({ from: orig, to: dest, promotion: promotion || undefined });
+    if (!move) return;
     var uci = move.from + move.to + (move.promotion || "");
+    playMoveSound(!!move.captured);
 
     // Like Lichess, any move that delivers checkmate counts as solving it.
     if (uci === expected || chess.isCheckmate()) {
@@ -346,10 +448,12 @@ function init(root) {
     hintBtn.disabled = true;
     solutionBtn.disabled = true;
     setStatus("Puzzle solved! Come back tomorrow for a new one.", "good");
+    playSolvedSound();
   }
 
   function playUci(uci) {
-    chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.charAt(4) || undefined });
+    var move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.charAt(4) || undefined });
+    playMoveSound(!!(move && move.captured));
   }
 
   function refresh(lastUci) {

@@ -5,6 +5,13 @@
   var IMAGES_DIR = "assets/books/images/";
   var HIDE_DELAY = 200; // ms - long enough to move the pointer from a row onto its preview
   var EDGE_GAP = 8;
+  var SORT_OPTIONS = [
+    ["original", "Original order"],
+    ["title", "Title (A\u2013Z)"],
+    ["author", "Author (A\u2013Z)"],
+    ["price-asc", "Price (low to high)"],
+    ["price-desc", "Price (high to low)"]
+  ];
 
   function coverSrc(title) {
     return IMAGES_DIR + encodeURIComponent(title) + ".jpg";
@@ -32,6 +39,27 @@
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function makeChip(label, ariaLabel, onRemove) {
+    var chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "filter-chip";
+    chip.setAttribute("aria-label", ariaLabel);
+
+    var text = document.createElement("span");
+    text.className = "filter-chip-label";
+    text.textContent = label;
+
+    var remove = document.createElement("span");
+    remove.className = "filter-chip-remove";
+    remove.setAttribute("aria-hidden", "true");
+    remove.textContent = "\u00d7";
+
+    chip.appendChild(text);
+    chip.appendChild(remove);
+    chip.addEventListener("click", onRemove);
+    return chip;
   }
 
   // The cover opens in a lightbox. Returns { open, close }.
@@ -173,10 +201,13 @@
     return hide;
   }
 
-  // Toolbar above the table: search, sort, print and a live count. Sorting
-  // moves the existing rows, so the table caption, column headers, title
-  // links and (while searching) hidden rows all keep working. The first sort
-  // option leaves the authored order unchanged.
+  // Toolbar above the table: search, sort, print, a live count and active
+  // filter chips. The toolbar sticks below the header, and on phone widths the
+  // sort choices move into a draggable bottom sheet. Search text and sort
+  // choice live in the page address (?q=endgame&sort=title) so a copied link
+  // opens the same list and Back/Forward restore the controls. Sorting moves
+  // the existing rows, so the table caption, column headers, title links and
+  // (while searching) hidden rows all keep working.
   function initToolbar(hidePreview) {
     var table = document.querySelector(".price-table");
     var wrap = table ? table.closest(".table-wrap") : null;
@@ -186,7 +217,7 @@
     if (!table.id) table.id = "booksTable";
 
     var toolbar = document.createElement("div");
-    toolbar.className = "books-toolbar";
+    toolbar.className = "books-toolbar filter-sticky";
 
     // Search group
     var searchWrap = document.createElement("div");
@@ -211,7 +242,7 @@
     searchWrap.appendChild(searchInput);
     searchWrap.appendChild(clearBtn);
 
-    // Sort group
+    // Sort group (desktop and wider screens)
     var sortLabel = document.createElement("label");
     sortLabel.className = "books-sort-label";
     sortLabel.htmlFor = "booksSort";
@@ -221,13 +252,7 @@
     var select = document.createElement("select");
     select.id = "booksSort";
     select.className = "books-sort-select";
-    [
-      ["original", "Original order"],
-      ["title", "Title (A\u2013Z)"],
-      ["author", "Author (A\u2013Z)"],
-      ["price-asc", "Price (low to high)"],
-      ["price-desc", "Price (high to low)"]
-    ].forEach(function (option) {
+    SORT_OPTIONS.forEach(function (option) {
       var opt = document.createElement("option");
       opt.value = option[0];
       opt.textContent = option[1];
@@ -239,12 +264,21 @@
     sortGroup.appendChild(sortLabel);
     sortGroup.appendChild(selectWrap);
 
+    // Sort button for phones; it opens the sort sheet.
+    var sortTrigger = document.createElement("button");
+    sortTrigger.type = "button";
+    sortTrigger.className = "books-sort-trigger";
+    sortTrigger.innerHTML = 'Sort books <span class="filter-count-badge" hidden></span>';
+
     // Print button (assets/print.js opens the browser print dialog).
     var printBtn = document.createElement("button");
     printBtn.type = "button";
     printBtn.className = "btn-secondary print-btn books-print-btn";
     printBtn.setAttribute("data-print-page", "");
     printBtn.textContent = "Print";
+
+    var summary = document.createElement("div");
+    summary.className = "books-filter-summary";
 
     var count = document.createElement("p");
     count.id = "booksResultCount";
@@ -253,6 +287,22 @@
     count.setAttribute("aria-live", "polite");
     count.setAttribute("aria-atomic", "true");
 
+    var chips = document.createElement("div");
+    chips.className = "books-active-filters blog-active-filters";
+    chips.id = "booksActiveFilters";
+    chips.setAttribute("aria-label", "Active filters");
+    chips.hidden = true;
+
+    var clearAllBtn = document.createElement("button");
+    clearAllBtn.type = "button";
+    clearAllBtn.className = "filter-clear books-clear-all";
+    clearAllBtn.textContent = "Clear";
+    clearAllBtn.hidden = true;
+
+    summary.appendChild(count);
+    summary.appendChild(chips);
+    summary.appendChild(clearAllBtn);
+
     var empty = document.createElement("p");
     empty.className = "books-empty muted-note";
     empty.textContent = "No books match your search.";
@@ -260,15 +310,67 @@
 
     toolbar.appendChild(searchWrap);
     toolbar.appendChild(sortGroup);
+    toolbar.appendChild(sortTrigger);
     toolbar.appendChild(printBtn);
-    toolbar.appendChild(count);
+    toolbar.appendChild(summary);
     toolbar.appendChild(empty);
     wrap.parentNode.insertBefore(toolbar, wrap);
+
+    // Sort sheet on phone widths.
+    var sortSheet = null;
+    var sortOptionButtons = [];
+    if (window.GCCFilterSheet) {
+      sortSheet = window.GCCFilterSheet.create({
+        id: "booksFilterSheet",
+        title: "Sort books",
+        trigger: sortTrigger,
+        clearLabel: "Clear filters",
+        doneLabel: "Show books",
+        maxWidth: 640,
+        onClear: function () {
+          clearAll("push");
+        },
+        onOpen: function () {
+          markActiveSortOption(true);
+          updateSheetStatus();
+        }
+      });
+      var optionsWrap = document.createElement("div");
+      optionsWrap.className = "books-sort-options";
+      optionsWrap.setAttribute("role", "group");
+      optionsWrap.setAttribute("aria-label", "Sort books");
+      SORT_OPTIONS.forEach(function (option) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "books-sort-option";
+        btn.setAttribute("aria-pressed", "false");
+        btn.setAttribute("data-sort", option[0]);
+        btn.textContent = option[1];
+        btn.addEventListener("click", function () {
+          setSort(option[0], "push");
+          if (sortSheet) sortSheet.close();
+        });
+        optionsWrap.appendChild(btn);
+        sortOptionButtons.push(btn);
+      });
+      sortSheet.getBody().appendChild(optionsWrap);
+    }
 
     // Remember the authored order once, so "Original order" can restore it
     // after sorting by another column.
     var originalOrder = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
     var haystacks = originalOrder.map(function (row) { return normalize(cleanText(row)); });
+    var currentSort = "original";
+    var searchUrlTimer = 0;
+
+    function isSortValue(value) {
+      return SORT_OPTIONS.some(function (option) { return option[0] === value; });
+    }
+
+    function sortLabelFor(value) {
+      var hit = SORT_OPTIONS.filter(function (option) { return option[0] === value; })[0];
+      return hit ? hit[1] : SORT_OPTIONS[0][1];
+    }
 
     function priceFor(row) {
       var cell = row.querySelector(".price-col");
@@ -301,6 +403,117 @@
       entries.forEach(function (entry) { tbody.appendChild(entry.row); });
     }
 
+    function readUrlState() {
+      var params = new URLSearchParams(window.location.search);
+      var sort = params.get("sort");
+      if (!sort || !isSortValue(sort)) sort = "original";
+      return { q: params.get("q") || "", sort: sort };
+    }
+
+    function stateUrl() {
+      var params = new URLSearchParams(window.location.search);
+      var query = searchInput.value.trim();
+      if (query) params.set("q", query);
+      else params.delete("q");
+      if (currentSort !== "original") params.set("sort", currentSort);
+      else params.delete("sort");
+      var search = params.toString();
+      return window.location.pathname + (search ? "?" + search : "") + window.location.hash;
+    }
+
+    function writeUrl(mode) {
+      var next = stateUrl();
+      var current = window.location.pathname + window.location.search + window.location.hash;
+      if (next === current) return;
+      if (mode === "push" && window.history && window.history.pushState) {
+        window.history.pushState({ booksFilters: true }, "", next);
+      } else if (window.history && window.history.replaceState) {
+        window.history.replaceState({ booksFilters: true }, "", next);
+      }
+    }
+
+    function queueSearchUrl() {
+      window.clearTimeout(searchUrlTimer);
+      searchUrlTimer = window.setTimeout(function () { writeUrl("push"); }, 350);
+    }
+
+    function markActiveSortOption(withAutofocus) {
+      sortOptionButtons.forEach(function (btn) {
+        var active = btn.getAttribute("data-sort") === currentSort;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        if (withAutofocus) {
+          if (active) btn.setAttribute("data-filter-autofocus", "");
+          else btn.removeAttribute("data-filter-autofocus");
+        }
+      });
+    }
+
+    function summaryText(shown) {
+      var query = normalize(searchInput.value);
+      var text;
+      if (!query) {
+        text = originalOrder.length + (originalOrder.length === 1 ? " book" : " books");
+      } else {
+        text = shown + " of " + originalOrder.length + (originalOrder.length === 1 ? " book" : " books");
+      }
+      var active = (query ? 1 : 0) + (currentSort !== "original" ? 1 : 0);
+      if (active) text += " \u00b7 " + active + (active === 1 ? " filter" : " filters");
+      return text;
+    }
+
+    function updateSheetStatus() {
+      if (!sortSheet) return;
+      sortSheet.setStatus(summaryText(lastShown));
+    }
+
+    var lastShown = originalOrder.length;
+
+    function refreshSummary(shown) {
+      var query = normalize(searchInput.value);
+      var active = (query ? 1 : 0) + (currentSort !== "original" ? 1 : 0);
+      count.textContent = summaryText(shown);
+
+      chips.innerHTML = "";
+      if (query) {
+        chips.appendChild(makeChip(
+          "Search: " + searchInput.value.trim(),
+          "Remove search filter: " + searchInput.value.trim(),
+          function () {
+            window.clearTimeout(searchUrlTimer);
+            searchInput.value = "";
+            applyFilter();
+            writeUrl("push");
+            searchInput.focus();
+          }
+        ));
+      }
+      if (currentSort !== "original") {
+        chips.appendChild(makeChip(
+          "Sort: " + sortLabelFor(currentSort),
+          "Remove sort filter: " + sortLabelFor(currentSort),
+          function () {
+            setSort("original", "push");
+            var next = sortTrigger.getClientRects().length ? sortTrigger : select;
+            if (next) next.focus();
+          }
+        ));
+      }
+      chips.hidden = !chips.children.length;
+      clearAllBtn.hidden = active === 0;
+
+      var badge = sortTrigger.querySelector(".filter-count-badge");
+      if (badge) {
+        badge.textContent = currentSort !== "original" ? "1" : "";
+        badge.hidden = currentSort === "original";
+      }
+      sortTrigger.setAttribute("aria-label", currentSort === "original"
+        ? "Sort books"
+        : "Sort books, currently " + sortLabelFor(currentSort));
+      markActiveSortOption(false);
+      updateSheetStatus();
+    }
+
     function applyFilter() {
       var query = normalize(searchInput.value);
       var tokens = query ? query.split(" ").filter(Boolean) : [];
@@ -314,28 +527,68 @@
         if (show) shown += 1;
       });
 
+      lastShown = shown;
       if (hidePreview) hidePreview();
       clearBtn.hidden = !query;
-      empty.hidden = !(query && shown === 0);
-      if (!query) {
-        count.textContent = originalOrder.length + (originalOrder.length === 1 ? " book" : " books");
-      } else {
-        count.textContent = shown + " of " + originalOrder.length + (originalOrder.length === 1 ? " book" : " books");
-      }
+      empty.hidden = !(tokens.length && shown === 0);
+      refreshSummary(shown);
     }
 
-    searchInput.addEventListener("input", applyFilter);
+    function setSort(mode, writeMode) {
+      if (!isSortValue(mode)) mode = "original";
+      currentSort = mode;
+      select.value = mode;
+      sortRows(mode);
+      applyFilter();
+      if (writeMode) writeUrl(writeMode);
+    }
+
+    function clearAll(mode) {
+      window.clearTimeout(searchUrlTimer);
+      searchInput.value = "";
+      currentSort = "original";
+      select.value = "original";
+      sortRows("original");
+      applyFilter();
+      writeUrl(mode || "push");
+    }
+
+    searchInput.addEventListener("input", function () {
+      applyFilter();
+      queueSearchUrl();
+    });
     clearBtn.addEventListener("click", function () {
+      window.clearTimeout(searchUrlTimer);
       searchInput.value = "";
       applyFilter();
+      writeUrl("push");
       searchInput.focus();
     });
-
+    clearAllBtn.addEventListener("click", function () {
+      clearAll("push");
+      searchInput.focus();
+    });
     select.addEventListener("change", function () {
       if (hidePreview) hidePreview();
-      sortRows(select.value);
+      setSort(select.value, "push");
     });
 
+    window.addEventListener("popstate", function () {
+      window.clearTimeout(searchUrlTimer);
+      var next = readUrlState();
+      searchInput.value = next.q;
+      currentSort = next.sort;
+      select.value = next.sort;
+      sortRows(next.sort);
+      applyFilter();
+    });
+
+    // Restore the search text and sort choice from the page address.
+    var initial = readUrlState();
+    searchInput.value = initial.q;
+    currentSort = initial.sort;
+    select.value = initial.sort;
+    if (currentSort !== "original") sortRows(currentSort);
     applyFilter();
   }
 

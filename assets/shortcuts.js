@@ -20,6 +20,9 @@
   var searchIndex = null;
   var searchPromise = null;
   var searchError = false;
+  // Error pages have no canonical link and can be served at any address, so
+  // their links and search index need root-absolute paths.
+  var ROOT = document.querySelector('link[rel="canonical"]') ? "" : "/";
 
   var SEARCH_GROUPS = [
     ["page", "Pages"],
@@ -80,7 +83,7 @@
     if (searchIndex) return Promise.resolve(searchIndex);
     if (searchPromise) return searchPromise;
     searchError = false;
-    searchPromise = fetch("assets/search-index.json")
+    searchPromise = fetch(ROOT + "assets/search-index.json")
       .then(function (response) {
         if (!response.ok) throw new Error("HTTP " + response.status);
         return response.json();
@@ -311,8 +314,6 @@
     var lastUpdated = container.querySelector(".last-updated");
     if (lastUpdated) container.insertBefore(row, lastUpdated);
     else container.appendChild(row);
-
-    row.querySelector("[data-shortcuts-open]").addEventListener("click", openPalette);
   }
 
   function build() {
@@ -331,9 +332,9 @@
           '<input type="search" id="shortcutFilter" class="shortcut-filter" placeholder="Search pages, FAQ, news, books\u2026" autocomplete="off" spellcheck="false" aria-controls="shortcutList searchResults">' +
         '</div>' +
         '<ul class="shortcut-list" id="shortcutList" aria-label="Quick shortcuts">' +
-          '<li><a class="shortcut-item" href="events-calendar">Events<span class="shortcut-hint" aria-hidden="true">Events Calendar</span></a></li>' +
-          '<li><a class="shortcut-item" href="tournaments">Tournaments<span class="shortcut-hint" aria-hidden="true">Upcoming &amp; past</span></a></li>' +
-          '<li><a class="shortcut-item" href="./#rules-heading">Rules<span class="shortcut-hint" aria-hidden="true">Club rules</span></a></li>' +
+          '<li><a class="shortcut-item" href="' + ROOT + 'events-calendar">Events<span class="shortcut-hint" aria-hidden="true">Events Calendar</span></a></li>' +
+          '<li><a class="shortcut-item" href="' + ROOT + 'tournaments">Tournaments<span class="shortcut-hint" aria-hidden="true">Upcoming &amp; past</span></a></li>' +
+          '<li><a class="shortcut-item" href="' + (ROOT || "./") + '#rules-heading">Rules<span class="shortcut-hint" aria-hidden="true">Club rules</span></a></li>' +
           '<li><button type="button" class="shortcut-item" id="shortcutTheme">Change theme<span class="shortcut-hint" aria-hidden="true">Light / Dark / Auto &middot; Shift + D</span></button></li>' +
         '</ul>' +
         '<div class="search-results" id="searchResults" hidden></div>' +
@@ -479,6 +480,12 @@
     build();
     addFooterHint();
     document.addEventListener("keydown", onKeydown);
+    document.addEventListener("click", function (event) {
+      var trigger = event.target && event.target.closest ? event.target.closest("[data-shortcuts-open]") : null;
+      if (!trigger || !overlay) return;
+      event.preventDefault();
+      openPalette();
+    });
   }
 
   if (document.readyState === "loading") {

@@ -10,6 +10,7 @@
     activeTab: "upcoming"
   };
 
+  var TAB_ORDER = ["upcoming", "completed", "first"];
   var tabRow = null;
   var tabThumb = null;
 
@@ -312,6 +313,140 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateTabThumb);
   }
 
+  // Touch swipe between Upcoming, Past Results and Your First Tournament.
+  // Dragging follows the finger, resists at the first and last tab, and snaps
+  // to the nearest tab on release. The tab buttons, arrow keys and page address
+  // keep working as before. Reduced-motion visitors switch without the slide.
+  function visibleTournamentPanel() {
+    return state.activeTab === "first"
+      ? document.getElementById("firstTournament")
+      : document.getElementById("tournamentGrid");
+  }
+
+  function tabNeighbor(dx) {
+    var index = TAB_ORDER.indexOf(state.activeTab);
+    var next = index + (dx < 0 ? 1 : -1);
+    return next >= 0 && next < TAB_ORDER.length ? TAB_ORDER[next] : null;
+  }
+
+  function swipeToTab(name, direction) {
+    selectTab(name);
+    writeTabUrl(name, true, false);
+    var panel = visibleTournamentPanel();
+    if (!panel || prefersReducedMotion()) return;
+    var cls = direction === "next" ? "tournament-swipe-next" : "tournament-swipe-prev";
+    panel.classList.remove("tournament-swipe-next", "tournament-swipe-prev");
+    void panel.offsetWidth;
+    panel.classList.add(cls);
+    var clear = function () {
+      panel.classList.remove(cls);
+      panel.removeEventListener("animationend", clear);
+    };
+    panel.addEventListener("animationend", clear);
+    window.setTimeout(clear, 420);
+  }
+
+  function setupSwipe() {
+    var surfaces = [document.getElementById("tournamentGrid"), document.getElementById("firstTournament")];
+    surfaces.forEach(function (surface) {
+      if (!surface) return;
+      var startX = null;
+      var startY = null;
+      var lastDx = 0;
+      var lastDy = 0;
+      var active = false;
+      var suppressClick = false;
+      var suppressTimer = 0;
+
+      function cleanup() {
+        startX = null;
+        startY = null;
+        lastDx = 0;
+        lastDy = 0;
+        active = false;
+        surface.classList.remove("is-swiping");
+      }
+
+      function snapBack() {
+        if (prefersReducedMotion()) {
+          surface.style.transform = "";
+          return;
+        }
+        surface.classList.add("is-snapping");
+        surface.style.transform = "";
+        window.setTimeout(function () { surface.classList.remove("is-snapping"); }, 340);
+      }
+
+      surface.addEventListener("touchstart", function (event) {
+        if (event.touches.length !== 1) { cleanup(); snapBack(); return; }
+        if (event.target.closest && event.target.closest("input, select, textarea, [role='tab']")) {
+          cleanup();
+          return;
+        }
+        window.clearTimeout(suppressTimer);
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+        lastDx = 0;
+        lastDy = 0;
+        active = false;
+        surface.classList.remove("is-snapping");
+      }, { passive: true });
+
+      surface.addEventListener("touchmove", function (event) {
+        if (startX === null || event.touches.length !== 1) return;
+        var dx = event.touches[0].clientX - startX;
+        var dy = event.touches[0].clientY - startY;
+        lastDx = dx;
+        lastDy = dy;
+        if (!active) {
+          if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) * 1.1) return;
+          active = true;
+          if (prefersReducedMotion()) return;
+          surface.classList.add("is-swiping");
+        }
+        if (prefersReducedMotion()) return;
+        if (event.cancelable) event.preventDefault();
+        var target = tabNeighbor(dx);
+        var shift = dx;
+        if (!target) {
+          shift = dx * 0.22; // edge resistance at the first and last tab
+        } else {
+          var limit = Math.max(70, surface.offsetWidth * 0.45);
+          shift = Math.max(-limit, Math.min(limit, dx * 0.7));
+        }
+        surface.style.transform = "translate3d(" + shift + "px, 0, 0)";
+      }, { passive: false });
+
+      function finishSwipe(event, cancelled) {
+        if (startX === null) return;
+        var wasActive = active;
+        var dx = lastDx;
+        var dy = lastDy;
+        cleanup();
+        if (!wasActive) return;
+        if (event.cancelable) event.preventDefault();
+        suppressClick = true;
+        window.clearTimeout(suppressTimer);
+        suppressTimer = window.setTimeout(function () { suppressClick = false; }, 450);
+        var threshold = Math.min(80, Math.max(44, surface.offsetWidth * 0.12));
+        var target = !cancelled && Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.2 ? tabNeighbor(dx) : null;
+        snapBack();
+        if (target) swipeToTab(target, dx < 0 ? "next" : "prev");
+      }
+
+      surface.addEventListener("touchend", function (event) { finishSwipe(event, false); }, { passive: false });
+      surface.addEventListener("touchcancel", function (event) { finishSwipe(event, true); }, { passive: false });
+
+      // A swipe that starts on a card link must not follow the link on release.
+      surface.addEventListener("click", function (event) {
+        if (!suppressClick) return;
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClick = false;
+      }, true);
+    });
+  }
+
   function handleLinkedCard(shouldScroll) {
     var card = cardFromHash();
     if (!card) return false;
@@ -376,6 +511,7 @@
     initCopyLinkButtons();
     updateTabThumb();
     initCalendarButtons();
+    setupSwipe();
 
     var linkedCard = cardFromHash();
     var initialTab = linkedCard ? tabForCard(linkedCard) : tabFromLocation();

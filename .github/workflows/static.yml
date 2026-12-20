@@ -66,6 +66,8 @@ jobs:
         run: node scripts/generate-search-index.mjs
       - name: Check the data files
         run: node scripts/check-data.mjs
+      - name: Stamp offline cache version
+        run: node scripts/stamp-sw.mjs
       # Copies the site - the pages, assets/, and the root files a browser
       # needs - into dist/. The handbook, the build scripts, the partials and
       # the 39 MB of camera originals in assets/gallery/ stay in the repository
