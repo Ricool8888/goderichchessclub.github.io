@@ -207,6 +207,16 @@ posts-and-news.html - Posts / News
       cards also pick up the pointer spotlight (section 5). Visitors cannot
       submit posts; publishing means editing the JSON.
 
+      The chosen year, month, category and search text are kept in the page
+      address (for example
+      /posts-and-news?year=2026&month=11&category=Announcement&q=rapid), so a
+      copied link opens the same list and Back/Forward restore the filters
+      and search box. Search typing waits for a short pause before it adds a
+      history entry, so every letter does not fill the Back button. Cards that
+      appear after a filter change fade in with a short stagger, and the empty
+      message fades in. "Clear all filters" fades the visible cards back in
+      together. These fades turn off for reduced-motion visitors.
+
 events-calendar.html - Events Calendar
       Month grid plus a list view of what is coming up (a visitor's last choice
       is remembered). The list shows the shown month from today on; at the end
@@ -231,6 +241,11 @@ events-calendar.html - Events Calendar
       Page Down or Today slides the grid or list in from the matching side
       (Today fades in); reduced-motion visitors get the new month at once.
 
+      The day dialog opens with a short backdrop fade and a scale-and-slide
+      spring on its panel. The Month / List buttons compress slightly when
+      pressed; the selected button stays seated on its gold thumb. Both turn
+      off for reduced-motion visitors.
+
 tournaments.html - Tournaments
       Three tabs: Upcoming, Completed, and a first-timer guide (joining the
       CFC, registering, rules, notation, penalties). The cards in the first two
@@ -239,7 +254,10 @@ tournaments.html - Tournaments
       do not need JavaScript; assets/tournaments.js switches tabs. A sliding
       gold thumb glides behind the active tab, like the Month / List switch on
       the calendar; without scripts the active tab keeps its gold background.
-      The guide text and the scoresheet download link are written in the HTML.
+      Inactive tabs compress slightly when pressed, matching the other
+      buttons; the selected tab stays seated on its gold thumb. This turns off
+      for reduced-motion visitors. The guide text and the scoresheet download
+      link are written in the HTML.
 
       The date decides which tab a card appears in, not the "status" field in
       the JSON: a card moves to Past by itself on the day after its end date.
@@ -290,9 +308,11 @@ books-for-sale.html - Books for sale
       A hand-written price table: title, author, description, price. Every
       title is a link to its cover image, so the cover can be opened from a
       keyboard or a touch screen, not only by hovering. Hovering a row still
-      previews the cover, and selecting the title opens it larger in the page.
-      Covers are looked up by name, so the image file must match the title
-      exactly (see section 11).
+      previews the cover with a quick fade and small scale-in, and selecting
+      the title opens it larger in the page. The hover preview only runs on
+      devices with a mouse, and its fade turns off for reduced motion. Covers
+      are looked up by name, so the image file must match the title exactly
+      (see section 11).
 
       The email address in the description paragraph above the table is a
       mailto: link with the same copy button used elsewhere on the site
@@ -818,8 +838,10 @@ SHARED SCRIPTS (assets/)
 
       The share button in the social row has the same spring press detent and
       briefly shows a checkmark after a successful device share or after
-      "Copy link" in the fallback menu. The text labels and menu behaviour are
-      unchanged.
+      "Copy link" in the fallback menu. The fallback menu opens with a short
+      scale-and-fade spring from the button; its focus, Escape, arrow-key and
+      outside-click behaviour is unchanged. The labels and menu items are the
+      same.
 
       ACTION FEEDBACK
 
@@ -833,9 +855,11 @@ SHARED SCRIPTS (assets/)
       seconds. Add the script to a new page if you add one of those buttons.
 
       All the press and spring motion added for copy, share, the FAQ icon, the
-      calendar days, the Month / List and tournament tab thumbs, the mobile
-      menu, the calendar month slide and the lightbox turns off for
-      reduced-motion visitors; those controls still change state at once.
+      calendar days, the Month / List and tournament tab thumbs and presses,
+      the mobile menu, the calendar month slide, the calendar day dialog, the
+      share menu, the book cover preview, the blog card fades and the lightbox
+      turns off for reduced-motion visitors; those controls still change state
+      at once.
 
       SHORTCUT PALETTE
 
@@ -881,10 +905,23 @@ SHARED SCRIPTS (assets/)
 
       assets/spotlight.js is loaded by Home, About, Accessibility, Privacy,
       Tournaments, Sponsors, Posts / News and Merch, the pages with meeting,
-      content, tournament, sponsor, post or merch cards. It sets --mouse-x,
-      --mouse-y and a lit class on the hovered card; style.css paints a soft
-      gold ring at the border near the pointer. It does nothing on touch
-      screens or for reduced-motion visitors.
+      content, tournament, sponsor, post, merch or About number cards. It sets
+      --mouse-x, --mouse-y and a lit class on the hovered card; style.css
+      paints a soft gold ring at the border near the pointer. The four About
+      number cards (.stat-card) are in the selector too. It does nothing on
+      touch screens or for reduced-motion visitors.
+
+      SYSTEM SETTINGS
+
+      style.css respects two more system preferences. With
+      prefers-contrast: more, borders and secondary text get stronger colours
+      in both themes. With prefers-reduced-transparency: reduce, the dialogs,
+      lightbox, shortcut overlay and header use solid backgrounds instead of
+      see-through ones.
+
+      Selected text is gold with deep purple text in the dark theme. In the
+      light theme it is a pale Goderich-red wash with dark navy text, so it
+      matches the red, white and blue palette instead of the browser default.
 
       assets/nav.js moves a rounded highlight pill behind the active menu item
       on desktop, glides it to the item under the pointer or keyboard focus,

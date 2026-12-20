@@ -192,6 +192,12 @@ html:not([data-theme="light"]) ::selection {
   color: var(--navy-950);
 }
 
+/* Light mode: a pale Goderich-red wash with dark navy text. */
+html[data-theme="light"] ::selection {
+  background: rgba(200, 16, 46, 0.18);
+  color: #0B1F3A;
+}
+
 /* Gold heading accents get a soft glow against the purple. */
 html:not([data-theme="light"]) .gold-text {
   text-shadow: 0 0 28px rgba(225, 177, 44, 0.28);
@@ -2448,7 +2454,13 @@ html[data-theme="light"] .stat-card { background: var(--navy-950); }
   padding: 10px 20px;
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  scale: 1;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    scale 0.34s var(--press-spring),
+    box-shadow 0.2s ease;
 }
 
 .tab-btn:hover { border-color: var(--gold-30); color: var(--gold); }
@@ -3994,7 +4006,8 @@ body.shortcut-open { overflow: hidden; }
 .tournament-card,
 .sponsor-card,
 .post-card,
-.merch-product {
+.merch-product,
+.stat-card {
   position: relative;
 }
 
@@ -4003,7 +4016,8 @@ body.shortcut-open { overflow: hidden; }
 .tournament-card::after,
 .sponsor-card::after,
 .post-card::after,
-.merch-product::after {
+.merch-product::after,
+.stat-card::after {
   content: "";
   position: absolute;
   inset: -1px;
@@ -4032,7 +4046,8 @@ body.shortcut-open { overflow: hidden; }
 .tournament-card.spotlight-lit::after,
 .sponsor-card.spotlight-lit::after,
 .post-card.spotlight-lit::after,
-.merch-product.spotlight-lit::after {
+.merch-product.spotlight-lit::after,
+.stat-card.spotlight-lit::after {
   opacity: 1;
 }
 
@@ -4042,7 +4057,8 @@ body.shortcut-open { overflow: hidden; }
   .tournament-card::after,
   .sponsor-card::after,
   .post-card::after,
-  .merch-product::after { display: none; }
+  .merch-product::after,
+  .stat-card::after { display: none; }
 }
 
 @media print {
@@ -4053,7 +4069,8 @@ body.shortcut-open { overflow: hidden; }
   .tournament-card::after,
   .sponsor-card::after,
   .post-card::after,
-  .merch-product::after { display: none !important; }
+  .merch-product::after,
+  .stat-card::after { display: none !important; }
 }
 
 /* =========================================================
@@ -4299,4 +4316,145 @@ html[data-theme="light"] .site-header.is-scrolled {
   .action-toast,
   .faq-controls,
   .faq-permalink { display: none !important; }
+}
+
+/* =========================================================
+   ROUND 4: DIALOG / MENU SPRINGS, BLOG FADE, BOOK PREVIEW,
+   SEGMENTED PRESS AND SYSTEM SETTINGS
+   ========================================================= */
+
+/* Calendar day dialog opens with a short backdrop fade and spring panel. */
+.modal-overlay.open { animation: modal-overlay-in 0.2s ease both; }
+.modal-overlay.open .modal-box { animation: modal-dialog-in 0.34s var(--press-spring) both; }
+@keyframes modal-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Fallback share menu grows up from the share button. */
+.share-menu:not([hidden]) {
+  transform-origin: bottom right;
+  animation: share-menu-in 0.2s var(--press-spring) both;
+}
+@keyframes share-menu-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Book cover preview on hover. */
+.book-preview.visible {
+  display: block;
+  transform-origin: center;
+  animation: book-preview-in 0.18s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+@keyframes book-preview-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Month / List switch and tournament tabs compress when pressed. The active
+   choice stays seated on its sliding gold thumb. */
+.calendar-view-btn {
+  scale: 1;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    scale 0.34s var(--press-spring),
+    box-shadow 0.2s ease;
+}
+.calendar-view-btn:not([aria-pressed="true"]):active,
+.tab-btn:not(.active):active {
+  scale: 0.96;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    scale 0.08s ease-out,
+    box-shadow 0.08s ease-out;
+}
+
+/* Blog cards and the empty message fade in when filters change
+   (assets/blog.js adds .blog-enter). */
+.post-card.blog-enter,
+.empty-state.blog-enter {
+  animation: blog-enter 0.24s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+@keyframes blog-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay.open,
+  .modal-overlay.open .modal-box,
+  .share-menu:not([hidden]),
+  .book-preview.visible,
+  .post-card.blog-enter,
+  .empty-state.blog-enter { animation: none !important; }
+  .calendar-view-btn,
+  .tab-btn { transition: none !important; }
+  .calendar-view-btn:not([aria-pressed="true"]):active,
+  .tab-btn:not(.active):active { scale: none !important; }
+}
+
+/* Stronger borders and secondary text for visitors who ask for more contrast. */
+@media (prefers-contrast: more) {
+  :root {
+    --slate-800: #8E7ABF;
+    --slate-600: #B9A9E0;
+    --slate-500: #E4DDF5;
+    --slate-400: #E4DDF5;
+    --control-border: #F3EFF5;
+    --gold-20: rgba(225, 177, 44, 0.65);
+    --gold-30: rgba(225, 177, 44, 0.8);
+    --gold-60: rgba(225, 177, 44, 0.95);
+  }
+  html[data-theme="light"] {
+    --slate-800: #5F738E;
+    --slate-600: #4A5D78;
+    --slate-500: #33475A;
+    --slate-400: #33475A;
+    --control-border: #1F2937;
+    --gold-20: rgba(200, 16, 46, 0.55);
+    --gold-30: rgba(200, 16, 46, 0.75);
+    --gold-60: rgba(200, 16, 46, 0.95);
+  }
+  .site-header,
+  .content-card,
+  .meeting-card,
+  .post-card,
+  .stat-card,
+  .sponsor-card,
+  .tournament-card,
+  .merch-product,
+  .modal-box,
+  .share-menu,
+  .sidebar-box,
+  .calendar-wrap,
+  .table-wrap {
+    border-color: var(--control-border);
+  }
+}
+
+/* Solid backgrounds instead of see-through overlays for visitors who ask the
+   system to reduce transparency. The header is already solid; the rule keeps
+   it that way if a translucent background is ever added. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --modal-overlay-bg: #120828;
+    --lightbox-overlay-bg: #120828;
+  }
+  html[data-theme="light"] {
+    --modal-overlay-bg: #020617;
+    --lightbox-overlay-bg: #020617;
+  }
+  .site-header,
+  .nav-links {
+    background-color: var(--navy-950);
+  }
 }
