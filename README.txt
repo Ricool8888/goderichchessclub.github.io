@@ -314,9 +314,11 @@ tournaments.html - Tournaments
       links row. Opening a card link from anywhere selects that card's tab
       (Upcoming or Past Results), scrolls it into view and briefly outlines it.
       The button copies a link that opens the right tab; a normal tab click
-      leaves the card hash behind. A Print button in the tab toolbar prints
-      both tournament lists with their section headings (the first-timer guide
-      stays on screen).
+      leaves the card hash behind. Card links show only their label text; the
+      shared external-link cue adds the outward new-tab arrow, so the
+      generator does not add a second text arrow. A Print button in the tab
+      toolbar prints both tournament lists with their section headings (the
+      first-timer guide stays on screen).
 
       The date decides which tab a card appears in, not the "status" field in
       the JSON: a card moves to Past by itself on the day after its end date.
@@ -648,7 +650,9 @@ search engines read. One object per tournament:
                     "\n" starts a new line.
       resultsUrl    link to chess-results (or "TBD" while pending).
       extraLinks    optional list of { "label": ..., "url": ... } buttons such
-                    as "Join the CFC" and "Register / Inquire".
+                    as "Join the CFC" and "Register / Inquire". The card
+                    shows each label as plain text; the shared external-link
+                    cue adds the new-tab arrow.
 
 When a tournament finishes, change "status" to "completed" and add the
 resultsUrl. Nothing else needs to change.
