@@ -160,7 +160,8 @@ index.html - Home
       - The banner strip at the top comes from assets/banner.json (section 4).
       - The mailing list card embeds a Google Form (forms.gle). Signups are
         collected by Google, not by the site, so the member list lives in the
-        Google account that owns the form.
+        Google account that owns the form. The "here" link opens the form in
+        a new tab and gets the shared outward arrow.
       - Puzzle of the Day loads the public Lichess puzzle API and is played on
         chessground; Live Games embeds Lichess TV with a Stockfish evaluation
         bar. Both need an internet connection. The board libraries and their
@@ -169,7 +170,8 @@ index.html - Home
         reached, the puzzle says so and offers a link rather than sitting on
         "Loading". Live Games and the evaluation bar are the only parts that
         still fetch from outside (Lichess and cdnjs), and both wait for a
-        click before they do.
+        click before they do. When the puzzle loads, its "View on Lichess"
+        link opens the puzzle in a new tab and gets the shared outward arrow.
       - When a pawn reaches the last rank the puzzle asks which piece it
         becomes - queen, rook, bishop or knight - before the move is played,
         so an underpromotion can be tried. Cancel or Escape puts the pawn
@@ -329,7 +331,9 @@ tournaments.html - Tournaments
       Inactive tabs compress slightly when pressed, matching the other
       buttons; the selected tab stays seated on its gold thumb. This turns off
       for reduced-motion visitors. The guide text and the scoresheet download
-      link are written in the HTML.
+      link are written in the HTML. The "Get a CFC ID Number" link in the
+      first-timer guide has no text arrow of its own; the shared external-link
+      cue adds its single outward arrow.
 
       The open tab is kept in the page address as ?tab=completed or ?tab=first
       (Upcoming removes the parameter). Back, Forward and shared links restore
@@ -967,8 +971,9 @@ SHARED SCRIPTS (assets/)
       map-facade.js     Turns the two meeting maps into "Show map" buttons, so
                         Google Maps is not contacted until asked.
       external-links.js Adds the new-tab arrow and screen-reader note to links
-                        that open in a new tab. Loaded from the shared footer,
-                        so every page gets the same cue; download links and
+                        that open in a new tab, including links that page
+                        scripts add later. Loaded from the shared footer, so
+                        every page gets the same cue; download links and
                         icon-only buttons with a label are handled separately.
       print.js          Runs the Print buttons on Events Calendar, Tournaments
                         and Books for sale, and adds the page address line that
@@ -1091,7 +1096,9 @@ SHARED SCRIPTS (assets/)
       the arrow. Book title links on Books for sale are skipped because
       assets/books.js opens their cover in the page lightbox instead of a new
       tab. The arrow is hidden in print, where existing print styles list the
-      full address instead.
+      full address instead. A MutationObserver lets the script also cue links
+      that page scripts add later, such as the puzzle card's "View on Lichess"
+      link and the fallback Lichess links if the puzzle cannot load.
 
       PRINT BUTTONS
 

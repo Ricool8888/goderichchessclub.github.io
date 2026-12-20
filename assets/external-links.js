@@ -6,7 +6,8 @@
   // from the shared footer, so all pages get the same cue. Links with an
   // existing aria-label (such as the icon-only social buttons) get the note
   // added to that label instead of a visible arrow. Download links are left
-  // alone, and button-like links get the hidden note without the arrow.
+  // alone, and button-like links get the hidden note without the arrow. Links
+  // that page scripts add later are picked up by a MutationObserver.
   var SELECTOR = 'a[target="_blank"][href]';
   var ICON_SKIP = ".social-btn, .btn-primary, .btn-secondary, .btn-join, .btn-calendar, .tab-toolbar-btn, .skip-link";
 
@@ -51,16 +52,35 @@
     });
   }
 
+  var scheduled = false;
+  function scheduleCues() {
+    if (scheduled) return;
+    scheduled = true;
+    window.setTimeout(function () {
+      scheduled = false;
+      addExternalCues();
+    }, 0);
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       // Let the page scripts read their original text first; the cues are
-      // added on the next tick and again after the load event.
-      window.setTimeout(addExternalCues, 0);
+      // added on the next tick.
+      scheduleCues();
     });
   } else {
-    window.setTimeout(addExternalCues, 0);
+    scheduleCues();
   }
-  // Catch links rendered just after DOMContentLoaded (for example by page
-  // scripts that fetch data).
   window.addEventListener("load", addExternalCues);
+
+  // Catch links added later by page scripts (for example the puzzle card's
+  // "View on Lichess" link, which appears after the puzzle loads). The scan
+  // skips links that already have data-external-cue, so adding an icon or
+  // screen-reader note does not add a second one.
+  if (window.MutationObserver && document.documentElement) {
+    new MutationObserver(scheduleCues).observe(document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+  }
 })();
