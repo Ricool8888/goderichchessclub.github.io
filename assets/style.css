@@ -4458,3 +4458,228 @@ html[data-theme="light"] .site-header.is-scrolled {
     background-color: var(--navy-950);
   }
 }
+
+/* =========================================================
+   ROUND 5 TACTILE AND UX UPGRADES
+   ========================================================= */
+
+/* Touch press feedback (assets/press.js). Controls get a pressed class on
+   finger and mouse presses; the selected segmented controls keep their scale. */
+button, a, summary, [role="button"] { touch-action: manipulation; }
+
+button, .btn-primary, .btn-secondary, .btn-join, .btn-calendar,
+.magnetic-btn, .social-btn, .gallery-item, .calendar-day {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.is-pressed,
+.btn-primary.is-pressed,
+.btn-secondary.is-pressed,
+.btn-join.is-pressed,
+.btn-calendar.is-pressed,
+.social-btn.is-pressed,
+.magnetic-btn.is-pressed { scale: 0.96; }
+
+.magnetic-btn.is-pressed { scale: 0.97; }
+.copy-btn.is-pressed { scale: 0.92; }
+.social-btn.share.is-pressed { scale: 0.94; }
+.calendar-day.is-pressed { scale: 0.94; }
+.gallery-item.is-pressed { scale: 0.985; }
+.theme-toggle.is-pressed { scale: 1; transform: scale(0.94); }
+.faq-question.is-pressed { scale: 0.99; }
+.faq-question.is-pressed .faq-icon { scale: 0.86; }
+.back-to-top.is-pressed { scale: 0.92; }
+
+/* Back to top button (assets/back-to-top.js). It sits above the copy toast so
+   the two never cover each other. */
+main:focus-visible { outline: none !important; }
+
+.back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 84px;
+  z-index: 250;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  background: var(--navy-950);
+  color: var(--gold);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.9);
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s var(--press-spring),
+    visibility 0s linear 0.3s,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.back-to-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s var(--press-spring),
+    visibility 0s,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.back-to-top:hover { border-color: var(--gold); color: var(--gold-light); }
+.back-to-top svg { width: 20px; height: 20px; display: block; }
+
+@media (max-width: 480px) {
+  .back-to-top { right: 16px; bottom: 76px; }
+}
+
+/* Blog active filter chips and result count (assets/blog.js). */
+.blog-filter-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.blog-result-count {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--slate-400);
+}
+
+.blog-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.blog-active-filters[hidden] { display: none; }
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--gold-30);
+  border-radius: 999px;
+  background: var(--gold-10);
+  color: var(--gold);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-chip:hover { border-color: var(--gold); background: var(--gold-20); }
+
+.filter-chip-label {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gold-15);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.filter-chip:hover .filter-chip-remove { background: var(--gold-30); }
+
+/* Calendar swipe surface and key hints. */
+#calendarGrid, #calendarList { touch-action: pan-y pinch-zoom; }
+
+.key-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 1px 5px;
+  margin-left: 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 5px;
+  background: var(--navy-950);
+  color: var(--slate-300);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+
+.calendar-view-btn .key-hint { margin-left: 2px; }
+
+/* Mobile menu backdrop and drag-to-close (assets/nav.js). */
+.nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(10, 4, 26, 0.55);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
+
+.nav-backdrop.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.2s ease, visibility 0s;
+}
+
+.nav-links.is-dragging { transition: none !important; }
+
+@media (min-width: 992px) {
+  .nav-backdrop { display: none; }
+}
+
+/* Gallery lightbox gestures (assets/gallery.js). */
+.lightbox-overlay { touch-action: none; }
+
+.lightbox-content img {
+  transform-origin: center center;
+  transition: transform 0.22s ease;
+}
+
+.lightbox-overlay.has-gesture .lightbox-content { animation: none !important; }
+.lightbox-overlay.is-dragging .lightbox-content { transition: none !important; }
+.lightbox-overlay.is-snapping .lightbox-content { transition: transform 0.28s var(--press-spring); }
+.lightbox-overlay.is-pinching .lightbox-content img { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-pressed { scale: none !important; }
+  .theme-toggle.is-pressed { transform: none !important; }
+  .back-to-top { transition: none !important; transform: none !important; }
+  .nav-backdrop { transition: none !important; }
+  .lightbox-content img,
+  .lightbox-overlay.is-snapping .lightbox-content { transition: none !important; }
+}
+
+@media print {
+  .back-to-top,
+  .nav-backdrop,
+  .blog-active-filters { display: none !important; }
+}

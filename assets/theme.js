@@ -115,7 +115,8 @@
     });
 
     // Reflect whatever theme is already active (set by the inline
-    // head script before the page painted) in the button's state.
+    // head script before the page painted - a saved choice, or the system
+    // light/dark setting on a first visit) in the button's state.
     var current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
     toggle.setAttribute("aria-pressed", current === "light" ? "true" : "false");
     applyTheme(current);

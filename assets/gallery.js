@@ -17,6 +17,20 @@
   // The card that opened the lightbox, so focus can go back there on close.
   var returnFocusTo = null;
 
+  // Touch gestures: pinch and double-tap zoom, plus drag-down to dismiss.
+  var zoomScale = 1;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function resetGestures() {
+    zoomScale = 1;
+    var overlay = document.getElementById("lightboxOverlay");
+    var img = document.getElementById("lightboxImage");
+    var content = overlay ? overlay.querySelector(".lightbox-content") : null;
+    if (img) img.style.transform = "";
+    if (content) content.style.transform = "";
+    if (overlay) overlay.classList.remove("is-dragging", "is-snapping", "is-pinching", "has-gesture");
+  }
+
   function captionFor(card) {
     var caption = card.querySelector(".gallery-item-caption");
     return caption ? caption.textContent.trim() : "";
@@ -37,6 +51,7 @@
 
     // Wrap around at both ends, so the buttons never dead-end.
     currentPhotoIndex = ((index % photos.length) + photos.length) % photos.length;
+    resetGestures();
 
     var photo = photos[currentPhotoIndex];
     var img = document.getElementById("lightboxImage");
@@ -76,6 +91,7 @@
     var overlay = document.getElementById("lightboxOverlay");
     if (!overlay || !overlay.classList.contains("open")) return;
 
+    resetGestures();
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
 
@@ -157,33 +173,173 @@
       }
     });
 
-    // Swipe left / right on touch screens. A mostly vertical drag is ignored
-    // so scrolling or dragging the caption never changes the photo by mistake.
-    var touchStartX = null;
-    var touchStartY = null;
+    // Touch gestures on the open lightbox:
+    // - swipe left / right to change photo
+    // - drag down to dismiss, with a spring back for short drags
+    // - pinch or double-tap to zoom the photo
+    var gesture = null;
+    var lastTapTime = 0;
+
+    function setZoom(scale) {
+      zoomScale = Math.max(1, Math.min(3, scale));
+      var imgEl = document.getElementById("lightboxImage");
+      if (!imgEl) return;
+      imgEl.style.transform = zoomScale === 1 ? "" : "scale(" + zoomScale.toFixed(3) + ")";
+      if (overlay) overlay.classList.toggle("is-zoomed", zoomScale > 1);
+    }
+
+    function snapBack() {
+      if (!overlay) return;
+      var content = overlay.querySelector(".lightbox-content");
+      overlay.classList.remove("is-dragging");
+      overlay.classList.add("is-snapping");
+      if (content) content.style.transform = "";
+      window.setTimeout(function () {
+        if (overlay.classList.contains("open")) overlay.classList.remove("is-snapping");
+      }, 320);
+    }
+
+    function touchDistance(a, b) {
+      var dx = a.clientX - b.clientX;
+      var dy = a.clientY - b.clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
 
     if (overlay) {
+      var lightboxImg = document.getElementById("lightboxImage");
+      if (lightboxImg) {
+        lightboxImg.addEventListener("dblclick", function (e) {
+          e.preventDefault();
+          setZoom(zoomScale > 1 ? 1 : 2);
+        });
+      }
+
       overlay.addEventListener("touchstart", function (e) {
-        touchStartX = e.changedTouches[0].clientX;
-        touchStartY = e.changedTouches[0].clientY;
+        if (!overlay.classList.contains("open")) return;
+        if (e.target.closest && e.target.closest("button")) { gesture = null; return; }
+
+        if (e.touches.length === 2) {
+          var dist = touchDistance(e.touches[0], e.touches[1]);
+          gesture = { mode: "pinch", startDist: dist || 1, startZoom: zoomScale };
+          var content = overlay.querySelector(".lightbox-content");
+          if (content) content.style.transform = "";
+          overlay.classList.remove("is-dragging", "is-snapping");
+          overlay.classList.add("is-pinching", "has-gesture");
+          lastTapTime = 0;
+          return;
+        }
+
+        if (e.touches.length !== 1) { gesture = null; return; }
+        var t = e.touches[0];
+        gesture = {
+          mode: "",
+          startX: t.clientX,
+          startY: t.clientY,
+          lastDx: 0,
+          lastDy: 0,
+          startTime: Date.now(),
+          moved: false
+        };
       }, { passive: true });
 
+      overlay.addEventListener("touchmove", function (e) {
+        if (!overlay.classList.contains("open") || !gesture) return;
+
+        if (gesture.mode === "pinch" && e.touches.length === 2) {
+          var dist = touchDistance(e.touches[0], e.touches[1]);
+          setZoom(gesture.startZoom * (dist / gesture.startDist));
+          e.preventDefault();
+          return;
+        }
+
+        if (gesture.mode === "pinch" || e.touches.length !== 1) return;
+        var t = e.touches[0];
+        var dx = t.clientX - gesture.startX;
+        var dy = t.clientY - gesture.startY;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) gesture.moved = true;
+
+        if (!gesture.mode) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          if (zoomScale > 1) return;
+          if (Math.abs(dy) > Math.abs(dx) * 1.15 && dy > 0) {
+            gesture.mode = "dismiss";
+            overlay.classList.add("has-gesture", "is-dragging");
+            overlay.classList.remove("is-snapping");
+          } else if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+            gesture.mode = "swipe";
+          } else {
+            return;
+          }
+        }
+
+        if (gesture.mode === "dismiss") {
+          e.preventDefault();
+          var shift = Math.min(Math.max(dy, 0), Math.max(window.innerHeight * 0.6, 200));
+          gesture.lastDy = shift;
+          if (reduceMotion && reduceMotion.matches) return;
+          var content = overlay.querySelector(".lightbox-content");
+          if (content) {
+            content.style.transform = "translateY(" + shift + "px) scale(" + (1 - Math.min(shift / 1200, 0.08)) + ")";
+          }
+        } else if (gesture.mode === "swipe") {
+          gesture.lastDx = dx;
+          gesture.lastDy = dy;
+        }
+      }, { passive: false });
+
       overlay.addEventListener("touchend", function (e) {
-        if (touchStartX === null) return;
+        if (!overlay.classList.contains("open") || !gesture) return;
 
-        var dx = e.changedTouches[0].clientX - touchStartX;
-        var dy = e.changedTouches[0].clientY - touchStartY;
-        touchStartX = null;
-        touchStartY = null;
+        if (gesture.mode === "pinch") {
+          if (e.touches.length < 2) {
+            overlay.classList.remove("is-pinching");
+            if (zoomScale <= 1.05) setZoom(1);
+            gesture = null;
+          }
+          return;
+        }
 
-        if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
+        if (e.touches.length > 0) return;
+        var g = gesture;
+        gesture = null;
+        var touch = e.changedTouches && e.changedTouches[0];
 
-        showPhoto(currentPhotoIndex + (dx < 0 ? 1 : -1));
+        if (g.mode === "dismiss") {
+          var dy = g.lastDy || (touch ? touch.clientY - g.startY : 0);
+          var threshold = Math.min(140, window.innerHeight * 0.18);
+          if (dy > threshold) closeLightbox();
+          else snapBack();
+          return;
+        }
+
+        if (g.mode === "swipe") {
+          var dx = g.lastDx || (touch ? touch.clientX - g.startX : 0);
+          var swipeDy = g.lastDy || (touch ? touch.clientY - g.startY : 0);
+          if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(swipeDy)) {
+            showPhoto(currentPhotoIndex + (dx < 0 ? 1 : -1));
+          }
+          return;
+        }
+
+        if (!g.moved && touch && Date.now() - g.startTime < 350) {
+          var now = Date.now();
+          if (now - lastTapTime < 380) {
+            setZoom(zoomScale > 1 ? 1 : 2);
+            lastTapTime = 0;
+          } else {
+            lastTapTime = now;
+          }
+        } else {
+          lastTapTime = 0;
+        }
       }, { passive: true });
 
       overlay.addEventListener("touchcancel", function () {
-        touchStartX = null;
-        touchStartY = null;
+        if (!gesture) return;
+        var mode = gesture.mode;
+        gesture = null;
+        overlay.classList.remove("is-pinching");
+        if (mode === "dismiss") snapBack();
       }, { passive: true });
     }
   }

@@ -546,30 +546,70 @@
     target.addEventListener("animationend", target._monthSlideEnd);
   }
 
+  function shiftMonth(delta) {
+    state.selectedIso = null;
+    state.viewMonth += delta;
+    if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
+    else if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
+    render();
+    animateMonth(delta > 0 ? "next" : "prev");
+  }
+
+  function goToToday() {
+    var now = new Date();
+    state.selectedIso = null;
+    state.viewYear = now.getFullYear();
+    state.viewMonth = now.getMonth();
+    render();
+    animateMonth("fade");
+  }
+
+  function isTypingTarget(target) {
+    if (!target || !target.tagName) return false;
+    if (target.isContentEditable) return true;
+    var tag = target.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
+
+  function setupSwipe() {
+    var surfaces = [document.getElementById("calendarGrid"), document.getElementById("calendarList")];
+    surfaces.forEach(function (surface) {
+      if (!surface) return;
+      var startX = null;
+      var startY = null;
+
+      surface.addEventListener("touchstart", function (e) {
+        if (e.touches.length !== 1) { startX = null; return; }
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+
+      surface.addEventListener("touchend", function (e) {
+        if (startX === null) return;
+        var touch = e.changedTouches && e.changedTouches[0];
+        var dx = touch ? touch.clientX - startX : 0;
+        var dy = touch ? touch.clientY - startY : 0;
+        startX = null;
+        startY = null;
+
+        if (document.getElementById("dayModalOverlay").classList.contains("open")) return;
+        if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+        shiftMonth(dx < 0 ? 1 : -1);
+      }, { passive: true });
+
+      surface.addEventListener("touchcancel", function () {
+        startX = null;
+        startY = null;
+      }, { passive: true });
+    });
+  }
+
   function init() {
     setupViewThumb();
-    document.getElementById("prevMonthBtn").addEventListener("click", function () {
-      state.selectedIso = null;
-      state.viewMonth--;
-      if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
-      render();
-      animateMonth("prev");
-    });
-    document.getElementById("nextMonthBtn").addEventListener("click", function () {
-      state.selectedIso = null;
-      state.viewMonth++;
-      if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
-      render();
-      animateMonth("next");
-    });
-    document.getElementById("todayBtn").addEventListener("click", function () {
-      var now = new Date();
-      state.selectedIso = null;
-      state.viewYear = now.getFullYear();
-      state.viewMonth = now.getMonth();
-      render();
-      animateMonth("fade");
-    });
+    setupSwipe();
+    document.getElementById("prevMonthBtn").addEventListener("click", function () { shiftMonth(-1); });
+    document.getElementById("nextMonthBtn").addEventListener("click", function () { shiftMonth(1); });
+    document.getElementById("todayBtn").addEventListener("click", goToToday);
     document.getElementById("monthViewBtn").addEventListener("click", function () { setView("month"); });
     document.getElementById("listViewBtn").addEventListener("click", function () { setView("list"); });
 
@@ -642,6 +682,29 @@
         e.preventDefault();
         var closeBtn = document.getElementById("modalCloseBtn");
         if (closeBtn) closeBtn.focus();
+      }
+    });
+
+    // Calendar shortcuts: T returns to today, M shows the month grid and L
+    // shows the list. They are ignored while typing or while a dialog or the
+    // shortcut palette is open.
+    document.addEventListener("keydown", function (e) {
+      if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target)) return;
+      if (document.getElementById("dayModalOverlay").classList.contains("open")) return;
+      if (document.body.classList.contains("shortcut-open")) return;
+      if (document.querySelector(".shortcut-overlay:not([hidden])")) return;
+
+      var key = e.key ? e.key.toLowerCase() : "";
+      if (key === "t") {
+        e.preventDefault();
+        goToToday();
+      } else if (key === "m") {
+        e.preventDefault();
+        setView("month");
+      } else if (key === "l") {
+        e.preventDefault();
+        setView("list");
       }
     });
 

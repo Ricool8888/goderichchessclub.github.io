@@ -48,6 +48,101 @@
     return state.filterYear !== null || state.filterCategory !== null || state.searchTerm !== "";
   }
 
+  /* ---------------------------------------------------- filter summary */
+
+  function buildSummary() {
+    var list = document.getElementById("blogList");
+    if (!list || document.getElementById("blogFilterSummary")) return;
+
+    var summary = document.createElement("div");
+    summary.className = "blog-filter-summary";
+    summary.id = "blogFilterSummary";
+
+    var count = document.createElement("p");
+    count.className = "blog-result-count";
+    count.id = "blogResultCount";
+    count.setAttribute("aria-live", "polite");
+    count.setAttribute("aria-atomic", "true");
+
+    var chips = document.createElement("div");
+    chips.className = "blog-active-filters";
+    chips.id = "activeFilters";
+    chips.setAttribute("aria-label", "Active filters");
+    chips.hidden = true;
+
+    summary.appendChild(count);
+    summary.appendChild(chips);
+    list.insertBefore(summary, list.firstChild);
+  }
+
+  function makeChip(label, ariaLabel, onRemove) {
+    var chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "filter-chip";
+    chip.setAttribute("aria-label", ariaLabel);
+
+    var text = document.createElement("span");
+    text.className = "filter-chip-label";
+    text.textContent = label;
+
+    var remove = document.createElement("span");
+    remove.className = "filter-chip-remove";
+    remove.setAttribute("aria-hidden", "true");
+    remove.textContent = "\u00d7";
+
+    chip.appendChild(text);
+    chip.appendChild(remove);
+    chip.addEventListener("click", onRemove);
+    return chip;
+  }
+
+  function clearFilter(kind) {
+    var searchInput = document.getElementById("searchInput");
+
+    if (kind === "date") {
+      state.filterYear = null;
+      state.filterMonth = null;
+    } else if (kind === "category") {
+      state.filterCategory = null;
+    } else if (kind === "search") {
+      state.searchTerm = "";
+      if (searchInput) searchInput.value = "";
+    }
+
+    window.clearTimeout(searchUrlTimer);
+    renderList("new");
+    writeUrl("push");
+
+    var next = document.querySelector("#activeFilters .filter-chip") || searchInput;
+    if (next) next.focus();
+  }
+
+  function syncSummary(visible) {
+    var count = document.getElementById("blogResultCount");
+    var chips = document.getElementById("activeFilters");
+    if (!count || !chips) return;
+
+    count.textContent = visible + (visible === 1 ? " post found" : " posts found");
+    chips.innerHTML = "";
+
+    if (state.filterYear !== null) {
+      var dateLabel = state.filterMonth === null
+        ? String(state.filterYear)
+        : MONTH_NAMES[state.filterMonth] + " " + state.filterYear;
+      chips.appendChild(makeChip(dateLabel, "Remove date filter: " + dateLabel, function () { clearFilter("date"); }));
+    }
+
+    if (state.filterCategory) {
+      chips.appendChild(makeChip(state.filterCategory, "Remove category filter: " + state.filterCategory, function () { clearFilter("category"); }));
+    }
+
+    if (state.searchTerm) {
+      chips.appendChild(makeChip("Search: " + state.searchTerm, "Remove search filter: " + state.searchTerm, function () { clearFilter("search"); }));
+    }
+
+    chips.hidden = !chips.children.length;
+  }
+
   /* ------------------------------------------------------------ page address */
 
   // The chosen filters and search text live in the query string, e.g.
@@ -164,6 +259,7 @@
 
     syncArchive();
     syncCategories();
+    syncSummary(visible);
 
     var resetBtn = document.getElementById("resetFiltersBtn");
     if (resetBtn) resetBtn.style.display = hasFilter() ? "inline" : "none";
@@ -330,6 +426,7 @@
       e.target.style.animationDelay = "";
     });
 
+    buildSummary();
     buildArchive();
     buildCategories();
 

@@ -87,8 +87,10 @@ SHARED
       partials/header.html        the menu bar, identical on every page
       partials/footer.html        the footer, identical on every page
       assets/style.css            all styling
-      assets/nav.js               mobile menu open/close behaviour and desktop
-                                  highlight pill
+      assets/nav.js               mobile menu open/close behaviour, drag-to-close
+                                  and desktop highlight pill
+      assets/press.js             pressed state for buttons on touch screens
+      assets/back-to-top.js       the floating Back to top button
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
       assets/copy.js              copy buttons and the bottom-corner toast
       assets/action-feedback.js   checkmark feedback for calendar / email actions
@@ -217,6 +219,11 @@ posts-and-news.html - Posts / News
       message fades in. "Clear all filters" fades the visible cards back in
       together. These fades turn off for reduced-motion visitors.
 
+      Above the results, assets/blog.js adds a result count in a polite live
+      region and a row of active filter chips (date, category and search
+      text). Each chip has a remove button; removing one updates the list and
+      the page address. The chips and count also follow Back/Forward.
+
 events-calendar.html - Events Calendar
       Month grid plus a list view of what is coming up (a visitor's last choice
       is remembered). The list shows the shown month from today on; at the end
@@ -245,6 +252,14 @@ events-calendar.html - Events Calendar
       spring on its panel. The Month / List buttons compress slightly when
       pressed; the selected button stays seated on its gold thumb. Both turn
       off for reduced-motion visitors.
+
+      On touch screens, swipe left or right on the month grid or list to move
+      to the next or previous month; mostly vertical drags are ignored so
+      scrolling stays safe. Press T for Today, M for the month grid and L for
+      the list; the keys are ignored while typing or while a dialog or the
+      shortcut palette is open. The buttons show small key hints and carry
+      aria-keyshortcuts. The keys are also listed in the shortcut palette on
+      this page.
 
 tournaments.html - Tournaments
       Three tabs: Upcoming, Completed, and a first-timer guide (joining the
@@ -292,7 +307,10 @@ gallery.html - Gallery
       view and the lightbox, which opens the 1600 px WebP rather than the
       multi-megabyte camera original. The lightbox opens with a short scale
       and fade spring; on touch screens, swipe left or right to change photo
-      (a mostly vertical drag is ignored so scrolling never changes it).
+      (a mostly vertical drag is ignored so scrolling never changes it). Drag
+      a photo down to dismiss it, with a short spring back for short drags.
+      Pinch or double-tap to zoom the photo; double-tap again or change photo
+      to reset the zoom. The extra motion is off for reduced-motion visitors.
 
 faq.html - FAQ
       Nineteen collapsible question/answer pairs written directly in the HTML.
@@ -712,17 +730,27 @@ SHARED SCRIPTS (assets/)
                         it. Its accessible name is always "Menu", and
                         aria-expanded says whether it is open. On phones the
                         panel slides and fades in while the links stagger into
-                        place, and the three-bar icon morphs into an X. Also
-                        draws the sliding highlight pill behind the active and
+                        place, and the three-bar icon morphs into an X. A dim
+                        backdrop covers the page, and dragging the open menu
+                        upward closes it (off for reduced motion). Also draws
+                        the sliding highlight pill behind the active and
                         hovered menu items on desktop. Also adds the soft shadow
                         to the sticky header after the page scrolls past the top
                         (see below). Included by every page.
+      press.js          Adds a pressed class on finger and mouse presses so
+                        buttons and button-like links respond on phones where
+                        CSS :active can be unreliable. Included by every page.
+      back-to-top.js    Adds the floating Back to top button after the first
+                        screen and moves focus to the top of the page.
+                        Included by every page.
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
                         delays the first paint), never by the error pages.
       theme.js          Light/dark switch in the footer, with a circular wipe
-                        where the browser supports view transitions. The
-                        choice is saved in the visitor's browser, not on the
+                        where the browser supports view transitions. On a first
+                        visit with no saved choice, the system light/dark
+                        setting is used. A saved choice wins after that, and
+                        the choice is saved in the visitor's browser, not on the
                         site.
       share.js          The share button: device share sheet where available,
                         otherwise Facebook / X / copy link. Shows a brief
@@ -741,10 +769,11 @@ SHARED SCRIPTS (assets/)
                         live-region toast (see below).
       shortcuts.js      The keyboard shortcut palette: ? or Ctrl/Cmd + K opens
                         a menu for Events, Tournaments, Rules and the theme
-                        switch, and Shift + D toggles dark mode directly. On
-                        pages with a search box, / focuses it and Escape clears
-                        it. Adds the "Keyboard shortcuts" button and hint to
-                        the footer (see below).
+                        switch, and Shift + D toggles dark mode directly. On the
+                        calendar page it also adds Today, Month view and List
+                        view. On pages with a search box, / focuses it and
+                        Escape clears it. Adds the "Keyboard shortcuts" button
+                        and hint to the footer (see below).
       spotlight.js      Makes the border of meeting cards, content cards
                         (including Club Rules), tournament cards, sponsor
                         cards, blog post cards and merch products glow softly
@@ -857,9 +886,29 @@ SHARED SCRIPTS (assets/)
       All the press and spring motion added for copy, share, the FAQ icon, the
       calendar days, the Month / List and tournament tab thumbs and presses,
       the mobile menu, the calendar month slide, the calendar day dialog, the
-      share menu, the book cover preview, the blog card fades and the lightbox
-      turns off for reduced-motion visitors; those controls still change state
-      at once.
+      share menu, the book cover preview, the blog card fades, the Back to top
+      button, the mobile menu drag and the lightbox gestures turns off for
+      reduced-motion visitors; those controls still change state at once.
+
+      TOUCH PRESS, BACK TO TOP AND MOBILE MENU DRAG
+
+      assets/press.js is loaded by every page. It adds .is-pressed on a finger
+      or mouse press to buttons and button-like links, clears it on release,
+      cancel, drag or blur, and leaves the selected Month / List and tournament
+      tab seated on their thumb. style.css gives controls touch-action:
+      manipulation and a small press scale; reduced-motion visitors get no
+      scale. This gives phones the same press feel as desktop :active.
+
+      assets/back-to-top.js adds one floating Back to top button to every page.
+      It appears after about the first screen, sits above the copy toast, rises
+      with a short spring and compresses on press. The click scrolls smoothly,
+      or jumps at once for reduced motion, and moves focus to #main-content. It
+      is hidden in print.
+
+      On phones the open menu has a dim backdrop. Dragging the menu upward makes
+      it follow the finger; past a quarter of its height it snaps closed, and a
+      shorter drag springs back. Reduced-motion visitors keep the plain toggle,
+      Escape and outside-click closes.
 
       SHORTCUT PALETTE
 
