@@ -15,6 +15,15 @@
     viewYear: new Date().getFullYear(),
     viewMonth: new Date().getMonth(),
     view: initialView(),
+    // Which kinds of day the calendar draws. The legend buttons turn these
+    // on and off; closures still hide a weekly meeting even when closure
+    // markers are turned off, so a closed night never looks open.
+    filters: {
+      tuesday: true,
+      friday: true,
+      events: true,
+      closures: true
+    },
     publishedEvents: [],
     // The weekly Tuesday and Friday meetings, from assets/meetings.json - the
     // same file the .ics downloads and the structured data are built from.
@@ -136,6 +145,35 @@
     });
   }
 
+  function meetingFilterKey(meeting) {
+    if (meeting.dayOfWeek === 2) return "tuesday";
+    if (meeting.dayOfWeek === 5) return "friday";
+    return null;
+  }
+
+  function visibleRecurringEventsForDate(iso, dayOfWeek) {
+    return recurringEventsForDate(iso, dayOfWeek).filter(function (r) {
+      var key = meetingFilterKey(r);
+      return !key || state.filters[key];
+    });
+  }
+
+  function visibleEventsForDate(iso) {
+    return state.filters.events ? eventsForDate(iso) : [];
+  }
+
+  function visibleClosureForDate(iso) {
+    return state.filters.closures ? closureForDate(iso) : null;
+  }
+
+  function hasHiddenFilters() {
+    return Object.keys(state.filters).some(function (key) { return !state.filters[key]; });
+  }
+
+  function allFiltersOff() {
+    return Object.keys(state.filters).every(function (key) { return !state.filters[key]; });
+  }
+
   function render() {
     var label = document.getElementById("calendarMonthLabel");
     label.textContent = MONTH_NAMES[state.viewMonth] + " " + state.viewYear;
@@ -146,6 +184,9 @@
     document.getElementById("monthViewBtn").setAttribute("aria-pressed", isList ? "false" : "true");
     document.getElementById("listViewBtn").setAttribute("aria-pressed", isList ? "true" : "false");
     updateViewThumb();
+
+    var filterEmpty = document.getElementById("calendarFilterEmpty");
+    if (filterEmpty) filterEmpty.hidden = !allFiltersOff();
 
     if (isList) renderList(); else renderGrid();
   }
@@ -212,9 +253,9 @@
       if (iso === todayISO) btn.classList.add("today");
       if (iso === state.selectedIso) btn.classList.add("is-selected");
 
-      var dayEvents = eventsForDate(iso);
-      var recurring = recurringEventsForDate(iso, dayOfWeek);
-      var closure = closureForDate(iso);
+      var dayEvents = visibleEventsForDate(iso);
+      var recurring = visibleRecurringEventsForDate(iso, dayOfWeek);
+      var closure = visibleClosureForDate(iso);
       if (dayEvents.length || recurring.length || closure) btn.classList.add("has-event");
 
       // Special events (from events.json) take visual priority over a
@@ -309,9 +350,9 @@
   // when a card was added, so the caller can tell whether the list is empty.
   function appendListDay(list, iso, todayISO) {
     var dateObj = parseISODate(iso);
-    var recurring = recurringEventsForDate(iso, dateObj.getDay());
-    var dayEvents = eventsForDate(iso);
-    var closure = closureForDate(iso);
+    var recurring = visibleRecurringEventsForDate(iso, dateObj.getDay());
+    var dayEvents = visibleEventsForDate(iso);
+    var closure = visibleClosureForDate(iso);
     if (!recurring.length && !dayEvents.length && !closure) return false;
 
     var day = document.createElement("section");
@@ -379,6 +420,7 @@
   function renderList() {
     var list = document.getElementById("calendarList");
     list.innerHTML = "";
+    if (allFiltersOff()) return;
 
     var today = new Date();
     var todayISO = toISODate(today.getFullYear(), today.getMonth(), today.getDate());
@@ -397,7 +439,9 @@
     if (!shown && isCurrentMonth) {
       var note = document.createElement("p");
       note.className = "muted-note";
-      note.textContent = "Nothing left in " + MONTH_NAMES[state.viewMonth] + " — here is what is coming up next:";
+      note.textContent = hasHiddenFilters()
+        ? "No events match these filters in " + MONTH_NAMES[state.viewMonth] + " — here is what is coming up next:"
+        : "Nothing left in " + MONTH_NAMES[state.viewMonth] + " — here is what is coming up next:";
       list.appendChild(note);
 
       for (var ahead = 0, day = nextISODate(monthEndISO); ahead < LIST_LOOKAHEAD_DAYS && shown < LIST_ROLLOVER_NIGHTS; ahead++, day = nextISODate(day)) {
@@ -410,9 +454,15 @@
     if (!shown) {
       var p = document.createElement("p");
       p.className = "muted-note";
-      p.textContent = monthStartISO > todayISO
-        ? "No upcoming events this month."
-        : "This month has passed — use the arrows or Today to see upcoming events.";
+      if (hasHiddenFilters() && monthEndISO >= todayISO) {
+        p.textContent = isCurrentMonth
+          ? "No events match these filters in the next 8 weeks. Turn event types back on in the legend."
+          : "No events match these filters this month. Turn event types back on in the legend.";
+      } else {
+        p.textContent = monthStartISO > todayISO
+          ? "No upcoming events this month."
+          : "This month has passed — use the arrows or Today to see upcoming events.";
+      }
       list.appendChild(p);
     }
   }
@@ -549,20 +599,23 @@
     }
 
     listEl.innerHTML = "";
-    var recurring = recurringEventsForDate(iso, dayOfWeek);
-    var closure = closureForDate(iso);
+    var recurring = visibleRecurringEventsForDate(iso, dayOfWeek);
+    var dayEvents = visibleEventsForDate(iso);
+    var closure = visibleClosureForDate(iso);
     recurring.forEach(function (r) { listEl.appendChild(buildEventItem(r)); });
-    eventsForDate(iso).forEach(function (ev) { listEl.appendChild(buildEventItem(ev)); });
+    dayEvents.forEach(function (ev) { listEl.appendChild(buildEventItem(ev)); });
 
     if (closure) {
       var closedNote = document.createElement("p");
       closedNote.className = "muted-note";
       closedNote.textContent = closure + " — no meeting on this day.";
       listEl.appendChild(closedNote);
-    } else if (!recurring.length && eventsForDate(iso).length === 0) {
+    } else if (!recurring.length && dayEvents.length === 0) {
       var p = document.createElement("p");
       p.className = "muted-note";
-      p.textContent = "No events scheduled for this day.";
+      p.textContent = hasHiddenFilters()
+        ? "No events match your filters for this day."
+        : "No events scheduled for this day.";
       listEl.appendChild(p);
     }
 
@@ -658,6 +711,20 @@
     window.addEventListener("resize", updateViewThumb);
     if (window.ResizeObserver) new ResizeObserver(updateViewThumb).observe(viewToggle);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateViewThumb);
+  }
+
+  function setupLegendFilters() {
+    var buttons = document.querySelectorAll(".legend-filter[data-calendar-filter]");
+    Array.prototype.forEach.call(buttons, function (btn) {
+      var key = btn.getAttribute("data-calendar-filter");
+      if (!Object.prototype.hasOwnProperty.call(state.filters, key)) return;
+      btn.setAttribute("aria-pressed", state.filters[key] ? "true" : "false");
+      btn.addEventListener("click", function () {
+        state.filters[key] = !state.filters[key];
+        btn.setAttribute("aria-pressed", state.filters[key] ? "true" : "false");
+        render();
+      });
+    });
   }
 
   function animateMonth(kind) {
@@ -779,6 +846,7 @@
 
   function init() {
     setupViewThumb();
+    setupLegendFilters();
     setupSwipe();
     setupDayModalSheet();
     setupDayCopyButton();
