@@ -112,6 +112,8 @@ SHARED
                                   blog post, with a phone bottom sheet
       assets/read-aloud.js        Listen / Stop buttons on Posts / News and FAQ,
                                   using a local voice from the browser
+      assets/read-along.js        Adds a Listen button to the home page guides,
+                                  first-tournament guide and About page
       assets/external-links.js    new-tab arrow and screen-reader note on
                                   external links (loaded from the footer)
       assets/offline.js           registers the offline cache and shows the
@@ -181,6 +183,10 @@ index.html - Home
         "Email the Club" button opens a ready email. Both guides repeat the
         meeting nights, times and venues - update them with the hero wording
         when they change (section 9).
+      - Each guide has a Listen button under its intro. It reads the guide
+        with a local voice from the browser (assets/read-along.js with
+        assets/read-aloud.js). Reading stops if another tab opens, another
+        item starts, or the visitor presses Escape.
       - The Parents & Youth guide invites parents to stay, watch or play,
         says staying with a young child can help them settle in, and asks
         families planning an older youth drop-off to email the club first so
@@ -233,6 +239,12 @@ about.html - About Us
       a short paragraph. The page heading reads "About the Goderich Chess
       Club", which is also the name search engines show, so keep the two in
       step if the heading ever changes.
+
+      A Listen button under the page intro reads the whole page aloud with a
+      local voice from the browser (assets/read-along.js with
+      assets/read-aloud.js). Decorative icons are skipped, so each stat and
+      name is read once. No button is added when the browser has no speech
+      feature.
 
       The odometer cards are filled in by assets/odometers.js from the data
       the site already has, so there is nothing to edit when a number changes:
@@ -324,7 +336,10 @@ events-calendar.html - Events Calendar
       the tournament cards, so a date is only typed once), any other event
       comes from assets/events.json, and closures come from
       assets/closures.json. Clicking a day opens its details; there are
-      "add to calendar" buttons that generate .ics files in the browser.
+      "add to calendar" buttons that generate .ics files in the browser. A
+      link with ?date=YYYY-MM-DD (search results for events and closures use
+      this) opens the calendar on that month and shows that day's details at
+      once; a missing or impossible date is ignored.
       Below the calendar is a short info paragraph and a link to the
       registration form. A Print calendar button beside the Add to Calendar
       buttons opens the browser's print dialog, and the printed page ends with
@@ -369,9 +384,10 @@ tournaments.html - Tournaments
       Inactive tabs compress slightly when pressed, matching the other
       buttons; the selected tab stays seated on its gold thumb. This turns off
       for reduced-motion visitors. The guide text and the scoresheet download
-      link are written in the HTML. The "Get a CFC ID Number" link in the
-      first-timer guide has no text arrow of its own; the shared external-link
-      cue adds its single outward arrow.
+      link are written in the HTML. A Listen button at the top of the guide
+      reads it with a local voice from the browser. The "Get a CFC ID
+      Number" link in the first-timer guide has no text arrow of its own; the
+      shared external-link cue adds its single outward arrow.
 
       The open tab is kept in the page address as ?tab=completed or ?tab=first
       (Upcoming removes the parameter). Back, Forward and shared links restore
@@ -884,7 +900,9 @@ pages served from the cache, and CACHE_VERSION is a hash of those files.
 scripts/stamp-sw.mjs reads PRECACHE, hashes the matching files and writes the
 new version into sw.js, so a deploy that changes any cached file installs a
 fresh cache and removes the old gcc-offline-* caches. It also fails if a .html
-page in the repository is missing from OFFLINE_PAGES or PRECACHE. Run it after
+page in the repository is missing from OFFLINE_PAGES or PRECACHE, or if a
+local script a page loads (including the puzzle board that puzzle-loader.js
+imports) is missing from PRECACHE. Run it after
 changing any cached page or asset (or either list) and commit sw.js:
 
       node scripts/stamp-sw.mjs
@@ -996,12 +1014,17 @@ SHARED SCRIPTS (assets/)
       home-tabs.js      Switches the home page Mailing List / New to the Club? /
                         Parents & Youth tabs and keeps the open tab in the page
                         address. Loaded only by index.html.
-      read-aloud.js     Creates the Listen / Stop buttons on Posts / News and
-                        FAQ and reads the text with a local voice from the
-                        browser. Shows a short status message if no local voice
-                        is found or speech fails. Stops on close, on another
-                        item, on Escape and on page leave. Loaded only by
-                        posts-and-news.html and faq.html.
+      read-aloud.js     Creates the Listen / Stop buttons and reads the text
+                        with a local voice from the browser. Shows a short
+                        status message if no local voice is found or speech
+                        fails. Stops on close, on another item, on Escape and on
+                        page leave. Used by Posts / News, FAQ, the home page
+                        guides, the first-tournament guide and the About page.
+      read-along.js     Adds a Listen button to a whole guide or page marked
+                        with data-read-along in the HTML, using read-aloud.js.
+                        Loaded by index.html, tournaments.html and about.html.
+                        Stops reading when the guide's tab closes. No button is
+                        added without the browser's speech feature.
       share.js          The share button: device share sheet where available,
                         otherwise Facebook / X / copy link, with a bottom
                         sheet and drag-to-close handle on phone widths. Shows a
@@ -1022,8 +1045,9 @@ SHARED SCRIPTS (assets/)
                         live-region toast (see below).
       shortcuts.js      Search & shortcuts palette, loaded on every page
                         including the error pages: ? or Ctrl/Cmd + K opens a
-                        site-wide search over pages, FAQ, news, tournaments
-                        and books, plus quick shortcuts for Events,
+                        site-wide search over pages, FAQ, calendar events,
+                        closures, news, tournaments and books, plus quick
+                        shortcuts for Events,
                         Tournaments, Rules and Change theme. A filter box at the
                         top narrows the quick list and shows grouped search
                         results as you type; arrow keys, Home/End, Tab and Enter
@@ -1260,12 +1284,15 @@ SHARED SCRIPTS (assets/)
       box has focus when the panel opens and searches the offline index in
       assets/search-index.json, built by scripts/generate-search-index.mjs from
       the twelve content pages (including Privacy and Accessibility), the FAQ
-      questions and answers, news posts, tournaments and books. The home page
-      New to the Club? guide opens /?tab=new and the Parents & Youth guide
-      opens /?tab=parents, so a search match shows that guide tab instead of
-      the Mailing List tab.
-      Results are
-      grouped as Pages, FAQ, News, Tournaments and Books, with title matches
+      questions and answers, news posts, tournaments, calendar events from
+      assets/events.json, club closures from assets/closures.json and books.
+      The home page New to the Club? guide opens /?tab=new and the Parents &
+      Youth guide opens /?tab=parents, so a search match shows that guide tab
+      instead of the Mailing List tab. An event or closure result opens
+      /events-calendar?date=YYYY-MM-DD, so the calendar shows that day's
+      details.
+      Results are grouped as Pages, Events, Closures, FAQ, News, Tournaments
+      and Books, with title matches
       ranked first and group counts in each heading. Groups whose top result
       has a strong title match appear before general pages that only mention
       the words in their body, so Enter opens the specific match. Results
@@ -1520,8 +1547,9 @@ checks pass it does this in order:
       12. Rebuild the search index
              node scripts/generate-search-index.mjs
          Writes assets/search-index.json from the twelve content pages, FAQ,
-         posts, tournaments and book table so the Search & shortcuts palette
-         can search the whole site without a server.
+         posts, tournaments, calendar events, closures and book table so the
+         Search & shortcuts palette can search the whole site without a
+         server.
       13. Check the data files
              node scripts/check-data.mjs
          Reads every JSON file the site is built from and fails the deploy on a

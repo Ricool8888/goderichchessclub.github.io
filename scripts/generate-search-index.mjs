@@ -5,7 +5,8 @@
  *
  * It indexes the twelve content pages, the two home page guides (New to the
  * Club? and Parents & Youth), every FAQ question/answer, every news post,
- * every tournament card and every book in the price table. Everything comes from files already in the
+ * every tournament card, every other calendar event, every club closure and
+ * every book in the price table. Everything comes from files already in the
  * repository, so no server is needed.
  *
  * Run from the repository root:
@@ -222,6 +223,47 @@ for (const t of tournaments) {
   });
 }
 
+// Calendar events that are not tournaments (assets/events.json). The calendar
+// draws tournaments and these events together, so a match opens the calendar
+// on that day (?date=). An event that repeats a tournament date and title is
+// skipped, as the calendar does, because the Tournament entry already covers
+// it.
+const eventsRaw = JSON.parse(readFileSync("assets/events.json", "utf8"));
+const events = Array.isArray(eventsRaw) ? eventsRaw : eventsRaw.events || [];
+const tournamentKeys = new Set(tournaments.map((t) => t.date + "|" + t.title));
+let eventCount = 0;
+for (const event of events) {
+  if (!event || !event.title || !event.date) continue;
+  if (tournamentKeys.has(event.date + "|" + event.title)) continue;
+  eventCount += 1;
+  add({
+    type: "event",
+    title: event.title,
+    meta: [formatDate(event.date), event.time].filter(Boolean).join(" \u00b7 "),
+    url: "/events-calendar?date=" + event.date,
+    text: [event.title, event.date, formatDate(event.date), event.time, event.description, "calendar event"]
+      .filter(Boolean)
+      .join(" "),
+  });
+}
+
+// Club closures (assets/closures.json): nights with no meeting.
+const closuresRaw = JSON.parse(readFileSync("assets/closures.json", "utf8"));
+const closures = Array.isArray(closuresRaw) ? closuresRaw : closuresRaw.closures || [];
+let closureCount = 0;
+for (const closure of closures) {
+  if (!closure || !closure.date) continue;
+  const reason = String(closure.reason || "Club closed").trim();
+  closureCount += 1;
+  add({
+    type: "closure",
+    title: reason,
+    meta: "Closure \u00b7 " + formatDate(closure.date),
+    url: "/events-calendar?date=" + closure.date,
+    text: [reason, closure.date, formatDate(closure.date), "closure", "club is closed", "no meeting"].join(" "),
+  });
+}
+
 // Books: read the rendered price table, which already holds the titles,
 // authors, descriptions and prices.
 const booksHtml = readFileSync("books-for-sale.html", "utf8");
@@ -271,5 +313,6 @@ if (CHECK) {
 writeFileSync(OUT, output);
 console.log(
   `search-index: wrote ${entries.length} entries to ${OUT} ` +
-    `(${PAGES.length} pages, ${HOME_GUIDES.length} guides, ${faqCount} FAQ, ${posts.length} posts, ${tournaments.length} tournaments, ${bookCount} books)`
+    `(${PAGES.length} pages, ${HOME_GUIDES.length} guides, ${faqCount} FAQ, ${posts.length} posts, ` +
+    `${tournaments.length} tournaments, ${eventCount} events, ${closureCount} closures, ${bookCount} books)`
 );

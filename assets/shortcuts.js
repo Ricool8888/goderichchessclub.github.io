@@ -3,7 +3,7 @@
 
   // Site search and keyboard shortcuts: press ? or Ctrl/Cmd + K to open.
   // The filter box narrows the quick shortcuts and searches the offline site
-  // index (pages, FAQ, news, tournaments and books). Escape closes the panel,
+  // index (pages, FAQ, events, closures, news, tournaments and books). Escape closes the panel,
   // arrow keys move through the visible items, Enter opens the first match
   // and Tab stays inside it. Shift + D changes the theme directly. On pages
   // with a page search box, / focuses that box; on other pages / opens this
@@ -26,6 +26,8 @@
 
   var SEARCH_GROUPS = [
     ["page", "Pages"],
+    ["event", "Events"],
+    ["closure", "Closures"],
     ["faq", "FAQ"],
     ["post", "News"],
     ["tournament", "Tournaments"],
@@ -329,7 +331,7 @@
         '</div>' +
         '<div class="shortcut-search">' +
           '<label class="sr-only" for="shortcutFilter">Search the site</label>' +
-          '<input type="search" id="shortcutFilter" class="shortcut-filter" placeholder="Search pages, FAQ, news, books\u2026" autocomplete="off" spellcheck="false" aria-controls="shortcutList searchResults">' +
+          '<input type="search" id="shortcutFilter" class="shortcut-filter" placeholder="Search pages, FAQ, events, news, books\u2026" autocomplete="off" spellcheck="false" aria-controls="shortcutList searchResults">' +
         '</div>' +
         '<ul class="shortcut-list" id="shortcutList" aria-label="Quick shortcuts">' +
           '<li><a class="shortcut-item" href="' + ROOT + 'events-calendar">Events<span class="shortcut-hint" aria-hidden="true">Events Calendar</span></a></li>' +

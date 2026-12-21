@@ -688,6 +688,36 @@
     });
   }
 
+  // A search result or shared link such as /events-calendar?date=2026-12-22
+  // opens the calendar on that month and shows that day's details straight
+  // away. A missing or impossible date is ignored.
+  function dateFromUrl() {
+    var raw = "";
+    try {
+      raw = new URLSearchParams(window.location.search).get("date") || "";
+    } catch (e) {
+      return null;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    var parts = raw.split("-").map(Number);
+    var date = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (date.getFullYear() !== parts[0] || date.getMonth() !== parts[1] - 1 || date.getDate() !== parts[2]) {
+      return null;
+    }
+    return raw;
+  }
+
+  function openLinkedDay() {
+    var iso = dateFromUrl();
+    if (!iso) return;
+    var date = parseISODate(iso);
+    state.viewYear = date.getFullYear();
+    state.viewMonth = date.getMonth();
+    state.gridFocusIso = iso;
+    render();
+    openDayModal(iso, date.getDay());
+  }
+
   function init() {
     setupViewThumb();
     setupSwipe();
@@ -808,6 +838,7 @@
       state.closures = results[2];
       state.meetings = results[3] || [];
       render();
+      openLinkedDay();
     });
   }
 
