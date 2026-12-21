@@ -1,20 +1,18 @@
 (function () {
   "use strict";
 
-  // Home page welcome panel: switches between the Mailing List card, the
-  // New to the Club? guide and the Parents & Youth guide. The markup works
-  // without this script - all three panels simply stay visible - and the
-  // script hides the panel that is not selected and draws the sliding gold
-  // thumb.
+  // Home page welcome panel: switches between the New to the Club? guide and
+  // the Parents & Youth guide. The markup works without this script - both
+  // panels simply stay visible - and the script hides the panel that is not
+  // selected and draws the sliding gold thumb.
   //
-  // The open panel is kept in the page address as ?tab=new or ?tab=parents
-  // (Mailing List removes the parameter). Old #new-to-the-club and
-  // #parents-and-youth links still open their guide and are tidied to the
-  // query form.
+  // The open panel is kept in the page address as ?tab=parents (New to the
+  // Club? removes the parameter). Old #new-to-the-club and #parents-and-youth
+  // links still open their guide and are tidied to the query form.
 
-  var state = { activeTab: "mailing" };
-  var TAB_NAMES = ["mailing", "new", "parents"];
-  var PANEL_IDS = { mailing: "homePanelMailing", new: "homePanelNew", parents: "homePanelParents" };
+  var state = { activeTab: "new" };
+  var TAB_NAMES = ["new", "parents"];
+  var PANEL_IDS = { new: "homePanelNew", parents: "homePanelParents" };
   var LEGACY_HASHES = { "new-to-the-club": "new", "parents-and-youth": "parents" };
   var tabRow = null;
   var tabThumb = null;
@@ -33,13 +31,13 @@
     var params = new URLSearchParams(window.location.search);
     var tab = params.get("tab");
     if (!isTabName(tab)) {
-      tab = tabFromHash(window.location.hash) || "mailing";
+      tab = tabFromHash(window.location.hash) || "new";
     }
     return tab;
   }
 
   function selectTab(name) {
-    if (!isTabName(name)) name = "mailing";
+    if (!isTabName(name)) name = "new";
     state.activeTab = name;
 
     tabs.forEach(function (btn) {
@@ -59,7 +57,7 @@
 
   function tabUrl(name) {
     var params = new URLSearchParams(window.location.search);
-    if (name === "mailing") params.delete("tab");
+    if (name === "new") params.delete("tab");
     else params.set("tab", name);
 
     var hash = window.location.hash;
@@ -145,7 +143,7 @@
       });
     });
 
-    // Arrow keys (and Home / End) move between the three tabs; Enter and
+    // Arrow keys (and Home / End) move between the two tabs; Enter and
     // Space are already handled by the buttons themselves.
     tabRow.addEventListener("keydown", function (event) {
       var keys = ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"];
@@ -179,7 +177,7 @@
     var params = new URLSearchParams(window.location.search);
     var queryTab = params.get("tab");
     var hashTab = tabFromHash(window.location.hash);
-    var openedByLink = (isTabName(queryTab) && queryTab !== "mailing") || !!hashTab;
+    var openedByLink = (isTabName(queryTab) && queryTab !== "new") || !!hashTab;
     var initialTab = tabFromLocation();
     selectTab(initialTab);
     if (hashTab) {

@@ -1,10 +1,11 @@
 (function () {
   "use strict";
 
-  // Copy buttons next to the club email and the two meeting addresses.
-  // Clicking one copies the value in its data-copy attribute, briefly turns
-  // its icon into a checkmark, and shows a short toast in the bottom corner.
-  // The toast is a live region, so screen readers announce it as well.
+  // Copy buttons next to the club email (in the shared footer and page
+  // bodies) and the two meeting addresses. Clicking one copies the value in
+  // its data-copy attribute, briefly turns its icon into a checkmark, and
+  // shows a short toast in the bottom corner. The toast is a live region, so
+  // screen readers announce it as well.
 
   var toast = null;
   var hideTimer = 0;

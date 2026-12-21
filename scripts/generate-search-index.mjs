@@ -4,10 +4,11 @@
  * site-wide search in the shortcut palette (assets/shortcuts.js).
  *
  * It indexes the twelve content pages, the two home page guides (New to the
- * Club? and Parents & Youth), every FAQ question/answer, every news post,
- * every tournament card, every other calendar event, every club closure and
- * every book in the price table. Everything comes from files already in the
- * repository, so no server is needed.
+ * Club? and Parents & Youth), the shared footer mailing list card, every FAQ
+ * question/answer, every news post, every tournament card, every other
+ * calendar event, every club closure and every book in the price table.
+ * Everything comes from files already in the repository, so no server is
+ * needed.
  *
  * Run from the repository root:
  *   node scripts/generate-search-index.mjs           rewrite the index
@@ -134,7 +135,7 @@ for (const [file, url] of PAGES) {
 }
 
 // Home page guides: a separate entry for each so a search match opens its tab
-// instead of the Mailing List tab on the home page.
+// instead of the default New to the Club? tab on the home page.
 const homeHtml = readFileSync("index.html", "utf8");
 const HOME_GUIDES = [
   { id: "homePanelNew", title: "New to the Club?", url: "/?tab=new" },
@@ -168,6 +169,28 @@ for (const guide of HOME_GUIDES) {
     text: guideText,
   });
 }
+
+// Shared footer: the mailing list card is outside <main>, so the page loop
+// leaves it out. Add one explicit page result so site search can still find
+// the sign-up form and its link.
+const footerHtml = readFileSync("partials/footer.html", "utf8");
+const mailingStart = footerHtml.indexOf('<div class="footer-section footer-mailing">');
+let mailingText = "";
+if (mailingStart !== -1) {
+  const middleStart = footerHtml.indexOf('<div class="footer-section footer-middle">', mailingStart);
+  mailingText = toText(footerHtml.slice(mailingStart, middleStart === -1 ? footerHtml.length : middleStart));
+}
+if (!mailingText) {
+  console.error("generate-search-index: no mailing list card found in partials/footer.html");
+  process.exit(1);
+}
+add({
+  type: "page",
+  title: "Join Our Mailing List",
+  meta: "Mailing list sign-up",
+  url: "/#newsletter-heading",
+  text: [mailingText, "Join our mailing list", "mailing list", "email sign-up", "newsletter", "subscribe"].join(" "),
+});
 
 // FAQ: same question/answer markup that scripts/generate-faq-schema.mjs reads.
 const FAQ_ITEM =
@@ -313,6 +336,6 @@ if (CHECK) {
 writeFileSync(OUT, output);
 console.log(
   `search-index: wrote ${entries.length} entries to ${OUT} ` +
-    `(${PAGES.length} pages, ${HOME_GUIDES.length} guides, ${faqCount} FAQ, ${posts.length} posts, ` +
+    `(${PAGES.length} pages, ${HOME_GUIDES.length} guides, 1 mailing list, ${faqCount} FAQ, ${posts.length} posts, ` +
     `${tournaments.length} tournaments, ${eventCount} events, ${closureCount} closures, ${bookCount} books)`
 );

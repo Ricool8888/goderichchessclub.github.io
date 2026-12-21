@@ -102,8 +102,8 @@ SHARED
                                   search box (or open the palette) and Escape
                                   to clear or close
       assets/spotlight.js         card border glow that follows the pointer
-      assets/home-tabs.js         Home page Mailing List / New to the Club? /
-                                  Parents & Youth tabs
+      assets/home-tabs.js         Home page New to the Club? / Parents & Youth
+                                  tabs
       assets/odometers.js         the four number odometers on the About page
       assets/preferences.js       Larger text and Reduce motion settings, saved
                                   in the browser; loaded in every page's <head>
@@ -168,14 +168,14 @@ index.html - Home
       row.
 
       - The banner strip at the top comes from assets/banner.json (section 4).
-      - The welcome panel has three tabs: Mailing List, New to the Club? and
-        Parents & Youth, switched by assets/home-tabs.js with the same sliding
-        gold thumb as the tournament tabs. The script keeps the open tab in
-        the page address as ?tab=new or ?tab=parents (Mailing List removes the
-        parameter); old #new-to-the-club and #parents-and-youth links open
-        their guide and are tidied to the query form. Arrow keys, Home and
-        End move between the tabs. Without the script all three panels stay
-        readable, one after the other. The guides are written in index.html.
+      - The welcome panel has two tabs: New to the Club? and Parents & Youth,
+        switched by assets/home-tabs.js with the same sliding gold thumb as
+        the tournament tabs. The script keeps the open tab in the page address
+        as ?tab=parents (New to the Club? removes the parameter); old
+        #new-to-the-club and #parents-and-youth links open their guide and are
+        tidied to the query form. Arrow keys, Home and End move between the
+        tabs. Without the script both panels stay readable, one after the
+        other. The guides are written in index.html.
         The New to the Club? guide's "Your First Tournament Guide" button
         opens tournaments?tab=first and its "Read the FAQ" button opens faq.
         The Parents & Youth guide covers ages, staying or drop-off, meeting
@@ -192,11 +192,12 @@ index.html - Home
         families planning an older youth drop-off to email the club first so
         they know what to expect. These are helpful suggestions, not a formal
         supervision rule; check with the exec before publishing a rule.
-      - The mailing list card (the first tab) embeds a Google Form
-        (forms.gle). Signups are collected by Google, not by the site, so the
-        member list lives in the Google account that owns the form. The "here"
-        link opens the form in a new tab and gets the shared outward arrow.
-        Its wording is protected (section 10).
+      - The mailing list card now lives in the first column of the shared
+        footer (section 5), so it appears on every page. It embeds a Google
+        Form (forms.gle). Signups are collected by Google, not by the site, so
+        the member list lives in the Google account that owns the form. The
+        "here" link opens the form in a new tab and gets the shared outward
+        arrow. Its wording is protected (section 10).
       - Puzzle of the Day loads the public Lichess puzzle API and is played on
         chessground; Live Games embeds Lichess TV with a Stockfish evaluation
         bar. Both need an internet connection. The board libraries and their
@@ -924,6 +925,13 @@ HEADER AND FOOTER
       in two files - partials/header.html and partials/footer.html - and copied
       into each page by a script.
 
+      The footer has three equal columns: the mailing list card (moved from
+      the home page), the display controls with Search & shortcuts and the last
+      updated date, and the copyright with the CFC, FIDE, Privacy Policy and
+      Accessibility links. Narrow screens stack the three columns. The shared
+      footer also loads assets/copy.js so the copy icon in the mailing list
+      card works on every page.
+
       To change the menu or footer:
 
             1. Edit partials/header.html or partials/footer.html.
@@ -1013,9 +1021,9 @@ SHARED SCRIPTS (assets/)
                         setting, including changes made while the page is
                         open; Light and Dark are saved choices. The choice is
                         saved in the visitor's browser, not on the site.
-      home-tabs.js      Switches the home page Mailing List / New to the Club? /
-                        Parents & Youth tabs and keeps the open tab in the page
-                        address. Loaded only by index.html.
+      home-tabs.js      Switches the home page New to the Club? / Parents &
+                        Youth tabs and keeps the open tab in the page address.
+                        Loaded only by index.html.
       read-aloud.js     Creates the Listen / Stop buttons and reads the text
                         with a local voice from the browser. Shows a short
                         status message if no local voice is found or speech
@@ -1165,14 +1173,15 @@ SHARED SCRIPTS (assets/)
 
       COPY BUTTONS AND TOAST
 
-      assets/copy.js is loaded by the pages that show a copy icon next to
-      goderichchessclub@gmail.com (Home, Sponsors, Accessibility, Books for
-      sale, FAQ and Privacy), and by the Home page for the two meeting
-      addresses. A copy button is an ordinary <button> with
-      class="copy-btn" and data-copy="the text to copy"; add the script to a
-      new page if you put one there. On success the icon changes to a checkmark
-      for about 1.6 seconds, and the button has a short spring press detent.
-      The toast is a live region, so screen readers announce it.
+      assets/copy.js is loaded by the shared footer on every page, so the copy
+      icon next to goderichchessclub@gmail.com in the footer mailing list card
+      works everywhere. It also serves the copy icons in the page bodies
+      (Sponsors, Accessibility, Books for sale, FAQ and Privacy) and the two
+      meeting addresses on Home. A copy button is an ordinary <button> with
+      class="copy-btn" and data-copy="the text to copy". On success the icon
+      changes to a checkmark for about 1.6 seconds, and the button has a short
+      spring press detent. The toast is a live region, so screen readers
+      announce it.
 
       SHARE BUTTON FEEDBACK
 
@@ -1287,10 +1296,12 @@ SHARED SCRIPTS (assets/)
       assets/search-index.json, built by scripts/generate-search-index.mjs from
       the twelve content pages (including Privacy and Accessibility), the FAQ
       questions and answers, news posts, tournaments, calendar events from
-      assets/events.json, club closures from assets/closures.json and books.
+      assets/events.json, club closures from assets/closures.json, books and
+      the shared footer mailing list card (a search match opens
+      /#newsletter-heading on the home page).
       The home page New to the Club? guide opens /?tab=new and the Parents &
       Youth guide opens /?tab=parents, so a search match shows that guide tab
-      instead of the Mailing List tab. An event or closure result opens
+      instead of the default New to the Club? tab. An event or closure result opens
       /events-calendar?date=YYYY-MM-DD, so the calendar shows that day's
       details.
       Results are grouped as Pages, Events, Closures, FAQ, News, Tournaments
@@ -1884,8 +1895,10 @@ and layout around it can change; the words cannot.
       Index page
             - Intro paragraphs
             - Addresses of Goderich Library and Goderich Legion
-            - Mailing list card
             - Club rules
+
+      Shared footer
+            - Mailing list card (shown on every page)
 
       About Us page
             - Mandate
