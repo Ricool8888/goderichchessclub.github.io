@@ -168,7 +168,7 @@
     function shouldSkipNode(node, root) {
       var parent = node.parentNode;
       if (!parent || !parent.closest) return true;
-      if (parent.closest("script, style, .faq-icon")) return true;
+      if (parent.closest("script, style, .faq-icon, [data-read-along-skip], .faq-answer-tools, select, option, input, textarea")) return true;
       var button = parent.closest("button");
       return !!(button && button !== root && !button.contains(root));
     }

@@ -231,8 +231,20 @@
     } catch (e) { /* ignore */ }
   }
 
+  // Common short forms that end with a period but do not end a sentence.
+  function isAbbreviationEnd(text, index) {
+    var start = index;
+    while (start > 0 && !/\s/.test(text.charAt(start - 1))) start--;
+    var token = text.slice(start, index + 1).replace(/^[^a-z0-9]+/i, "").toLowerCase();
+    if (!token || token.charAt(token.length - 1) !== ".") return false;
+    if (/^(?:[a-z]\.){2,}$/.test(token)) return true;
+    if (/^[a-z]\.$/.test(token)) return true;
+    return /^(?:mr|mrs|ms|dr|prof|st|vs|v|no|nos|jr|sr|rev|gen|col|lt|sgt|capt|approx|fig|dept|est|al)\.$/.test(token);
+  }
+
   // Split the mapped text into sentence ranges using the block breaks and the
-  // ends of sentences (. ! ? followed by a space).
+  // ends of sentences (. ! ? followed by a space, with any closing quote or
+  // bracket after the punctuation kept in the sentence).
   function buildSentences(map) {
     if (!map || !map.text) return [];
     var text = map.text;
@@ -245,7 +257,9 @@
     for (var i = 0; i < len; i++) {
       var ch = text.charAt(i);
       if (ch === "." || ch === "!" || ch === "?") {
+        if (ch === "." && isAbbreviationEnd(text, i)) continue;
         var j = i + 1;
+        while (j < len && /["'”’)\]}»]/.test(text.charAt(j))) j++;
         if (j < len && /\s/.test(text.charAt(j))) {
           while (j < len && /\s/.test(text.charAt(j))) j++;
           addCut(j);
@@ -303,6 +317,23 @@
     return range.collapsed ? null : range;
   }
 
+  // Search decorations can replace text nodes with marks while a reading is
+  // active. Build the map again if the current sentence's nodes are gone; the
+  // spoken text must stay the same.
+  function refreshTextMap(token) {
+    if (!token || typeof token.controller.getTextMap !== "function") return false;
+    var fresh = null;
+    try {
+      fresh = token.controller.getTextMap();
+    } catch (e) {
+      return false;
+    }
+    if (!fresh || fresh.text !== token.text || !fresh.chars || fresh.chars.length !== token.text.length) return false;
+    token.textMap = fresh;
+    token.sentences = buildSentences(fresh);
+    return true;
+  }
+
   function updateHighlight(token) {
     if (!token || active !== token || !token.textMap || !token.boundarySeen || !highlightSupported()) return;
     var sentence = sentenceAt(token, token.boundaryIndex);
@@ -311,6 +342,10 @@
       return;
     }
     var range = rangeForSentence(token, sentence);
+    if (!range && refreshTextMap(token)) {
+      sentence = sentenceAt(token, token.boundaryIndex);
+      range = sentence ? rangeForSentence(token, sentence) : null;
+    }
     if (!range) {
       clearHighlight();
       return;

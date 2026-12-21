@@ -200,8 +200,9 @@ index.html - Home
         assets/read-aloud.js). While reading, Pause gives a Resume button, and
         Slow, Normal and Fast choices set the speed; both the speed and the
         voice choice are saved in the browser. Where the device has more than
-        one local voice, a Voice list lets the visitor choose one, and the
-        sentence being read is highlighted where the browser supports it.
+        one local voice for the page language, a Voice list lets the visitor
+        choose one, and the sentence being read is highlighted where the
+        browser supports it.
         Reading stops if another tab opens, another item starts, or the
         visitor presses Escape.
       - The Parents & Youth guide invites parents to stay, watch or play,
@@ -349,10 +350,10 @@ posts-and-news.html - Posts / News
       voice choices are saved in the browser (gcc-read-aloud-speed and
       gcc-read-aloud-voice). Where the browser supports it, the sentence being
       read is highlighted, and a Voice list appears when the device has more
-      than one local voice. Only a voice that the browser marks as local is
-      used, so the text is not sent to an online voice. If no local voice is
-      found, or speech fails, the controls reset and a short status message
-      explains why.
+      than one local voice for the page language. Only a voice that the browser
+      marks as local is used, so the text is not sent to an online voice. If no
+      local voice is found, or speech fails, the controls reset and a short
+      status message explains why.
       It stops when the post closes, another post opens, the post is hidden by
       a filter or search, another item starts, the visitor presses Escape or
       the page is left. No audio files are downloaded. If the browser has no
@@ -595,16 +596,16 @@ faq.html - FAQ
       Stop while it reads. While reading, Pause gives a Resume button and Slow,
       Normal and Fast choices set the speed; the shared speed and voice choices
       are saved in the browser, a Voice list appears when the device has more
-      than one local voice, and the sentence being read is highlighted where
-      the browser supports it. Each Listen button has its own accessible name
-      with the question, so a screen reader's button list does not show 19
-      identical names. The controls are created by script, so the protected
-      question and answer wording in faq.html stays unchanged. Reading stops
-      when that answer closes, a search hides it, another item starts, the
-      visitor presses Escape or the page is left. Only a voice the browser marks
-      as local is used; if none is found or speech fails, the controls reset
-      and a short status message explains why. If the browser has no speech
-      feature, the controls are not added.
+      than one local voice for the page language, and the sentence being read
+      is highlighted where the browser supports it. Each Listen button has its
+      own accessible name with the question, so a screen reader's button list
+      does not show 19 identical names. The controls are created by script, so
+      the protected question and answer wording in faq.html stays unchanged.
+      Reading stops when that answer closes, a search hides it, another item
+      starts, the visitor presses Escape or the page is left. Only a voice the
+      browser marks as local is used; if none is found or speech fails, the
+      controls reset and a short status message explains why. If the browser
+      has no speech feature, the controls are not added.
 
       A search box above the list filters questions and answers as the visitor
       types. A polite live region says how many questions match, and the Clear
