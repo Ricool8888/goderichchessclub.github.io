@@ -143,7 +143,7 @@
       });
     });
 
-    // Arrow keys (and Home / End) move between the three tabs; Enter and
+    // Arrow keys (and Home / End) move between the two tabs; Enter and
     // Space are already handled by the buttons themselves.
     tabRow.addEventListener("keydown", function (event) {
       var keys = ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"];

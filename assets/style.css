@@ -964,7 +964,6 @@ a { color: var(--chess-green); }
 
 @media (min-width: 992px) {
   .newsletter-container { flex-direction: row; justify-content: space-between; text-align: left; align-items: center; }
-  .newsletter-content { max-width: 50%; }
   .newsletter-form { width: 45%; max-width: 500px; }
 }
 
@@ -1057,13 +1056,12 @@ a { color: var(--chess-green); }
 }
 
 @media (min-width: 960px) {
-  .footer-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 32px;
-  }
+  .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 959px) {
+  /* Leave room for the fixed Back to top button below the last footer line. */
+  .site-footer { padding-bottom: 144px; }
   .footer-section + .footer-section {
     padding-top: 28px;
     border-top: 1px solid var(--slate-800);

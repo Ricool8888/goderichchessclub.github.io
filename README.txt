@@ -1296,7 +1296,9 @@ SHARED SCRIPTS (assets/)
       assets/search-index.json, built by scripts/generate-search-index.mjs from
       the twelve content pages (including Privacy and Accessibility), the FAQ
       questions and answers, news posts, tournaments, calendar events from
-      assets/events.json, club closures from assets/closures.json and books.
+      assets/events.json, club closures from assets/closures.json, books and
+      the shared footer mailing list card (a search match opens
+      /#newsletter-heading on the home page).
       The home page New to the Club? guide opens /?tab=new and the Parents &
       Youth guide opens /?tab=parents, so a search match shows that guide tab
       instead of the default New to the Club? tab. An event or closure result opens
@@ -1893,8 +1895,10 @@ and layout around it can change; the words cannot.
       Index page
             - Intro paragraphs
             - Addresses of Goderich Library and Goderich Legion
-            - Mailing list card
             - Club rules
+
+      Shared footer
+            - Mailing list card (shown on every page)
 
       About Us page
             - Mandate
