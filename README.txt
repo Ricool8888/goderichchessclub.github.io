@@ -106,6 +106,8 @@ SHARED
       assets/home-tabs.js         Home page New to the Club? / Parents & Youth
                                   tabs
       assets/odometers.js         the four number odometers on the About page
+      assets/timeline.js          opens the Club History detail window on the
+                                  About page
       assets/preferences.js       Larger text and Reduce motion settings, saved
                                   in the browser; loaded in every page's <head>
       assets/theme.js             Auto / Light / Dark theme switch
@@ -250,11 +252,25 @@ index.html - Home
 
 about.html - About Us
       Four number odometers ("Club by the Numbers"), What We Offer, Mandate,
-      Vision Statement, and one profile card per board member (President,
-      Vice-President, Treasurer). Profiles are ordinary HTML: name, role and
-      a short paragraph. The page heading reads "About the Goderich Chess
-      Club", which is also the name search engines show, so keep the two in
-      step if the heading ever changes.
+      Vision Statement, one profile card per board member (President,
+      Vice-President, Treasurer), and a Club History timeline after the
+      Treasurer card. Profiles are ordinary HTML: name, role and a short
+      paragraph. The page heading reads "About the Goderich Chess Club",
+      which is also the name search engines show, so keep the two in step if
+      the heading ever changes.
+
+      The Club History timeline is written into the page from the fixed
+      milestones in scripts/render-timeline.mjs (club established January 20,
+      2026; Legion partnership July 24, 2026) and every tournament in
+      assets/tournaments.json, oldest first. A tournament uses the photos
+      from the gallery section with the same title in assets/gallery.json,
+      and shows a note instead when no photos have been added yet. Each date
+      and card is a button: clicking it opens the details in a full-screen
+      window like the gallery lightbox (assets/timeline.js), with the story,
+      tournament details, links and up to four photos. Escape, the Close
+      button or a click outside closes the window and returns focus to the
+      date. The detail blocks sit hidden in the page, so the timeline still
+      reads without JavaScript.
 
       A Listen button under the page intro reads the whole page aloud with a
       local voice from the browser (assets/read-along.js with
@@ -445,6 +461,12 @@ tournaments.html - Tournaments
       toolbar prints both tournament lists with their section headings (the
       first-timer guide stays on screen).
 
+      A tournament with photos in assets/gallery.json has a View photos link
+      in its links row, next to the results link. It opens that tournament's
+      section in the gallery (gallery#gallery-section-002 or similar). The
+      match is by title, so a new gallery section with the same title as the
+      tournament gets the link on the next deploy.
+
       The date decides which tab a card appears in, not the "status" field in
       the JSON: a card moves to Past by itself on the day after its end date.
       scripts/render-tournaments.mjs does that when the page is rebuilt, and
@@ -475,7 +497,11 @@ merch.html - Merch
 gallery.html - Gallery
       Photos grouped into sections, written into the page from
       assets/gallery.json by scripts/render-gallery.mjs during deploy. Each
-      section gets its own heading and a row of photos. The grid shows the
+      section gets its own heading, a stable anchor built from its id in the
+      JSON (#gallery-section-002 or similar) and a row of photos. The View
+      photos links on tournaments.html and the About page timeline jump to
+      that anchor; the heading lands below the sticky header and turns gold.
+      The grid shows the
       small WebP copies and loads them lazily, so a large gallery does not slow
       the page down. assets/gallery.js adds the fade-in as photos scroll into
       view and the lightbox, which opens the 1600 px WebP rather than the
@@ -866,6 +892,8 @@ To add a photo you must do BOTH steps, plus a third one for the thumbnails:
          (first time only: npm install --no-save sharp)
 
       - "id" values only need to be unique; numbering can keep counting up.
+        The section id also becomes its anchor (#gallery-section-002); the
+        photo id is not used in the page address.
       - "caption" may be "" if you do not want one.
       - "alt" describes the photo for visually impaired visitors and for
         search engines; a few words is enough.
@@ -1149,6 +1177,7 @@ SHARED SCRIPTS (assets/)
                         returns focus to the photo button on close. Loaded only
                         by merch.html.
       blog.js  faq.js  gallery.js  tournaments.js  books.js  odometers.js
+      timeline.js
                         Search, filters, collapsibles, the lightbox, the tabs
                         and the About page odometers on those pages. faq.js
                         adds the search box, result count, Clear button,
@@ -1164,7 +1193,8 @@ SHARED SCRIPTS (assets/)
                         controls plus the live count and empty message; blog.js
                         adds the Listen and Share buttons to an open post;
                         odometers.js fills and rolls the four number cards on
-                        the About page.
+                        the About page; timeline.js opens the Club History
+                        detail window on the About page.
 
       assets/vendor/ holds two third-party libraries (chessground, chess.js)
       and their stylesheets. They are served from the site instead of a CDN,
@@ -1540,6 +1570,17 @@ SHARED SCRIPTS (assets/)
       assets/odometers.js together with the structured data and badge in
       about.html.
 
+      CLUB HISTORY TIMELINE
+
+      assets/timeline.js is loaded only by about.html. The dates, cards and
+      hidden detail blocks are written by scripts/render-timeline.mjs. This
+      script copies the selected detail block into the full-screen window,
+      keeps Tab inside the window, closes on Escape, the Close button or a
+      backdrop click, and returns focus to the date that was clicked. The
+      fixed milestones live in scripts/render-timeline.mjs; tournament dates
+      and photos come from assets/tournaments.json and assets/gallery.json
+      (sections 4.5 and 4.6).
+
       These are shared, so a change here affects every page. Test on a phone
       width and in both themes before pushing.
 
@@ -1591,42 +1632,48 @@ checks pass it does this in order:
              node scripts/render-gallery.mjs
          Writes the sections and photo cards of assets/gallery.json into
          gallery.html, between the <!-- gallery:start ... --> markers.
-      10. Rebuild the posts
+      10. Rebuild the club history timeline
+             node scripts/render-timeline.mjs
+         Writes the milestones and every tournament from
+         assets/tournaments.json into about.html, between the
+         <!-- timeline:start ... --> markers. Tournament photos come from the
+         matching section in assets/gallery.json.
+      11. Rebuild the posts
              node scripts/render-posts.mjs
          Writes assets/posts.json into posts-and-news.html, between the
          <!-- posts:start ... --> markers, and their BlogPosting structured
          data between the post-schema markers.
-      11. Rebuild the announcement banner
+      12. Rebuild the announcement banner
              node scripts/render-banner.mjs
          Writes assets/banner.json into index.html, between the banner markers.
-      12. Rebuild the search index
+      13. Rebuild the search index
              node scripts/generate-search-index.mjs
          Writes assets/search-index.json from the twelve content pages, FAQ,
          posts, tournaments, calendar events, closures and book table so the
          Search & shortcuts palette can search the whole site without a
          server.
-      13. Check the data files
+      14. Check the data files
              node scripts/check-data.mjs
          Reads every JSON file the site is built from and fails the deploy on a
          missing photo file, a missing thumbnail, an impossible date, a
          duplicated id or a closure that falls on a day the club does not meet.
-      14. Stamp the offline cache version
+      15. Stamp the offline cache version
              node scripts/stamp-sw.mjs
          Hashes the files listed in sw.js PRECACHE and writes the new
          CACHE_VERSION into sw.js, so this deploy installs a fresh offline
          cache and deletes the old gcc-offline-* cache (section 4.9). Runs
          after the generators so the version matches the files actually built.
-      15. Build the published site
+      16. Build the published site
              node scripts/build-site.mjs
          Copies the pages, assets/ and the root files a browser needs into
          dist/, and that folder is what gets uploaded. The handbook, the build
          scripts, the partials and the 39 MB of camera originals in
          assets/gallery/ stay in the repository but are no longer published.
          The script fails rather than upload a site with a file missing.
-      16. Upload dist/ and deploy it to GitHub Pages.
+      17. Upload dist/ and deploy it to GitHub Pages.
 
-Steps 3-14 edit files in the deploy copy only - they do not commit anything, so
-the repository keeps its hand-written state. Step 15 only writes dist/. That
+Steps 3-15 edit files in the deploy copy only - they do not commit anything, so
+the repository keeps its hand-written state. Step 16 only writes dist/. That
 also means you never need to run any of them by hand, and you should not run
 them before committing: the dates would be wrong.
 
@@ -1651,14 +1698,18 @@ markers of their own:
             <!-- tournaments:start ... --> ... <!-- tournaments:end -->
       gallery.html
             <!-- gallery:start ... --> ... <!-- gallery:end -->
+      about.html
+            <!-- timeline:start ... --> ... <!-- timeline:end -->
       posts-and-news.html
             <!-- posts:start ... --> ... <!-- posts:end -->
             <!-- post-schema:start ... --> ... <!-- post-schema:end -->
 
 They are filled from assets/tournaments.json, assets/gallery.json and
-assets/posts.json on every deploy (section 6, steps 8 to 10), so edit the JSON,
-not the cards. The site search index (step 12) is rebuilt from the same data,
-so search results follow the JSON and the rendered pages automatically.
+assets/posts.json on every deploy (section 6, steps 8 to 11), so edit the JSON,
+not the cards. The timeline also uses the fixed milestones in
+scripts/render-timeline.mjs. The site search index (step 13) is rebuilt from the
+same data, so search results follow the JSON and the rendered pages
+automatically.
 
 The other two blocks in index.html's <head> - "SportsActivityLocation" and
 "Organization" - are hand-written, so their addresses, venue list and social
@@ -2004,10 +2055,13 @@ CLOSE THE CLUB ON A DATE
 
 ADD A TOURNAMENT
       1. Add it to assets/tournaments.json with "status": "upcoming".
-         Then run  node scripts/render-tournaments.mjs  and commit the
-         tournaments.html it rewrites. The cards are baked into that page, so
-         editing only the JSON leaves the site showing the old wording - and
-         the deploy's checks stop the publish until the page is re-rendered.
+         Then run  node scripts/render-tournaments.mjs  and
+         node scripts/render-timeline.mjs  and commit the tournaments.html and
+         about.html they rewrite. The cards and timeline are baked into those
+         pages, so editing only the JSON leaves the site showing the old
+         wording - and the deploy's checks stop the publish until the pages
+         are re-rendered. A new tournament appears on the About page timeline
+         automatically.
       2. Add a matching entry to assets/events.json so it appears on the
          calendar.
       3. Optionally add a banner with the registration deadline.
@@ -2020,7 +2074,11 @@ ADD A PHOTO TO THE GALLERY
       2. Add its entry to assets/gallery.json, filename matching exactly.
       3. Run:  node scripts/generate-gallery-thumbs.mjs
          (first time only: npm install --no-save sharp)
-      4. Commit the photo, the JSON entry and the new files in
+      4. If the photo is for a tournament section, run
+         node scripts/render-tournaments.mjs and node scripts/render-timeline.mjs
+         so the View photos links and the timeline photos follow, and commit
+         the pages they rewrite.
+      5. Commit the photo, the JSON entry and the new files in
          assets/gallery/thumbs/. Push.
 
 ADD A BOOK

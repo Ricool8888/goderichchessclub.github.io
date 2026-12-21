@@ -19,9 +19,11 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { tournamentAnchorId } from "./lib/tournament-anchor.mjs";
+import { findGallerySection, galleryAnchorId } from "./lib/gallery-anchor.mjs";
 
 const PAGE = "tournaments.html";
 const JSON_FILE = "assets/tournaments.json";
+const GALLERY_FILE = "assets/gallery.json";
 const START = "<!-- tournaments:start - generated from assets/tournaments.json by scripts/render-tournaments.mjs -->";
 const END = "<!-- tournaments:end -->";
 const checkOnly = process.argv.includes("--check");
@@ -33,6 +35,8 @@ const MONTHS = [
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const tournaments = JSON.parse(readFileSync(JSON_FILE, "utf8"));
+const rawGallery = JSON.parse(readFileSync(GALLERY_FILE, "utf8"));
+const gallery = Array.isArray(rawGallery) ? rawGallery : [];
 const page = readFileSync(PAGE, "utf8");
 
 // A tournament is upcoming until the day after it ends, then it is past. The
@@ -178,6 +182,16 @@ function card(t) {
         `                <a href="${escapeHtml(link.url)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(link.label)}</a>`
       );
     }
+  }
+
+  // A tournament with photos in the gallery gets a link straight to that
+  // gallery section. The match is by title, the same rule the About page
+  // timeline uses (scripts/lib/gallery-anchor.mjs).
+  const gallerySection = findGallerySection(gallery, t.title);
+  if (gallerySection) {
+    links.push(
+      `                <a href="gallery#${escapeHtml(galleryAnchorId(gallerySection))}" aria-label="View photos from ${escapeHtml(t.title)}">View photos</a>`
+    );
   }
 
   const timeRange = status === "upcoming" ? parseTimeRange(t.time) : null;

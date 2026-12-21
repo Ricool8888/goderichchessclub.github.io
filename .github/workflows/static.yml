@@ -58,6 +58,8 @@ jobs:
         run: node scripts/render-tournaments.mjs
       - name: Rebuild the photo gallery
         run: node scripts/render-gallery.mjs
+      - name: Rebuild the club history timeline
+        run: node scripts/render-timeline.mjs
       - name: Rebuild the posts
         run: node scripts/render-posts.mjs
       - name: Rebuild the announcement banner
