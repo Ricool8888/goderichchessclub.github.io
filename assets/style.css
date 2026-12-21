@@ -1412,8 +1412,16 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
 .calendar-grid[hidden],
 .calendar-list[hidden] { display: none; }
 .calendar-list-day { display: flex; flex-direction: column; gap: 8px; }
+.calendar-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+}
 .calendar-list-date {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   font-size: 0.9375rem;
@@ -1508,6 +1516,7 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
 .form-textarea { min-height: 120px; resize: vertical; font-family: inherit; }
 
 .existing-events-list { margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
+.day-modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .existing-event-item {
   background: var(--navy-900);
   border: 1px solid var(--slate-800);
@@ -2041,6 +2050,7 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
 .puzzle-btn:disabled { opacity: 0.45; cursor: default; }
 
 .content-card .puzzle-meta { margin: 0; font-size: 0.8125rem; color: var(--slate-300); }
+.puzzle-streak { color: var(--slate-200); font-weight: 600; }
 
 /* Side by side, the two cards share row heights (title, intro, status, board,
    buttons, rating) so both boards start at the same height. The Lichess TV
@@ -5272,7 +5282,16 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 .faq-answer-tools {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin-top: 12px;
+}
+.faq-answer-tools .btn-copy-link,
+.day-modal-actions .btn-copy-link,
+.calendar-list-head .btn-copy-link {
+  min-height: 34px;
+  padding: 6px 12px;
+  background: var(--navy-950);
 }
 
 /* Listen button for a whole guide or page (assets/read-along.js). */
@@ -5948,7 +5967,7 @@ body.share-sheet-open { overflow: hidden; }
   100% { box-shadow: 0 0 0 14px transparent; }
 }
 
-.tournament-links .btn-copy-link {
+.btn-copy-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -5968,9 +5987,9 @@ body.share-sheet-open { overflow: hidden; }
 
 .btn-copy-link svg { display: block; width: 14px; height: 14px; flex-shrink: 0; }
 
-.tournament-links .btn-copy-link:hover,
-.tournament-links .btn-copy-link:focus-visible,
-.tournament-links .btn-copy-link.is-copied {
+.btn-copy-link:hover,
+.btn-copy-link:focus-visible,
+.btn-copy-link.is-copied {
   color: var(--gold);
   border-color: var(--gold);
   background: var(--gold-10);

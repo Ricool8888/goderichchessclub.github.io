@@ -171,43 +171,12 @@
 
       var titleEl = card.querySelector(".tournament-title");
       var title = titleEl ? titleEl.textContent.trim() : "this tournament";
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn-copy-link";
-      btn.setAttribute("aria-label", "Copy link to " + title);
-      btn.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-          '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>' +
-          '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>' +
-        '</svg>' +
-        '<span class="btn-copy-link-text">Copy link</span>';
+      var btn = window.GCCCopy && window.GCCCopy.copyLinkButton ? window.GCCCopy.copyLinkButton({
+        ariaLabel: "Copy link to " + title,
+        getUrl: function () { return copyUrlForCard(card); }
+      }) : null;
 
-      var label = btn.querySelector(".btn-copy-link-text");
-      var resetTimer = 0;
-
-      function markCopied() {
-        btn.classList.add("is-copied");
-        if (label) label.textContent = "Link copied!";
-        window.clearTimeout(resetTimer);
-        resetTimer = window.setTimeout(function () {
-          btn.classList.remove("is-copied");
-          if (label) label.textContent = "Copy link";
-        }, 1600);
-      }
-
-      btn.addEventListener("click", function () {
-        var url = copyUrlForCard(card);
-        var share = window.GCCShare;
-        if (!share || !share.copyLink) return;
-        share.copyLink(url, function () {
-          markCopied();
-          if (share.showToast) share.showToast("Link copied to clipboard!");
-        }, function () {
-          if (share.showToast) share.showToast("Could not copy. Select the address bar and copy it.");
-        });
-      });
-
-      links.appendChild(btn);
+      if (btn) links.appendChild(btn);
     });
   }
 

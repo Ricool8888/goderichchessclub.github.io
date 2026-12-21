@@ -95,7 +95,8 @@ SHARED
       assets/back-to-top.js       the floating Back to top button with a
                                   reading progress ring
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
-      assets/copy.js              copy buttons and the bottom-corner toast
+      assets/copy.js              copy buttons, pill-style Copy link buttons and
+                                  the bottom-corner toast
       assets/action-feedback.js   checkmark feedback for calendar / email actions
       assets/shortcuts.js         the Search & shortcuts palette: site search
                                   plus quick shortcuts, with / to focus a page
@@ -222,6 +223,17 @@ index.html - Home
         again mutes the tones and vibration. No audio files are downloaded;
         the tones are made in the browser with the Web Audio API. Vibration is
         skipped for reduced-motion visitors. There is no board flip control.
+      - A small streak line in the puzzle's rating row shows how many daily
+        puzzles the visitor has solved in a row ("Puzzle streak: 3 days").
+        It is saved only in the visitor's browser (localStorage key
+        gcc-puzzle-streak) as the last solved local date, the Lichess puzzle
+        id and the count; no account or server is involved. A puzzle solved
+        the next day, or a new daily puzzle later the same local day, adds
+        one; a missed day starts again at 1. Pressing Solution does not count;
+        Retry lets the visitor solve it themselves. If storage is blocked the
+        streak still shows for the current visit. The privacy policy wording
+        is protected and does not mention this key yet - raise it with the
+        exec before editing the policy.
       - The page <head> carries three structured-data blocks: a
         "SportsActivityLocation" one (hand-written - its address and venue
         list have to be updated by hand, section 9), an "Organization" one
@@ -342,7 +354,11 @@ events-calendar.html - Events Calendar
       this) opens the calendar in month view on that month and shows that
       day's details at once. Closing the dialog puts focus back on that day,
       and month view is not saved as the visitor's choice. A missing or
-      impossible date is ignored.
+      impossible date is ignored. The day dialog also has a Copy link to this
+      day button; it copies a ?date=YYYY-MM-DD link for that day, which opens
+      the same way. Tab cycles between Close and Copy link inside the dialog.
+      In List view, which phones open on, each day heading has its own Copy
+      link button that copies the same ?date= link.
       Below the calendar is a short info paragraph and a link to the
       registration form. A Print calendar button beside the Add to Calendar
       buttons opens the browser's print dialog, and the printed page ends with
@@ -489,6 +505,11 @@ faq.html - FAQ
       assets/faq.js adds an Expand / Collapse all answers button above the list
       and a link icon next to each question; opening a question link
       (#faq-q-4) expands that question and scrolls it to the top.
+
+      Every answer also gets a Copy link button at the bottom, added by
+      assets/faq.js, which copies a direct link to that question
+      (/faq#faq-q-4). Opening the link expands the answer. The button is added
+      even when the browser has no speech feature.
 
       Every answer also gets a Listen button at the bottom, added by
       assets/faq.js with assets/read-aloud.js. It reads the question and answer
@@ -1207,12 +1228,14 @@ SHARED SCRIPTS (assets/)
       Each tournament card has a stable anchor id built from its JSON id (for
       example #tournament-trn-2027-01-16-winter-rapid). Copy link copies a URL
       with the matching ?tab=completed when the card is in Past Results, shows
-      "Link copied!" with a checkmark and a toast, and reuses the share script's
-      copy helpers. Opening a card link from a search result, another page or a
-      shared message selects that card's tab, scrolls to it and pulses a gold
-      outline for about 1.8 seconds (no pulse for reduced motion). Back,
-      Forward and hash changes follow the card as well; a normal tab click
-      removes the card hash from the address.
+      "Link copied!" with a checkmark and a toast. Opening a card link from a
+      search result, another page or a shared message selects that card's tab,
+      scrolls to it and pulses a gold outline for about 1.8 seconds (no pulse
+      for reduced motion). Back, Forward and hash changes follow the card as
+      well; a normal tab click removes the card hash from the address. FAQ
+      answers and calendar days use the same pill-style Copy link button built
+      by window.GCCCopy.copyLinkButton in assets/copy.js; their links are
+      #faq-q-N and ?date=YYYY-MM-DD.
 
       EXTERNAL LINK CUES
 
