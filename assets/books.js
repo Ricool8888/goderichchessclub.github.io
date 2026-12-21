@@ -110,13 +110,16 @@
 
   // Each title is a link to its cover image in the page markup, so the cover
   // opens from a keyboard or a touch screen without this script. Where the
-  // script runs, the click is caught and the cover opens in the lightbox
-  // instead; a link opened with a modifier key still goes to the image, which
-  // is what a visitor asking for a new tab expects.
+  // script runs, the link becomes a plain in-page anchor and every normal
+  // click opens the cover in the lightbox instead. This keeps right-click and
+  // modifier clicks from opening the image file directly; the HTML fallback
+  // still works when JavaScript is off.
   function initTitleLinks(rows, lightbox, beforeOpen) {
     rows.forEach(function (row) {
       var link = row.cells[0].querySelector(".book-title-link");
       if (!link) return;
+
+      link.href = "#booksTable";
 
       // These links open the cover lightbox in the page, not a new tab; keep
       // the shared external-link script from adding a new-tab cue.
@@ -126,7 +129,7 @@
       });
 
       link.addEventListener("click", function (e) {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (e.button !== 0) return;
         e.preventDefault();
         if (beforeOpen) beforeOpen();
         lightbox.open(rowTitle(row), link);

@@ -589,14 +589,22 @@
     }
 
     if (overlay) {
+      // Images ignore the pointer (assets/image-protection.js), so listen on
+      // the overlay and use the image's on-screen rectangle for double-click
+      // zoom instead of listening on the image itself.
       var lightboxImg = document.getElementById("lightboxImage");
-      if (lightboxImg) {
-        lightboxImg.addEventListener("dblclick", function (e) {
-          e.preventDefault();
-          stopSlideshow();
-          setZoom(zoomScale > 1 ? 1 : 2);
-        });
-      }
+      overlay.addEventListener("dblclick", function (e) {
+        if (!lightboxImg) return;
+        if (e.target.closest && e.target.closest("button, .lightbox-thumbs, .lightbox-caption, .lightbox-counter")) return;
+        var rect = lightboxImg.getBoundingClientRect();
+        var onImage = rect.width > 0 && rect.height > 0 &&
+          e.clientX >= rect.left && e.clientX <= rect.right &&
+          e.clientY >= rect.top && e.clientY <= rect.bottom;
+        if (!onImage) return;
+        e.preventDefault();
+        stopSlideshow();
+        setZoom(zoomScale > 1 ? 1 : 2);
+      });
 
       overlay.addEventListener("touchstart", function (e) {
         if (!overlay.classList.contains("open")) return;

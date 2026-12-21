@@ -12,7 +12,7 @@
  * pages load is in PRECACHE. Run it after changing any cached file.
  */
 const CACHE_PREFIX = "gcc-offline-";
-const CACHE_VERSION = "13e9b1a0d51e";
+const CACHE_VERSION = "064828342413";
 
 const OFFLINE_PAGES = [
   "/",
@@ -61,6 +61,7 @@ const PRECACHE = [
   "/assets/tournaments/cfc.png",
   "/assets/tournaments/google_form.png",
   "/assets/downloads/goderich-chess-club-scoresheet.pdf",
+  "/assets/image-protection.js",
   "/assets/external-links.js",
   "/assets/preferences.js",
   "/assets/theme.js",
