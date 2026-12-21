@@ -48,7 +48,7 @@ function item(photo) {
     ? `\n            <span class="gallery-item-caption">${escapeHtml(photo.caption)}</span>`
     : "";
 
-  return `          <button type="button" class="gallery-item" data-full="${escapeHtml(full)}">
+  return `          <button type="button" class="gallery-item" data-photo-id="${escapeHtml(photo.id || "")}" data-full="${escapeHtml(full)}">
             <img src="${escapeHtml(thumb)}-960.webp"
                  srcset="${escapeHtml(thumb)}-480.webp 480w, ${escapeHtml(thumb)}-960.webp 960w"
                  sizes="${SIZES}"

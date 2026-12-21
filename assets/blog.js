@@ -526,6 +526,18 @@
     return titleText;
   }
 
+  // The same title and body, with a map back to their text nodes for the
+  // sentence highlight. Falls back to getText when the helper is missing.
+  function postSpeechMap(post) {
+    if (!window.GCCReadAloud || typeof window.GCCReadAloud.mapDom !== "function" || typeof window.GCCReadAloud.joinMaps !== "function") return null;
+    var title = post.card.querySelector(".post-title");
+    var full = post.card.querySelector(".post-full");
+    return window.GCCReadAloud.joinMaps(
+      window.GCCReadAloud.mapDom(title ? [title] : []),
+      window.GCCReadAloud.mapDom(full ? [full] : [])
+    );
+  }
+
   // Listen and Share buttons sit beside the heading of an open post. Listen
   // reads the title and full text with the browser's own voice; Share uses
   // the same share menu, copy toast and checkmark as the social row, with a
@@ -551,7 +563,8 @@
         className: "post-listen-btn",
         listenLabel: "Listen to the post: " + shareTitle,
         stopLabel: "Stop reading the post: " + shareTitle,
-        getText: function () { return postSpeechText(post); }
+        getText: function () { return postSpeechText(post); },
+        getTextMap: function () { return postSpeechMap(post); }
       });
       if (readController) {
         actions.appendChild(readController.controls);

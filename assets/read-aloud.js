@@ -5,19 +5,29 @@
   //
   // The page scripts add the controls with GCCReadAloud.create(): a Listen /
   // Stop button, a Pause / Resume button (shown while something is reading or
-  // paused), and Slow / Normal / Fast speed choices. The speed is saved in the
-  // visitor's browser (localStorage) and used by every Listen control on the
-  // page. All of them use the browser's own speech feature (speechSynthesis)
-  // with a voice that the browser reports as local to the device, so no text
-  // is sent to an online voice and there are no audio files to download. Only
-  // one item reads at a time.
+  // paused), Slow / Normal / Fast speed choices, and a local voice choice when
+  // the device offers more than one usable voice. All of them use the
+  // browser's own speech feature (speechSynthesis) with a voice that the
+  // browser reports as local to the device, so no text is sent to an online
+  // voice and there are no audio files to download. Only one item reads at a
+  // time. The speed is saved in the browser as gcc-read-aloud-speed and the
+  // voice choice as gcc-read-aloud-voice; every Listen control on the page
+  // shares both choices.
   //
   // The Listen button changes to Stop while it reads. Reading stops when that
   // item closes, another item starts, the visitor presses Escape or leaves the
   // page. Pause keeps the reading place so Resume can continue from the same
-  // word. Speed changes apply to the current reading from the last word the
-  // browser reported. If the browser has not reported a word, Pause, Resume
-  // and speed changes start again from the start.
+  // word. Speed or voice changes apply to the current reading from the last
+  // word the browser reported. If the browser has not reported a word, Pause,
+  // Resume, speed changes and voice changes start again from the start.
+  //
+  // Where the browser reports word positions and supports the CSS Custom
+  // Highlight API, the sentence being read is highlighted while the voice
+  // speaks. The highlight is painted by the browser and does not change the
+  // page text. Browsers without either feature still read aloud, without a
+  // sentence highlight. A highlight is only shown after the browser reports a
+  // real word position, so nothing is marked if the browser does not report
+  // positions or the text map has changed.
   //
   // If the browser has no speech feature, supported is false and no controls
   // are added. If no local voice is found, or speech fails, the controls
@@ -27,15 +37,19 @@
   var Utterance = window.SpeechSynthesisUtterance;
   var supported = !!(synth && Utterance && typeof synth.speak === "function");
   var SPEED_KEY = "gcc-read-aloud-speed";
+  var VOICE_KEY = "gcc-read-aloud-voice";
+  var HIGHLIGHT_NAME = "gcc-read-aloud";
   var SPEEDS = {
     slow: 0.8,
     normal: 1,
     fast: 1.25
   };
   var SPEED_ORDER = ["slow", "normal", "fast"];
+  var BLOCK_TAGS = /^(p|div|li|ul|ol|h[1-6]|section|article|aside|blockquote|tr|td|th|dt|dd|br|figure|figcaption)$/;
   var active = null;
   var controllers = [];
   var speed = "normal";
+  var voiceChoice = null;
   var messageEl = null;
   var messageTimer = 0;
   var VOICE_WAIT_TRIES = 10;
@@ -43,6 +57,10 @@
 
   function speedName(value) {
     return value === "slow" || value === "normal" || value === "fast" ? value : null;
+  }
+
+  function validVoiceKey(value) {
+    return typeof value === "string" && value.length > 0 && value.length <= 400 ? value : null;
   }
 
   function loadSpeed() {
@@ -60,6 +78,20 @@
     } catch (e) { /* storage unavailable: keep this visit's choice */ }
   }
 
+  function loadVoice() {
+    var saved = null;
+    try {
+      saved = window.localStorage.getItem(VOICE_KEY);
+    } catch (e) { /* storage unavailable: use the default local voice */ }
+    voiceChoice = validVoiceKey(saved);
+  }
+
+  function saveVoice(value) {
+    try {
+      window.localStorage.setItem(VOICE_KEY, value);
+    } catch (e) { /* storage unavailable: keep this visit's choice */ }
+  }
+
   function cleanText(text) {
     return String(text || "").replace(/\s+/g, " ").trim();
   }
@@ -70,6 +102,259 @@
     if (!lead) return body;
     if (!body) return lead;
     return /[.!?]$/.test(lead) ? lead + " " + body : lead + ". " + body;
+  }
+
+  // Map the readable text under some root elements back to the text nodes it
+  // came from. The returned text matches the old visible-text cleaning: runs
+  // of spaces become one space, blocks are separated by a space, and arrows
+  // can be replaced with a space for guides. chars[i] is the text node and
+  // offset for text[i], or null for a space. breaks holds the text offsets
+  // where one block ends and the next begins. Nothing in the page is changed.
+  function buildDomMap(roots, options) {
+    options = options || {};
+    var blockTags = options.blockTags || BLOCK_TAGS;
+    var replaceArrows = !!options.replaceArrows;
+    var out = [];
+    var chars = [];
+    var breaks = [];
+
+    function isSpaceChar(ch) {
+      if (replaceArrows) {
+        var code = ch.charCodeAt(0);
+        if (code >= 0x2190 && code <= 0x2193) return true;
+      }
+      return /\s/.test(ch);
+    }
+
+    function addSpace() {
+      if (out.length && out[out.length - 1] !== " ") {
+        out.push(" ");
+        chars.push(null);
+      }
+    }
+
+    function shouldSkip(node) {
+      var tag = node.tagName.toLowerCase();
+      if (tag === "script" || tag === "style" || tag === "noscript" || tag === "template") return true;
+      if (node.getAttribute("aria-hidden") === "true") return true;
+      if (node.hasAttribute("data-read-along-skip")) return true;
+      if (node.hasAttribute("data-read-along-slot")) return true;
+      if (node.hidden) return true;
+      if (typeof options.skip === "function" && options.skip(node)) return true;
+      return false;
+    }
+
+    function walk(node) {
+      if (node.nodeType === 3) {
+        var value = node.nodeValue || "";
+        for (var i = 0; i < value.length; i++) {
+          var ch = value.charAt(i);
+          if (isSpaceChar(ch)) {
+            addSpace();
+          } else {
+            out.push(ch);
+            chars.push({ node: node, offset: i });
+          }
+        }
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      if (shouldSkip(node)) return;
+      var tag = node.tagName.toLowerCase();
+      var block = blockTags.test(tag);
+      if (block) {
+        addSpace();
+        breaks.push(out.length);
+      }
+      for (var child = node.firstChild; child; child = child.nextSibling) walk(child);
+      if (block) {
+        addSpace();
+        breaks.push(out.length);
+      }
+    }
+
+    (roots || []).forEach(function (root) {
+      if (!root) return;
+      if (root.nodeType === 1 || root.nodeType === 9 || root.nodeType === 11) walk(root);
+    });
+
+    while (out.length && out[out.length - 1] === " ") {
+      out.pop();
+      chars.pop();
+    }
+
+    var cleanBreaks = [];
+    breaks.forEach(function (pos) {
+      if (pos > 0 && pos < out.length) cleanBreaks.push(pos);
+    });
+    cleanBreaks.sort(function (a, b) { return a - b; });
+    var uniqueBreaks = [];
+    cleanBreaks.forEach(function (pos) {
+      if (uniqueBreaks[uniqueBreaks.length - 1] !== pos) uniqueBreaks.push(pos);
+    });
+
+    return { text: out.join(""), chars: chars, breaks: uniqueBreaks };
+  }
+
+  function joinTextMaps(lead, body) {
+    var empty = { text: "", chars: [], breaks: [] };
+    lead = lead || empty;
+    body = body || empty;
+    if (!lead.text) return body;
+    if (!body.text) return lead;
+    var sep = /[.!?]$/.test(lead.text) ? " " : ". ";
+    var chars = (lead.chars || []).slice();
+    for (var i = 0; i < sep.length; i++) chars.push(null);
+    var offset = lead.text.length + sep.length;
+    var breaks = (lead.breaks || []).slice();
+    (body.breaks || []).forEach(function (pos) { breaks.push(pos + offset); });
+    breaks.sort(function (a, b) { return a - b; });
+    var unique = [];
+    breaks.forEach(function (pos) {
+      if (unique[unique.length - 1] !== pos) unique.push(pos);
+    });
+    return {
+      text: lead.text + sep + body.text,
+      chars: chars.concat(body.chars || []),
+      breaks: unique
+    };
+  }
+
+  function highlightSupported() {
+    return !!(window.CSS && window.CSS.highlights && typeof window.Highlight === "function");
+  }
+
+  function clearHighlight() {
+    if (!highlightSupported()) return;
+    try {
+      window.CSS.highlights.delete(HIGHLIGHT_NAME);
+    } catch (e) { /* ignore */ }
+  }
+
+  // Common short forms that end with a period but do not end a sentence.
+  function isAbbreviationEnd(text, index) {
+    var start = index;
+    while (start > 0 && !/\s/.test(text.charAt(start - 1))) start--;
+    var token = text.slice(start, index + 1).replace(/^[^a-z0-9]+/i, "").toLowerCase();
+    if (!token || token.charAt(token.length - 1) !== ".") return false;
+    if (/^(?:[a-z]\.){2,}$/.test(token)) return true;
+    if (/^[a-z]\.$/.test(token)) return true;
+    return /^(?:mr|mrs|ms|dr|prof|st|vs|v|no|nos|jr|sr|rev|gen|col|lt|sgt|capt|approx|fig|dept|est|al)\.$/.test(token);
+  }
+
+  // Split the mapped text into sentence ranges using the block breaks and the
+  // ends of sentences (. ! ? followed by a space, with any closing quote or
+  // bracket after the punctuation kept in the sentence).
+  function buildSentences(map) {
+    if (!map || !map.text) return [];
+    var text = map.text;
+    var len = text.length;
+    var cuts = [0, len];
+    function addCut(pos) {
+      if (pos > 0 && pos < len) cuts.push(pos);
+    }
+    (map.breaks || []).forEach(addCut);
+    for (var i = 0; i < len; i++) {
+      var ch = text.charAt(i);
+      if (ch === "." || ch === "!" || ch === "?") {
+        if (ch === "." && isAbbreviationEnd(text, i)) continue;
+        var j = i + 1;
+        while (j < len && /["'”’)\]}»]/.test(text.charAt(j))) j++;
+        if (j < len && /\s/.test(text.charAt(j))) {
+          while (j < len && /\s/.test(text.charAt(j))) j++;
+          addCut(j);
+        }
+      }
+    }
+    cuts.sort(function (a, b) { return a - b; });
+    var unique = [];
+    cuts.forEach(function (pos) {
+      if (unique[unique.length - 1] !== pos) unique.push(pos);
+    });
+    var sentences = [];
+    for (var k = 0; k < unique.length - 1; k++) {
+      var start = unique[k];
+      var end = unique[k + 1];
+      while (start < end && /\s/.test(text.charAt(start))) start++;
+      while (end > start && /\s/.test(text.charAt(end - 1))) end--;
+      if (end > start) sentences.push({ start: start, end: end });
+    }
+    if (!sentences.length && len) sentences.push({ start: 0, end: len });
+    return sentences;
+  }
+
+  function sentenceAt(token, index) {
+    var sentences = token.sentences;
+    if (!sentences || !sentences.length) return null;
+    var chosen = sentences[0];
+    for (var i = 0; i < sentences.length; i++) {
+      if (index >= sentences[i].start) chosen = sentences[i];
+      else break;
+    }
+    return chosen;
+  }
+
+  function rangeForSentence(token, sentence) {
+    var chars = token.textMap && token.textMap.chars;
+    if (!chars) return null;
+    var startPos = null;
+    var endPos = null;
+    for (var i = sentence.start; i < sentence.end; i++) {
+      if (chars[i]) { startPos = chars[i]; break; }
+    }
+    for (var j = sentence.end - 1; j >= sentence.start; j--) {
+      if (chars[j]) { endPos = chars[j]; break; }
+    }
+    if (!startPos || !endPos) return null;
+    if (!startPos.node || !startPos.node.isConnected || !endPos.node || !endPos.node.isConnected) return null;
+    var range = document.createRange();
+    try {
+      range.setStart(startPos.node, startPos.offset);
+      range.setEnd(endPos.node, endPos.offset + 1);
+    } catch (e) {
+      return null;
+    }
+    return range.collapsed ? null : range;
+  }
+
+  // Search decorations can replace text nodes with marks while a reading is
+  // active. Build the map again if the current sentence's nodes are gone; the
+  // spoken text must stay the same.
+  function refreshTextMap(token) {
+    if (!token || typeof token.controller.getTextMap !== "function") return false;
+    var fresh = null;
+    try {
+      fresh = token.controller.getTextMap();
+    } catch (e) {
+      return false;
+    }
+    if (!fresh || fresh.text !== token.text || !fresh.chars || fresh.chars.length !== token.text.length) return false;
+    token.textMap = fresh;
+    token.sentences = buildSentences(fresh);
+    return true;
+  }
+
+  function updateHighlight(token) {
+    if (!token || active !== token || !token.textMap || !token.boundarySeen || !highlightSupported()) return;
+    var sentence = sentenceAt(token, token.boundaryIndex);
+    if (!sentence) {
+      clearHighlight();
+      return;
+    }
+    var range = rangeForSentence(token, sentence);
+    if (!range && refreshTextMap(token)) {
+      sentence = sentenceAt(token, token.boundaryIndex);
+      range = sentence ? rangeForSentence(token, sentence) : null;
+    }
+    if (!range) {
+      clearHighlight();
+      return;
+    }
+    try {
+      window.CSS.highlights.set(HIGHLIGHT_NAME, new window.Highlight(range));
+    } catch (e) {
+      clearHighlight();
+    }
   }
 
   function showMessage(message) {
@@ -99,11 +384,43 @@
     }
   }
 
-  // Only a voice the browser marks as local is used. Some browsers load their
-  // voice list a moment after the page opens, so startWhenReady waits briefly
-  // when the list is still empty.
+  function pageLang() {
+    return String(document.documentElement.lang || "en").toLowerCase().replace("_", "-");
+  }
+
+  function voiceKey(voice) {
+    return String(voice.voiceURI || voice.name || "") + "|" + String(voice.lang || "");
+  }
+
+  function voiceLabel(voice) {
+    var name = String(voice.name || voice.voiceURI || "Voice");
+    var lang = String(voice.lang || "");
+    return lang ? name + " (" + lang + ")" : name;
+  }
+
+  // Only voices the browser marks as local, in the page language or a dialect
+  // of its base language, are offered and used. Online voices are never used.
+  function usableLocalVoices(voices) {
+    var lang = pageLang();
+    var base = lang.split("-")[0];
+    return (voices || []).filter(function (voice) {
+      if (!voice || !voice.localService) return false;
+      var voiceLang = String(voice.lang || "").toLowerCase().replace("_", "-");
+      return voiceLang === lang || voiceLang.split("-")[0] === base;
+    });
+  }
+
+  function findVoiceByKey(voices, key) {
+    if (!key) return null;
+    for (var i = 0; i < voices.length; i++) {
+      var voice = voices[i];
+      if (voice && voiceKey(voice) === key) return voice;
+    }
+    return null;
+  }
+
   function pickLocalVoice(voices) {
-    var lang = String(document.documentElement.lang || "en").toLowerCase().replace("_", "-");
+    var lang = pageLang();
     var base = lang.split("-")[0];
     var localMatch = null;
     var localBase = null;
@@ -118,6 +435,37 @@
       if (!localBase && voiceLang.split("-")[0] === base) localBase = voice;
     }
     return localMatch || localBase;
+  }
+
+  function selectedVoice(voices) {
+    var available = usableLocalVoices(voices);
+    var saved = findVoiceByKey(available, voiceChoice);
+    if (saved) return saved;
+    return pickLocalVoice(available);
+  }
+
+  function refreshVoiceControls() {
+    var available = usableLocalVoices(getVoices());
+    var current = selectedVoice(getVoices());
+    controllers.forEach(function (controller) {
+      if (!controller.voiceField || !controller.voiceSelect) return;
+      var select = controller.voiceSelect;
+      var show = available.length > 1;
+      controller.voiceField.hidden = !show;
+      var signature = available.map(voiceKey).join("\n");
+      if (select._voiceSignature !== signature) {
+        select.innerHTML = "";
+        available.forEach(function (voice) {
+          var option = document.createElement("option");
+          option.value = voiceKey(voice);
+          option.textContent = voiceLabel(voice);
+          select.appendChild(option);
+        });
+        select._voiceSignature = signature;
+      }
+      select.value = current ? voiceKey(current) : "";
+      select.disabled = !show;
+    });
   }
 
   function syncSpeedButtons() {
@@ -189,6 +537,7 @@
   function finish(token) {
     if (active !== token) return;
     active = null;
+    clearHighlight();
     clearUtterance(token);
     token.paused = false;
     token.nativePaused = false;
@@ -202,6 +551,7 @@
   }
 
   function halt() {
+    clearHighlight();
     if (!active) return;
     var previous = active;
     active = null;
@@ -233,7 +583,11 @@
         if (active !== token) return;
         if (event && typeof event.charIndex === "number") {
           var index = token.offset + event.charIndex;
-          if (index >= 0) token.boundaryIndex = Math.min(token.text.length, index);
+          if (index >= 0) {
+            token.boundaryIndex = Math.min(token.text.length, index);
+            token.boundarySeen = true;
+            updateHighlight(token);
+          }
         }
       };
       utterance.onend = function () {
@@ -255,9 +609,10 @@
   function startWhenReady(token, attempt, startIndex) {
     if (active !== token || token.paused) return;
     var voices = getVoices();
-    var voice = token.voice || pickLocalVoice(voices);
+    var voice = token.voice || selectedVoice(voices);
     if (voice) {
       token.voice = voice;
+      refreshVoiceControls();
       queueSpeech(token, voice, startIndex === undefined ? token.boundaryIndex : startIndex);
       return;
     }
@@ -358,6 +713,24 @@
     restartAt(token, token.boundaryIndex);
   }
 
+  function applyVoiceToActive(token) {
+    if (!token || active !== token) return;
+    var voices = getVoices();
+    var nextVoice = selectedVoice(voices);
+    if (token.paused) {
+      // Stay paused. Release a native pause so Resume starts with the new voice.
+      if (token.nativePaused) {
+        token.nativePaused = false;
+        clearUtterance(token);
+        cancelSpeech();
+      }
+      token.voice = nextVoice;
+      return;
+    }
+    token.voice = nextVoice;
+    restartAt(token, token.boundaryIndex);
+  }
+
   function setSpeed(next, persist) {
     if (!speedName(next) || next === speed) return;
     speed = next;
@@ -367,8 +740,18 @@
   }
 
   function speak(controller) {
-    var text = cleanText(controller.getText());
+    var map = null;
+    if (typeof controller.getTextMap === "function") {
+      try {
+        map = controller.getTextMap();
+      } catch (e) {
+        map = null;
+      }
+    }
+    var text = cleanText(map && map.text ? map.text : controller.getText());
     if (!text) return;
+
+    var textMap = map && map.text === text && map.chars && map.chars.length === text.length ? map : null;
 
     // Starting a new item stops whatever was reading before it.
     halt();
@@ -377,13 +760,16 @@
       controller: controller,
       utterance: null,
       text: text,
+      textMap: textMap,
+      sentences: textMap ? buildSentences(textMap) : [],
       timer: 0,
       voice: null,
       offset: 0,
       boundaryIndex: 0,
       pauseIndex: 0,
       paused: false,
-      nativePaused: false
+      nativePaused: false,
+      boundarySeen: false
     };
     active = token;
     paint(controller, "playing");
@@ -442,18 +828,40 @@
       speedButtons.push(speedBtn);
     });
 
+    var voiceField = document.createElement("label");
+    voiceField.className = "listen-voice";
+    voiceField.hidden = true;
+    voiceField.title = "Reading voice";
+    var voiceLabelEl = document.createElement("span");
+    voiceLabelEl.className = "listen-voice-label";
+    voiceLabelEl.textContent = "Voice";
+    var voiceSelectWrap = document.createElement("span");
+    voiceSelectWrap.className = "listen-voice-select-wrap";
+    var voiceSelect = document.createElement("select");
+    voiceSelect.className = "listen-voice-select";
+    voiceSelect.setAttribute("aria-label", "Reading voice");
+    voiceSelect.title = "Choose a voice on this device";
+    voiceSelect.disabled = true;
+    voiceSelectWrap.appendChild(voiceSelect);
+    voiceField.appendChild(voiceLabelEl);
+    voiceField.appendChild(voiceSelectWrap);
+
     wrap.appendChild(btn);
     wrap.appendChild(pauseBtn);
     wrap.appendChild(speedGroup);
+    wrap.appendChild(voiceField);
 
     var controller = {
       button: btn,
       controls: wrap,
       pauseButton: pauseBtn,
       speedButtons: speedButtons,
+      voiceField: voiceField,
+      voiceSelect: voiceSelect,
       listenLabel: options.listenLabel || "Listen",
       stopLabel: options.stopLabel || "Stop",
       getText: typeof options.getText === "function" ? options.getText : function () { return ""; },
+      getTextMap: typeof options.getTextMap === "function" ? options.getTextMap : null,
       isPlaying: function () {
         return !!(active && active.controller === controller);
       },
@@ -463,6 +871,7 @@
     };
 
     controllers.push(controller);
+    refreshVoiceControls();
     paint(controller, "idle");
 
     btn.addEventListener("click", function () {
@@ -474,21 +883,51 @@
       if (active.paused) resumeReading(active);
       else pauseReading(active);
     });
+    voiceSelect.addEventListener("change", function () {
+      var key = validVoiceKey(voiceSelect.value);
+      if (!key) return;
+      voiceChoice = key;
+      saveVoice(key);
+      refreshVoiceControls();
+      if (active) applyVoiceToActive(active);
+    });
     return controller;
   }
 
   loadSpeed();
+  loadVoice();
+  refreshVoiceControls();
+
+  if (supported && synth) {
+    if (typeof synth.addEventListener === "function") {
+      synth.addEventListener("voiceschanged", refreshVoiceControls);
+    } else {
+      var earlierVoicesChanged = synth.onvoiceschanged;
+      synth.onvoiceschanged = function () {
+        if (typeof earlierVoicesChanged === "function") earlierVoicesChanged();
+        refreshVoiceControls();
+      };
+    }
+  }
 
   window.addEventListener("storage", function (event) {
-    if (event.key !== SPEED_KEY && event.key !== null) return;
-    setSpeed(speedName(event.newValue) || "normal", false);
+    if (event.key === SPEED_KEY || event.key === null) {
+      setSpeed(speedName(event.newValue) || "normal", false);
+    }
+    if (event.key === VOICE_KEY || event.key === null) {
+      voiceChoice = event.key === null ? null : validVoiceKey(event.newValue);
+      refreshVoiceControls();
+      if (active) applyVoiceToActive(active);
+    }
   });
 
   window.GCCReadAloud = {
     supported: supported,
     create: create,
     stop: halt,
-    joinSentence: joinSentence
+    joinSentence: joinSentence,
+    mapDom: buildDomMap,
+    joinMaps: joinTextMaps
   };
 
   window.addEventListener("pagehide", halt);

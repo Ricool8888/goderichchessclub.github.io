@@ -77,7 +77,11 @@
       className: "read-along-btn",
       listenLabel: title ? "Listen to " + what + ": " + title : "Listen to " + what,
       stopLabel: title ? "Stop reading " + what + ": " + title : "Stop reading " + what,
-      getText: function () { return textFrom(container); }
+      getText: function () { return textFrom(container); },
+      getTextMap: function () {
+        if (typeof window.GCCReadAloud.mapDom !== "function") return null;
+        return window.GCCReadAloud.mapDom([container], { blockTags: BLOCK_TAGS, replaceArrows: true });
+      }
     });
     if (!controller) return;
 
