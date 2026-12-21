@@ -1,32 +1,39 @@
 (function () {
   "use strict";
 
-  // Home page welcome panel: switches between the Mailing List card and the
-  // New to the Club? guide. The markup works without this script - both panels
-  // simply stay visible - and the script hides the panel that is not selected
-  // and draws the sliding gold thumb.
+  // Home page welcome panel: switches between the Mailing List card, the
+  // New to the Club? guide and the Parents & Youth guide. The markup works
+  // without this script - all three panels simply stay visible - and the
+  // script hides the panel that is not selected and draws the sliding gold
+  // thumb.
   //
-  // The open panel is kept in the page address as ?tab=new (Mailing List
-  // removes the parameter). Old #new-to-the-club links still open the guide
-  // and are tidied to the query form.
+  // The open panel is kept in the page address as ?tab=new or ?tab=parents
+  // (Mailing List removes the parameter). Old #new-to-the-club and
+  // #parents-and-youth links still open their guide and are tidied to the
+  // query form.
 
   var state = { activeTab: "mailing" };
-  var TAB_NAMES = ["mailing", "new"];
-  var TAB_IDS = { mailing: "homeTabMailing", new: "homeTabNew" };
-  var PANEL_IDS = { mailing: "homePanelMailing", new: "homePanelNew" };
+  var TAB_NAMES = ["mailing", "new", "parents"];
+  var PANEL_IDS = { mailing: "homePanelMailing", new: "homePanelNew", parents: "homePanelParents" };
+  var LEGACY_HASHES = { "new-to-the-club": "new", "parents-and-youth": "parents" };
   var tabRow = null;
   var tabThumb = null;
   var tabs = [];
 
   function isTabName(name) {
-    return name === "mailing" || name === "new";
+    return TAB_NAMES.indexOf(name) !== -1;
+  }
+
+  function tabFromHash(hash) {
+    var key = String(hash || "").replace(/^#/, "");
+    return LEGACY_HASHES[key] || null;
   }
 
   function tabFromLocation() {
     var params = new URLSearchParams(window.location.search);
     var tab = params.get("tab");
     if (!isTabName(tab)) {
-      tab = window.location.hash === "#new-to-the-club" ? "new" : "mailing";
+      tab = tabFromHash(window.location.hash) || "mailing";
     }
     return tab;
   }
@@ -56,7 +63,7 @@
     else params.set("tab", name);
 
     var hash = window.location.hash;
-    if (hash === "#new-to-the-club") hash = "";
+    if (tabFromHash(hash)) hash = "";
     var query = params.toString();
     return window.location.pathname + (query ? "?" + query : "") + hash;
   }
@@ -108,6 +115,21 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateTabThumb);
   }
 
+  function scrollToWelcome() {
+    // A shared or old hash link should land on the welcome panel, not at the
+    // top of the page with the guide below the fold. Wait a frame so the panel
+    // is shown and laid out first.
+    var section = document.getElementById("new-to-the-club");
+    if (!section || typeof section.scrollIntoView !== "function") return;
+    window.requestAnimationFrame(function () {
+      try {
+        section.scrollIntoView({ block: "start", behavior: "instant" });
+      } catch (e) {
+        try { section.scrollIntoView(true); } catch (e2) {}
+      }
+    });
+  }
+
   function init() {
     tabRow = document.querySelector(".welcome-tabs");
     tabs = tabRow ? Array.prototype.slice.call(tabRow.querySelectorAll(".tab-btn")) : [];
@@ -123,8 +145,8 @@
       });
     });
 
-    // Arrow keys (and Home / End) move between the two tabs; Enter and Space
-    // are already handled by the buttons themselves.
+    // Arrow keys (and Home / End) move between the three tabs; Enter and
+    // Space are already handled by the buttons themselves.
     tabRow.addEventListener("keydown", function (event) {
       var keys = ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"];
       if (keys.indexOf(event.key) === -1) return;
@@ -146,32 +168,25 @@
       selectTab(tabFromLocation());
     });
     window.addEventListener("hashchange", function () {
-      if (window.location.hash === "#new-to-the-club") selectTab("new");
+      var hashTab = tabFromHash(window.location.hash);
+      if (hashTab) {
+        selectTab(hashTab);
+        writeTabUrl(hashTab, false);
+        scrollToWelcome();
+      }
     });
 
     var params = new URLSearchParams(window.location.search);
-    var openedByLink = params.get("tab") === "new" || window.location.hash === "#new-to-the-club";
+    var queryTab = params.get("tab");
+    var hashTab = tabFromHash(window.location.hash);
+    var openedByLink = (isTabName(queryTab) && queryTab !== "mailing") || !!hashTab;
     var initialTab = tabFromLocation();
     selectTab(initialTab);
-    if (window.location.hash === "#new-to-the-club") {
-      // Tidy the old hash link into the query-string form.
+    if (hashTab) {
+      // Tidy an old hash link into the query-string form.
       writeTabUrl(initialTab, false);
     }
-    if (openedByLink) {
-      // A shared link (/?tab=new or #new-to-the-club) should land on the
-      // welcome panel, not at the top of the page with the guide below the
-      // fold. Wait a frame so the panel is shown and laid out first.
-      var section = document.getElementById("new-to-the-club");
-      if (section && typeof section.scrollIntoView === "function") {
-        window.requestAnimationFrame(function () {
-          try {
-            section.scrollIntoView({ block: "start", behavior: "instant" });
-          } catch (e) {
-            try { section.scrollIntoView(true); } catch (e2) {}
-          }
-        });
-      }
-    }
+    if (openedByLink) scrollToWelcome();
   }
 
   init();

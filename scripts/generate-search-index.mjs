@@ -3,9 +3,9 @@
  * Builds assets/search-index.json, the small offline index used by the
  * site-wide search in the shortcut palette (assets/shortcuts.js).
  *
- * It indexes the twelve content pages, the home page New to the Club? guide,
- * every FAQ question/answer, every news post, every tournament card and every
- * book in the price table. Everything comes from files already in the
+ * It indexes the twelve content pages, the two home page guides (New to the
+ * Club? and Parents & Youth), every FAQ question/answer, every news post,
+ * every tournament card and every book in the price table. Everything comes from files already in the
  * repository, so no server is needed.
  *
  * Run from the repository root:
@@ -132,21 +132,38 @@ for (const [file, url] of PAGES) {
   });
 }
 
-// Home page guide: a separate entry so a search match opens the New to the
-// Club? tab instead of the Mailing List tab on the home page.
+// Home page guides: a separate entry for each so a search match opens its tab
+// instead of the Mailing List tab on the home page.
 const homeHtml = readFileSync("index.html", "utf8");
-const guideMarker = homeHtml.indexOf('class="welcome-panel welcome-guide"');
-const guideStart = guideMarker === -1 ? -1 : homeHtml.lastIndexOf("<", guideMarker);
-const guideEnd = guideStart === -1 ? -1 : homeHtml.indexOf("</section>", guideStart);
-let guideCount = 0;
-if (guideStart !== -1 && guideEnd !== -1) {
-  const guideText = toText(homeHtml.slice(guideStart, guideEnd));
-  guideCount = 1;
+const HOME_GUIDES = [
+  { id: "homePanelNew", title: "New to the Club?", url: "/?tab=new" },
+  { id: "homePanelParents", title: "Parents & Youth", url: "/?tab=parents" },
+];
+
+function homeGuideText(id) {
+  const marker = 'id="' + id + '"';
+  const markerIndex = homeHtml.indexOf(marker);
+  if (markerIndex === -1) return "";
+  const start = homeHtml.lastIndexOf("<", markerIndex);
+  if (start === -1) return "";
+  const nextPanel = homeHtml.indexOf('<div class="welcome-panel', start + 1);
+  const sectionEnd = homeHtml.indexOf("</section>", start);
+  let end = sectionEnd === -1 ? homeHtml.length : sectionEnd;
+  if (nextPanel !== -1 && nextPanel < end) end = nextPanel;
+  return toText(homeHtml.slice(start, end));
+}
+
+for (const guide of HOME_GUIDES) {
+  const guideText = homeGuideText(guide.id);
+  if (!guideText) {
+    console.error("generate-search-index: no home page panel found for " + guide.id);
+    process.exit(1);
+  }
   add({
     type: "page",
-    title: "New to the Club?",
+    title: guide.title,
     meta: "Home page guide",
-    url: "/?tab=new",
+    url: guide.url,
     text: guideText,
   });
 }
@@ -254,5 +271,5 @@ if (CHECK) {
 writeFileSync(OUT, output);
 console.log(
   `search-index: wrote ${entries.length} entries to ${OUT} ` +
-    `(${PAGES.length} pages, ${guideCount ? "1 guide, " : ""}${faqCount} FAQ, ${posts.length} posts, ${tournaments.length} tournaments, ${bookCount} books)`
+    `(${PAGES.length} pages, ${HOME_GUIDES.length} guides, ${faqCount} FAQ, ${posts.length} posts, ${tournaments.length} tournaments, ${bookCount} books)`
 );

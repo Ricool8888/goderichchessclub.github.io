@@ -369,6 +369,7 @@
     state.posts.forEach(function (post) {
       var show = matches(post);
       var wasHidden = post.card.hidden;
+      if (!show && post.readController && post.readController.isPlaying()) post.readController.stop();
       post.card.hidden = !show;
 
       if (show) {
@@ -514,10 +515,23 @@
     return base + "#" + encodeURIComponent(id);
   }
 
-  // A Share button sits beside the heading of an open post. It uses the same
-  // share menu, copy toast and checkmark feedback as the social row, but its
-  // shared link points straight at that post.
-  function buildPostShare(post) {
+  function postSpeechText(post) {
+    var title = post.card.querySelector(".post-title");
+    var full = post.card.querySelector(".post-full");
+    var titleText = title ? title.textContent : "";
+    var bodyText = full ? full.textContent : "";
+    if (window.GCCReadAloud && window.GCCReadAloud.joinSentence) {
+      return window.GCCReadAloud.joinSentence(titleText, bodyText);
+    }
+    return titleText;
+  }
+
+  // Listen and Share buttons sit beside the heading of an open post. Listen
+  // reads the title and full text with the browser's own voice; Share uses
+  // the same share menu, copy toast and checkmark as the social row, with a
+  // link that points straight at that post. Both buttons stay hidden while
+  // the post is closed.
+  function buildPostActions(post) {
     var title = post.card.querySelector(".post-title");
     if (!title) return;
     var link = title.querySelector("a");
@@ -528,9 +542,25 @@
     title.parentNode.insertBefore(row, title);
     row.appendChild(title);
 
+    var actions = document.createElement("div");
+    actions.className = "post-actions";
+    actions.hidden = true;
+
+    if (window.GCCReadAloud && window.GCCReadAloud.supported) {
+      var readController = window.GCCReadAloud.create({
+        className: "post-listen-btn",
+        listenLabel: "Listen to the post: " + shareTitle,
+        stopLabel: "Stop reading the post: " + shareTitle,
+        getText: function () { return postSpeechText(post); }
+      });
+      if (readController) {
+        actions.appendChild(readController.button);
+        post.readController = readController;
+      }
+    }
+
     var wrap = document.createElement("span");
     wrap.className = "share-wrap post-share-wrap";
-    wrap.hidden = true;
 
     var btn = document.createElement("button");
     btn.type = "button";
@@ -545,14 +575,15 @@
       '</svg>' +
       '<span class="post-share-label">Share</span>';
     wrap.appendChild(btn);
-    row.appendChild(wrap);
+    actions.appendChild(wrap);
+    row.appendChild(actions);
 
     if (window.GCCShare && typeof window.GCCShare.attach === "function") {
       post.shareController = window.GCCShare.attach(btn, function () {
         return { title: shareTitle, url: postUrl(post.id) };
       });
     }
-    post.shareWrap = wrap;
+    post.actionsWrap = actions;
     post.shareButton = btn;
   }
 
@@ -667,9 +698,10 @@
         post.button.textContent = open ? "Show less \u2191" : "Read more \u2192";
       }
 
-      if (post.shareWrap) post.shareWrap.hidden = !open;
+      if (post.actionsWrap) post.actionsWrap.hidden = !open;
       if (!open) {
         if (post.shareController) post.shareController.close();
+        if (post.readController) post.readController.stop();
         if (post.shareButton) post.shareButton.setAttribute("aria-expanded", "false");
       }
     });
@@ -679,7 +711,7 @@
     state.posts = readPosts();
     applyUrlState();
 
-    state.posts.forEach(buildPostShare);
+    state.posts.forEach(buildPostActions);
 
     state.posts.forEach(function (post) {
       if (!post.button) return;
