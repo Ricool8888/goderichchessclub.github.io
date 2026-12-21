@@ -102,13 +102,16 @@ SHARED
                                   search box (or open the palette) and Escape
                                   to clear or close
       assets/spotlight.js         card border glow that follows the pointer
-      assets/home-tabs.js         Home page Mailing List / New to the Club? tabs
+      assets/home-tabs.js         Home page Mailing List / New to the Club? /
+                                  Parents & Youth tabs
       assets/odometers.js         the four number odometers on the About page
       assets/preferences.js       Larger text and Reduce motion settings, saved
                                   in the browser; loaded in every page's <head>
       assets/theme.js             Auto / Light / Dark theme switch
       assets/share.js             share button in the social row and on an open
                                   blog post, with a phone bottom sheet
+      assets/read-aloud.js        Listen / Stop buttons on Posts / News and FAQ,
+                                  using a local voice from the browser
       assets/external-links.js    new-tab arrow and screen-reader note on
                                   external links (loaded from the footer)
       assets/offline.js           registers the offline cache and shows the
@@ -163,17 +166,26 @@ index.html - Home
       row.
 
       - The banner strip at the top comes from assets/banner.json (section 4).
-      - The welcome panel has two tabs, Mailing List and New to the Club?,
-        switched by assets/home-tabs.js with the same sliding gold thumb as
-        the tournament tabs. The script keeps the open tab in the page address
-        as ?tab=new (Mailing List removes the parameter); old
-        #new-to-the-club links open the guide and are tidied to ?tab=new.
-        Arrow keys, Home and End move between the tabs. Without the script both
-        panels stay readable, one after the other. The guide is written in
-        index.html; its "Your First Tournament Guide" button opens
-        tournaments?tab=first and its "Read the FAQ" button opens faq. The
-        guide repeats the meeting nights, times and venues - update it with the
-        hero wording when they change (section 9).
+      - The welcome panel has three tabs: Mailing List, New to the Club? and
+        Parents & Youth, switched by assets/home-tabs.js with the same sliding
+        gold thumb as the tournament tabs. The script keeps the open tab in
+        the page address as ?tab=new or ?tab=parents (Mailing List removes the
+        parameter); old #new-to-the-club and #parents-and-youth links open
+        their guide and are tidied to the query form. Arrow keys, Home and
+        End move between the tabs. Without the script all three panels stay
+        readable, one after the other. The guides are written in index.html.
+        The New to the Club? guide's "Your First Tournament Guide" button
+        opens tournaments?tab=first and its "Read the FAQ" button opens faq.
+        The Parents & Youth guide covers ages, staying or drop-off, meeting
+        nights and what to bring; its "Read the FAQ" button opens faq and its
+        "Email the Club" button opens a ready email. Both guides repeat the
+        meeting nights, times and venues - update them with the hero wording
+        when they change (section 9).
+      - The Parents & Youth guide invites parents to stay, watch or play,
+        says staying with a young child can help them settle in, and asks
+        families planning an older youth drop-off to email the club first so
+        they know what to expect. These are helpful suggestions, not a formal
+        supervision rule; check with the exec before publishing a rule.
       - The mailing list card (the first tab) embeds a Google Form
         (forms.gle). Signups are collected by Google, not by the site, so the
         member list lives in the Google account that owns the form. The "here"
@@ -271,10 +283,19 @@ posts-and-news.html - Posts / News
       text). Each chip has a remove button; removing one updates the list and
       the page address. The chips and count also follow Back/Forward.
 
-      When a post is open, a Share button sits beside its heading. It uses the
-      same share menu, copy toast and checkmark as the social row, and its link
-      ends with #post-id so it opens that post directly. The button is hidden
-      while the post is closed.
+      When a post is open, Listen and Share buttons sit beside its heading;
+      both are hidden while the post is closed. Listen is added by
+      assets/blog.js with assets/read-aloud.js. It reads the post title and
+      full text with a local voice from the browser, and changes to Stop while
+      it reads. It uses only a voice that the browser marks as local, so the
+      text is not sent to an online voice. If no local voice is found, or
+      speech fails, the button resets and a short status message explains why.
+      It stops when the post closes, another post opens, the post is hidden by
+      a filter or search, another item starts, the visitor presses Escape or
+      the page is left. No audio files are downloaded. If the browser has no
+      speech feature, the button is not added. The Share button uses the same
+      share menu, copy toast and checkmark as the social row, and its link
+      ends with #post-id so it opens that post directly.
 
       The search box and Clear button sit in a sticky toolbar above the list,
       so search stays within reach while reading. The Categories and Archive
@@ -429,6 +450,17 @@ gallery.html - Gallery
       through every photo. The strip uses the 480 px WebP copies already built
       for the grid.
 
+      A Play / Pause button sits in the top bar of the lightbox. Play moves to
+      the next photo every 4 seconds and keeps looping; P toggles it from the
+      keyboard. Pause stops on the current photo. Any other viewer control
+      (previous or next, a thumbnail, arrow keys, swipe, drag, double-tap zoom,
+      fullscreen or Close) stops the slideshow. While the device's reduced
+      motion setting or the footer's Reduce motion option is on, the button is
+      disabled and says so, and turning Reduce motion on while a slideshow is
+      running stops it. The Play / Pause button stays in the Tab order with the
+      other viewer controls. The slideshow uses the full-size photos, so a
+      connection is needed to show each new photo.
+
 faq.html - FAQ
       Nineteen collapsible question/answer pairs written directly in the HTML.
       The page <head> also carries a "FAQPage" structured-data block that is
@@ -438,6 +470,18 @@ faq.html - FAQ
       assets/faq.js adds an Expand / Collapse all answers button above the list
       and a link icon next to each question; opening a question link
       (#faq-q-4) expands that question and scrolls it to the top.
+
+      Every answer also gets a Listen button at the bottom, added by
+      assets/faq.js with assets/read-aloud.js. It reads the question and answer
+      with a local voice from the browser, and changes to Stop while it reads.
+      Each button has its own accessible name with the question, so a screen
+      reader's button list does not show 19 identical names. The button is
+      created by script, so the protected question and answer wording in
+      faq.html stays unchanged. Reading stops when that answer closes, a search
+      hides it, another item starts, the visitor presses Escape or the page is
+      left. Only a voice the browser marks as local is used; if none is found
+      or speech fails, the button resets and a short status message explains
+      why. If the browser has no speech feature, the button is not added.
 
       A search box above the list filters questions and answers as the visitor
       types. A polite live region says how many questions match, and the Clear
@@ -516,6 +560,10 @@ accessibility.html - Accessibility statement
       limitations, and how to report a barrier. Update the "Last reviewed" line
       when you re-check it. The page promises another format "by email, or in
       large print" only: the club has no phone number, so do not offer one.
+      The page names the Listen buttons (local voices only, with a message
+      when no local voice is found) and the gallery slideshow under what the
+      site does, and notes under known limitations that voices come from the
+      visitor's browser or device.
 
 Error pages - see section 7.
 
@@ -945,9 +993,15 @@ SHARED SCRIPTS (assets/)
                         setting, including changes made while the page is
                         open; Light and Dark are saved choices. The choice is
                         saved in the visitor's browser, not on the site.
-      home-tabs.js      Switches the home page Mailing List / New to the Club?
-                        tabs and keeps the open tab in the page address.
-                        Loaded only by index.html.
+      home-tabs.js      Switches the home page Mailing List / New to the Club? /
+                        Parents & Youth tabs and keeps the open tab in the page
+                        address. Loaded only by index.html.
+      read-aloud.js     Creates the Listen / Stop buttons on Posts / News and
+                        FAQ and reads the text with a local voice from the
+                        browser. Shows a short status message if no local voice
+                        is found or speech fails. Stops on close, on another
+                        item, on Escape and on page leave. Loaded only by
+                        posts-and-news.html and faq.html.
       share.js          The share button: device share sheet where available,
                         otherwise Facebook / X / copy link, with a bottom
                         sheet and drag-to-close handle on phone widths. Shows a
@@ -1028,14 +1082,16 @@ SHARED SCRIPTS (assets/)
                         and the About page odometers on those pages. faq.js
                         adds the search box, result count, Clear button,
                         Expand / Collapse all button, question links, match
-                        highlighting and answer snippets; gallery.js adds the
-                        lightbox open spring, touch swipe, fullscreen button and
-                        F key, neighbour preload, counter and thumbnail row;
-                        tournaments.js draws the sliding tab thumb, keeps the
-                        open tab in the page address, opens linked cards and
-                        adds each card's Copy link button; books.js adds
-                        search, sort and print controls plus the live count and
-                        empty message; blog.js adds the post Share button;
+                        highlighting and answer snippets, plus a Listen button
+                        on each answer; gallery.js adds the lightbox open
+                        spring, touch swipe, fullscreen button and F key,
+                        neighbour preload, counter and thumbnail row, plus the
+                        slideshow Play / Pause button and P key; tournaments.js
+                        draws the sliding tab thumb, keeps the open tab in the
+                        page address, opens linked cards and adds each card's
+                        Copy link button; books.js adds search, sort and print
+                        controls plus the live count and empty message; blog.js
+                        adds the Listen and Share buttons to an open post;
                         odometers.js fills and rolls the four number cards on
                         the About page.
 
@@ -1164,7 +1220,8 @@ SHARED SCRIPTS (assets/)
       calendar days, the Month / List and tournament tab thumbs and presses,
       the mobile menu, the calendar month slide, the calendar day dialog and
       its phone panel drag, the share menu and its phone bottom sheet drag, the
-      post Share button, the book cover preview, the blog card fades, the Back
+      post Listen and Share buttons, the gallery slideshow Play / Pause button,
+      the book cover preview, the blog card fades, the Back
       to top button, the mobile menu drag, the gallery thumbnail strip and
       fullscreen button, the puzzle piece lift and move cues, the evaluation
       bar slide, the lightbox gestures, the linked-card outline pulse, the
@@ -1204,8 +1261,9 @@ SHARED SCRIPTS (assets/)
       assets/search-index.json, built by scripts/generate-search-index.mjs from
       the twelve content pages (including Privacy and Accessibility), the FAQ
       questions and answers, news posts, tournaments and books. The home page
-      New to the Club? guide has its own entry that opens /?tab=new, so a
-      search match shows the guide tab instead of the Mailing List tab.
+      New to the Club? guide opens /?tab=new and the Parents & Youth guide
+      opens /?tab=parents, so a search match shows that guide tab instead of
+      the Mailing List tab.
       Results are
       grouped as Pages, FAQ, News, Tournaments and Books, with title matches
       ranked first and group counts in each heading. Groups whose top result
@@ -1258,7 +1316,11 @@ SHARED SCRIPTS (assets/)
       the five error pages - and the shared files they need (stylesheet,
       scripts, JSON data, search index, logos, tournament images, scoresheet
       PDF, book covers, vendor chess libraries and social icons) in the
-      visitor's browser. Gallery photos stay online-only. A first visit
+      visitor's browser. The scripts behind the Listen buttons and the gallery
+      lightbox and slideshow are in that list too, so the controls load offline
+      and reading aloud works offline. Gallery photos stay online-only, so a
+      slideshow started offline advances without images until the connection
+      returns. A first visit
       installs the cache in the background; after that every page opens from
       the saved copy with no connection, and any other address falls back to
       the saved 404 page rather than a browser error. Cached assets are served
@@ -1728,8 +1790,8 @@ MEETING DAYS, TIMES AND ADDRESSES
               (the first night that meeting happens) and calendarStartDate
               (the first night the calendar shows it, or null)
             - index.html - the hero sentence and the two meeting cards
-            - index.html - the New to the Club? guide on the home page repeats
-              the nights, times and venues
+            - index.html - the New to the Club? and Parents & Youth guides on
+              the home page repeat the nights, times and venues
             - index.html - the hand-written structured-data blocks in the
               <head>: the "SportsActivityLocation" address and "location"
               list, and the "Organization" address
@@ -1897,7 +1959,8 @@ CHANGE A MEETING'S DAY OR TIME
       1. Edit assets/meetings.json (the fields are described in section 9).
       2. Run:  node scripts/generate-meeting-schema.mjs
       3. Update the hero sentence and the meeting cards in index.html, the New
-         to the Club? guide on the home page, and the two answers in faq.html.
+         to the Club? and Parents & Youth guides on the home page, and the two
+         answers in faq.html.
          The hero, the cards and the FAQ answers are protected wording: raise
          those wording changes with the exec.
       4. Run:  node scripts/check-meetings.mjs   (it should pass)

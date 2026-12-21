@@ -39,16 +39,44 @@
       });
       var answerInner = answerInnerFor(item);
       var answerText = cleanText(answerInner ? answerInner.textContent : "");
+      var questionText = cleanText(clone.textContent);
       btn._faqSearch = {
-        question: normalize(clone.textContent),
+        question: normalize(questionText),
+        questionText: questionText,
         answer: normalize(answerText),
         answerText: answerText
       };
     }
 
+    // Add a Listen button below each answer. It is created here rather than in
+    // faq.html so the protected question and answer wording stays unchanged.
+    // The button reads the question and answer with the browser's voice.
+    function buildReadAloud(btn, item) {
+      if (!item || !window.GCCReadAloud || !window.GCCReadAloud.supported) return;
+      var answerInner = answerInnerFor(item);
+      if (!answerInner) return;
+      var questionText = (btn._faqSearch && btn._faqSearch.questionText) || "";
+      var controller = window.GCCReadAloud.create({
+        className: "faq-listen-btn",
+        listenLabel: questionText ? "Listen to the answer: " + questionText : "Listen to this answer",
+        stopLabel: questionText ? "Stop reading the answer: " + questionText : "Stop reading this answer",
+        getText: function () {
+          var data = btn._faqSearch || {};
+          return window.GCCReadAloud.joinSentence(data.questionText || "", data.answerText || "");
+        }
+      });
+      if (!controller) return;
+      var tools = document.createElement("div");
+      tools.className = "faq-answer-tools";
+      tools.appendChild(controller.button);
+      answerInner.appendChild(tools);
+      btn._faqReadController = controller;
+    }
+
     function setOpen(btn, open) {
       var item = itemFor(btn);
       if (!item) return;
+      if (!open && btn._faqReadController) btn._faqReadController.stop();
       item.classList.toggle("open", open);
       btn.setAttribute("aria-expanded", String(open));
     }
@@ -232,6 +260,7 @@
         var data = btn._faqSearch || { question: normalize(btn.textContent), answer: "" };
         var haystack = data.question + " " + data.answer;
         var show = !query || haystack.indexOf(query) !== -1;
+        if (!show && btn._faqReadController && btn._faqReadController.isPlaying()) btn._faqReadController.stop();
         item.hidden = !show;
         if (!show) return;
         shown += 1;
@@ -372,6 +401,7 @@
       var item = itemFor(btn);
       initSearchData(btn, item);
       questionTextContainer(btn);
+      buildReadAloud(btn, item);
       setOpen(btn, !!(item && item.classList.contains("open")));
 
       btn.addEventListener("click", function () {

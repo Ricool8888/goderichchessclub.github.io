@@ -12,7 +12,7 @@
  * OFFLINE_PAGES and PRECACHE. Run it after changing any cached file.
  */
 const CACHE_PREFIX = "gcc-offline-";
-const CACHE_VERSION = "1f66b249abe4";
+const CACHE_VERSION = "0af1f9f95343";
 
 const OFFLINE_PAGES = [
   "/",
@@ -85,7 +85,10 @@ const PRECACHE = [
   "/assets/live-game.js",
   "/assets/ics.js",
   "/assets/calendar.js",
+  "/assets/read-aloud.js",
+  "/assets/blog.js",
   "/assets/faq.js",
+  "/assets/gallery.js",
   "/assets/books.js",
   "/assets/tournaments.js",
   "/assets/home-tabs.js",

@@ -25,6 +25,82 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
+  // Slideshow: the Play / Pause button in the lightbox advances to the next
+  // photo after a few seconds. Any other viewer control stops it, and Reduce
+  // motion (device setting or footer option) turns it off.
+  var SLIDESHOW_DELAY = 4000;
+  var slideshowPlaying = false;
+  var slideshowTimer = 0;
+
+  function slideshowButton() {
+    return document.getElementById("lightboxPlayBtn");
+  }
+
+  function clearSlideshowTimer() {
+    if (!slideshowTimer) return;
+    window.clearTimeout(slideshowTimer);
+    slideshowTimer = 0;
+  }
+
+  function updateSlideshowButton() {
+    var btn = slideshowButton();
+    if (!btn) return;
+    var reduced = prefersReducedMotion();
+    if (reduced && slideshowPlaying) {
+      slideshowPlaying = false;
+      clearSlideshowTimer();
+    }
+    btn.disabled = reduced;
+    btn.classList.toggle("is-playing", slideshowPlaying);
+    var label = btn.querySelector(".slideshow-label");
+    if (label) label.textContent = slideshowPlaying ? "Pause" : "Play";
+    var text = reduced
+      ? "Slideshow is off because Reduce motion is on"
+      : (slideshowPlaying ? "Pause slideshow" : "Start slideshow");
+    btn.setAttribute("aria-label", text);
+    btn.title = reduced
+      ? "Slideshow is off because Reduce motion is on"
+      : (slideshowPlaying ? "Pause slideshow (P)" : "Start slideshow (P)");
+  }
+
+  function stopSlideshow() {
+    clearSlideshowTimer();
+    slideshowPlaying = false;
+    updateSlideshowButton();
+  }
+
+  function scheduleNextSlideshowPhoto() {
+    clearSlideshowTimer();
+    slideshowTimer = window.setTimeout(function () {
+      slideshowTimer = 0;
+      var overlay = document.getElementById("lightboxOverlay");
+      if (!slideshowPlaying || !overlay || !overlay.classList.contains("open")) return;
+      if (prefersReducedMotion()) {
+        stopSlideshow();
+        return;
+      }
+      showPhoto(currentPhotoIndex + 1);
+      scheduleNextSlideshowPhoto();
+    }, SLIDESHOW_DELAY);
+  }
+
+  function startSlideshow() {
+    var overlay = document.getElementById("lightboxOverlay");
+    if (!overlay || !overlay.classList.contains("open") || prefersReducedMotion()) {
+      updateSlideshowButton();
+      return;
+    }
+    if (slideshowPlaying) return;
+    slideshowPlaying = true;
+    updateSlideshowButton();
+    scheduleNextSlideshowPhoto();
+  }
+
+  function toggleSlideshow() {
+    if (slideshowPlaying) stopSlideshow();
+    else startSlideshow();
+  }
+
   // Full-size neighbours are preloaded so the next / previous tap is instant.
   // The references stay alive until the next photo is shown.
   var preloadedNeighbours = [];
@@ -146,6 +222,7 @@
     var overlay = document.getElementById("lightboxOverlay");
     if (!overlay) return;
 
+    stopSlideshow();
     showPhoto(index);
 
     overlay.classList.add("open");
@@ -175,6 +252,7 @@
       } catch (e) { /* fullscreen was already left */ }
     }
 
+    stopSlideshow();
     resetGestures();
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
@@ -197,6 +275,7 @@
     var prevBtn = document.getElementById("lightboxPrevBtn");
     var nextBtn = document.getElementById("lightboxNextBtn");
     var fullscreenBtn = document.getElementById("lightboxFullscreenBtn");
+    var playBtn = document.getElementById("lightboxPlayBtn");
 
     function fullscreenSupported() {
       return !!(overlay && (overlay.requestFullscreen || overlay.webkitRequestFullscreen));
@@ -234,10 +313,28 @@
 
     if (fullscreenBtn && fullscreenSupported()) {
       fullscreenBtn.hidden = false;
-      fullscreenBtn.addEventListener("click", toggleFullscreen);
+      fullscreenBtn.addEventListener("click", function () {
+        stopSlideshow();
+        toggleFullscreen();
+      });
       updateFullscreenButton();
       document.addEventListener("fullscreenchange", updateFullscreenButton);
       document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+    }
+
+    if (playBtn) {
+      updateSlideshowButton();
+      playBtn.addEventListener("click", toggleSlideshow);
+      if (window.GCCMotion && typeof window.GCCMotion.onChange === "function") {
+        window.GCCMotion.onChange(updateSlideshowButton);
+      }
+      if (window.matchMedia) {
+        var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+        if (motionQuery) {
+          if (typeof motionQuery.addEventListener === "function") motionQuery.addEventListener("change", updateSlideshowButton);
+          else if (typeof motionQuery.addListener === "function") motionQuery.addListener(updateSlideshowButton);
+        }
+      }
     }
 
     photos = [];
@@ -277,7 +374,10 @@
         button.appendChild(thumb);
 
         button.addEventListener("click", (function (photoIndex) {
-          return function () { showPhoto(photoIndex); };
+          return function () {
+            stopSlideshow();
+            showPhoto(photoIndex);
+          };
         })(index));
         thumbStrip.appendChild(button);
         photo.thumbButton = button;
@@ -291,8 +391,8 @@
     });
 
     if (closeBtn) closeBtn.addEventListener("click", closeLightbox);
-    if (prevBtn) prevBtn.addEventListener("click", function () { showPhoto(currentPhotoIndex - 1); });
-    if (nextBtn) nextBtn.addEventListener("click", function () { showPhoto(currentPhotoIndex + 1); });
+    if (prevBtn) prevBtn.addEventListener("click", function () { stopSlideshow(); showPhoto(currentPhotoIndex - 1); });
+    if (nextBtn) nextBtn.addEventListener("click", function () { stopSlideshow(); showPhoto(currentPhotoIndex + 1); });
 
     if (overlay) {
       overlay.addEventListener("click", function (e) {
@@ -302,8 +402,8 @@
 
     /*
      * Escape closes the lightbox, the arrow keys step through the photos,
-     * and Tab cycles between the three controls instead of wandering off
-     * behind the overlay.
+     * P starts or pauses the slideshow, and Tab stays on the viewer controls
+     * instead of wandering off behind the overlay.
      */
     document.addEventListener("keydown", function (e) {
       if (!overlay || !overlay.classList.contains("open")) return;
@@ -315,30 +415,42 @@
 
       if (e.key === "ArrowLeft") {
         e.preventDefault();
+        stopSlideshow();
         showPhoto(currentPhotoIndex - 1);
         return;
       }
 
       if (e.key === "ArrowRight") {
         e.preventDefault();
+        stopSlideshow();
         showPhoto(currentPhotoIndex + 1);
+        return;
+      }
+
+      if ((e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        if (playBtn) {
+          e.preventDefault();
+          toggleSlideshow();
+        }
         return;
       }
 
       if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
         if (fullscreenSupported()) {
           e.preventDefault();
+          stopSlideshow();
           toggleFullscreen();
         }
         return;
       }
 
       if (e.key === "Tab") {
-        // Include the active thumbnail, so the thumbnail row can be reached
-        // from the keyboard without stepping through every photo.
+        // Include the Play / Pause button and the active thumbnail, so the
+        // whole viewer can be reached from the keyboard without stepping
+        // through every photo.
         var activeThumb = overlay.querySelector(".lightbox-thumb.is-active");
-        var controls = [prevBtn, nextBtn, fullscreenBtn, closeBtn, activeThumb].filter(function (el) {
-          return !!el && !el.hidden;
+        var controls = [prevBtn, nextBtn, fullscreenBtn, playBtn, closeBtn, activeThumb].filter(function (el) {
+          return !!el && !el.hidden && !el.disabled;
         });
         if (!controls.length) return;
         var at = controls.indexOf(document.activeElement);
@@ -391,6 +503,7 @@
       if (lightboxImg) {
         lightboxImg.addEventListener("dblclick", function (e) {
           e.preventDefault();
+          stopSlideshow();
           setZoom(zoomScale > 1 ? 1 : 2);
         });
       }
@@ -398,6 +511,7 @@
       overlay.addEventListener("touchstart", function (e) {
         if (!overlay.classList.contains("open")) return;
         if (e.target.closest && e.target.closest("button")) { gesture = null; return; }
+        if (slideshowPlaying) stopSlideshow();
 
         if (e.touches.length === 2) {
           var dist = touchDistance(e.touches[0], e.touches[1]);
@@ -497,6 +611,7 @@
           var dx = g.lastDx || (touch ? touch.clientX - g.startX : 0);
           var swipeDy = g.lastDy || (touch ? touch.clientY - g.startY : 0);
           if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(swipeDy)) {
+            stopSlideshow();
             showPhoto(currentPhotoIndex + (dx < 0 ? 1 : -1));
           }
           return;
