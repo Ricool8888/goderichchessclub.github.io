@@ -113,9 +113,11 @@ SHARED
       assets/theme.js             Auto / Light / Dark theme switch
       assets/share.js             share button in the social row and on an open
                                   blog post, with a phone bottom sheet
-      assets/read-aloud.js        Listen / Stop, Pause / Resume and Slow / Normal /
-                                  Fast speed controls on Posts / News, FAQ and
-                                  the guides, using a local voice from the browser
+      assets/read-aloud.js        Listen / Stop, Pause / Resume, Slow / Normal /
+                                  Fast speed controls and a local Voice list on
+                                  Posts / News, FAQ and the guides, using a
+                                  local voice from the browser and highlighting
+                                  the sentence being read
       assets/read-along.js        Adds the Listen controls to the home page guides,
                                   first-tournament guide and About page
       assets/tournament-checklist.js
@@ -196,9 +198,12 @@ index.html - Home
       - Each guide has Listen controls under its intro. They read the guide
         with a local voice from the browser (assets/read-along.js with
         assets/read-aloud.js). While reading, Pause gives a Resume button, and
-        Slow, Normal and Fast choices set the speed and are saved in the
-        browser. Reading stops if another tab opens, another item starts, or
-        the visitor presses Escape.
+        Slow, Normal and Fast choices set the speed; both the speed and the
+        voice choice are saved in the browser. Where the device has more than
+        one local voice, a Voice list lets the visitor choose one, and the
+        sentence being read is highlighted where the browser supports it.
+        Reading stops if another tab opens, another item starts, or the
+        visitor presses Escape.
       - The Parents & Youth guide invites parents to stay, watch or play,
         says staying with a young child can help them settle in, and asks
         families planning an older youth drop-off to email the club first so
@@ -340,11 +345,14 @@ posts-and-news.html - Posts / News
       added by assets/blog.js with assets/read-aloud.js. They read the post
       title and full text with a local voice from the browser, and the button
       changes to Stop while it reads. While reading, Pause gives a Resume
-      button and Slow, Normal and Fast choices set the speed; the choice is
-      saved in the browser (gcc-read-aloud-speed). Only a voice that the
-      browser marks as local is used, so the text is not sent to an online
-      voice. If no local voice is found, or speech fails, the controls reset
-      and a short status message explains why.
+      button and Slow, Normal and Fast choices set the speed; the speed and
+      voice choices are saved in the browser (gcc-read-aloud-speed and
+      gcc-read-aloud-voice). Where the browser supports it, the sentence being
+      read is highlighted, and a Voice list appears when the device has more
+      than one local voice. Only a voice that the browser marks as local is
+      used, so the text is not sent to an online voice. If no local voice is
+      found, or speech fails, the controls reset and a short status message
+      explains why.
       It stops when the post closes, another post opens, the post is hidden by
       a filter or search, another item starts, the visitor presses Escape or
       the page is left. No audio files are downloaded. If the browser has no
@@ -552,9 +560,19 @@ gallery.html - Gallery
       fullscreen or Close) stops the slideshow. While the device's reduced
       motion setting or the footer's Reduce motion option is on, the button is
       disabled and says so, and turning Reduce motion on while a slideshow is
-      running stops it. The Play / Pause button stays in the Tab order with the
-      other viewer controls. The slideshow uses the full-size photos, so a
-      connection is needed to show each new photo.
+      running stops it. The Copy link and Play / Pause buttons stay in the Tab
+      order with the other viewer controls. The slideshow uses the full-size
+      photos, so a connection is needed to show each new photo.
+
+      A Copy link button sits next to Play / Pause in the top bar of the
+      lightbox. It copies a direct link to the photo that is open
+      (/gallery?photo=photo-001) and shows the usual checkmark and toast. Each
+      photo card carries its stable id in data-photo-id for this. Opening a
+      link with ?photo= opens that photo at once; while the viewer is open,
+      the page address follows the current photo without adding history
+      entries, and closing the viewer removes the photo from the address.
+      There is no save or download photo button: visitors may not download
+      photos from the site.
 
 faq.html - FAQ
       Nineteen collapsible question/answer pairs written directly in the HTML.
@@ -575,16 +593,18 @@ faq.html - FAQ
       assets/faq.js with assets/read-aloud.js. They read the question and
       answer with a local voice from the browser, and the button changes to
       Stop while it reads. While reading, Pause gives a Resume button and Slow,
-      Normal and Fast choices set the speed; the shared choice is saved in the
-      browser. Each Listen button has its own accessible name with the
-      question, so a screen reader's button list does not show 19 identical
-      names. The controls are created by script, so the protected question and
-      answer wording in faq.html stays unchanged. Reading stops when that
-      answer closes, a search hides it, another item starts, the visitor
-      presses Escape or the page is left. Only a voice the browser marks as
-      local is used; if none is found or speech fails, the controls reset and a
-      short status message explains why. If the browser has no speech feature,
-      the controls are not added.
+      Normal and Fast choices set the speed; the shared speed and voice choices
+      are saved in the browser, a Voice list appears when the device has more
+      than one local voice, and the sentence being read is highlighted where
+      the browser supports it. Each Listen button has its own accessible name
+      with the question, so a screen reader's button list does not show 19
+      identical names. The controls are created by script, so the protected
+      question and answer wording in faq.html stays unchanged. Reading stops
+      when that answer closes, a search hides it, another item starts, the
+      visitor presses Escape or the page is left. Only a voice the browser marks
+      as local is used; if none is found or speech fails, the controls reset
+      and a short status message explains why. If the browser has no speech
+      feature, the controls are not added.
 
       A search box above the list filters questions and answers as the visitor
       types. A polite live region says how many questions match, and the Clear
@@ -664,11 +684,14 @@ accessibility.html - Accessibility statement
       when you re-check it. The page promises another format "by email, or in
       large print" only: the club has no phone number, so do not offer one.
       The page names the Listen controls (local voices only, Pause / Resume,
-      saved speed choices, and a message when no local voice is found), the
-      saved first-tournament checklist, and the gallery slideshow under what
-      the site does. It notes under known limitations that voices and speed
-      come from the visitor's browser or device, and that Pause, Resume or a
-      speed change can start again from the start on some devices.
+      saved speed and voice choices, sentence highlight, and a message when no
+      local voice is found), the saved first-tournament checklist, and the
+      gallery slideshow and Copy link button under what the site does. It
+      notes under known limitations that voices and speed come from the
+      visitor's browser or device, that Pause, Resume, a speed change or a
+      voice change can start again from the start on some devices, and that
+      the sentence highlight is not shown in browsers that do not report word
+      positions or do not support the highlight feature.
 
 Error pages - see section 7.
 
@@ -919,8 +942,10 @@ To add a photo you must do BOTH steps, plus a third one for the thumbnails:
          (first time only: npm install --no-save sharp)
 
       - "id" values only need to be unique; numbering can keep counting up.
-        The section id also becomes its anchor (#gallery-section-002); the
-        photo id is not used in the page address.
+        The section id also becomes its anchor (#gallery-section-002). The
+        photo id is written on each photo card as data-photo-id and used in
+        deep links (?photo=photo-001), so keep it stable after a photo has
+        been shared.
       - "caption" may be "" if you do not want one.
       - "alt" describes the photo for visually impaired visitors and for
         search engines; a few words is enough.
@@ -1112,18 +1137,28 @@ SHARED SCRIPTS (assets/)
       home-tabs.js      Switches the home page New to the Club? / Parents &
                         Youth tabs and keeps the open tab in the page address.
                         Loaded only by index.html.
-      read-aloud.js     Creates the Listen / Stop and Pause / Resume buttons and
-                        the Slow / Normal / Fast speed choices, and reads the
-                        text with a local voice from the browser. Speed is
-                        saved in the browser as gcc-read-aloud-speed. Pause
-                        remembers the last word the browser reported, so Resume
-                        can continue from there. If the browser reports no
-                        word, Resume starts again from the start. Shows a
-                        short status message if no local voice is found
-                        or speech fails. Stops on close, on another item, on
-                        Escape and on page leave. Used by Posts / News, FAQ,
-                        the home page guides, the first-tournament guide and
-                        the About page.
+      read-aloud.js     Creates the Listen / Stop, Pause / Resume and Slow /
+                        Normal / Fast speed buttons, plus a Voice list when the
+                        device offers more than one local voice in the page
+                        language. Reads the text with a local voice from the
+                        browser. Speed is saved as gcc-read-aloud-speed and the
+                        voice choice as gcc-read-aloud-voice. Where the browser
+                        reports word positions and supports the CSS Custom
+                        Highlight API, the sentence being read is painted with
+                        ::highlight(gcc-read-aloud); the page text is not
+                        changed. Pause remembers the last word the browser
+                        reported, so Resume can continue from there. If the
+                        browser reports no word, Resume, speed changes and voice
+                        changes start again from the start. Speed and voice
+                        changes apply to the current reading from the last word
+                        reported. Shows a short status message if no local
+                        voice is found or speech fails. Stops on close, on
+                        another item, on Escape and on page leave. Used by
+                        Posts / News, FAQ, the home page guides, the
+                        first-tournament guide and the About page. Also exposes
+                        joinSentence, mapDom and joinMaps so FAQ, blog and guide
+                        scripts can map cleaned text back to its text nodes
+                        without changing protected wording.
       read-along.js     Adds the Listen controls to a whole guide or page marked
                         with data-read-along in the HTML, using read-aloud.js.
                         Loaded by index.html, tournaments.html and about.html.
@@ -1225,8 +1260,9 @@ SHARED SCRIPTS (assets/)
                         highlighting and answer snippets, plus Listen controls
                         on each answer; gallery.js adds the lightbox open
                         spring, touch swipe, fullscreen button and F key,
-                        neighbour preload, counter and thumbnail row, plus the
-                        slideshow Play / Pause button and P key; tournaments.js
+                        neighbour preload, counter and thumbnail row, the
+                        slideshow Play / Pause button and P key, the Copy link
+                        button and ?photo= links for each photo; tournaments.js
                         draws the sliding tab thumb, keeps the open tab in the
                         page address, opens linked cards and adds each card's
                         Copy link button; books.js adds search, sort and print
@@ -1542,10 +1578,11 @@ SHARED SCRIPTS (assets/)
       Both choices stay in the visitor's browser and never leave the device.
       If browser storage is blocked, both buttons still work for the current
       page visit, but the choice is not saved for the next visit. The
-      read-aloud speed (gcc-read-aloud-speed) and the first-tournament
-      checklist ticks (gcc-first-tournament-checklist) are also stored only in
-      the visitor's browser, and still work for the current visit when browser
-      storage is blocked. The privacy policy (section 10) names the theme
+      read-aloud speed (gcc-read-aloud-speed), read-aloud voice
+      (gcc-read-aloud-voice) and the first-tournament checklist ticks
+      (gcc-first-tournament-checklist) are also stored only in the visitor's
+      browser, and still work for the current visit when browser storage is
+      blocked. The privacy policy (section 10) names the theme
       preference only; its wording is protected, so ask the exec before
       changing it to name these settings as well.
 

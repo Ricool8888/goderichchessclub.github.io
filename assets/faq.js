@@ -56,6 +56,8 @@
         tools.className = "faq-answer-tools";
         answerInner.appendChild(tools);
       }
+      // Keep the Listen and Copy link controls out of the read-along text.
+      if (!tools.hasAttribute("data-read-along-skip")) tools.setAttribute("data-read-along-skip", "");
       return tools;
     }
 
@@ -73,6 +75,15 @@
         getText: function () {
           var data = btn._faqSearch || {};
           return window.GCCReadAloud.joinSentence(data.questionText || "", data.answerText || "");
+        },
+        getTextMap: function () {
+          if (typeof window.GCCReadAloud.mapDom !== "function" || typeof window.GCCReadAloud.joinMaps !== "function") return null;
+          var question = questionTextContainer(btn);
+          var answer = answerInnerFor(item);
+          return window.GCCReadAloud.joinMaps(
+            window.GCCReadAloud.mapDom(question ? [question] : []),
+            window.GCCReadAloud.mapDom(answer ? [answer] : [])
+          );
         }
       });
       if (!controller) return;

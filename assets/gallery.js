@@ -6,7 +6,9 @@
    * assets/gallery.json by scripts/render-gallery.mjs, so the photos are part
    * of the page: they load with it, they are there without JavaScript, and
    * search engines can see them. This script adds the enlargement on top -
-   * clicking a photo opens the full-size original in the lightbox.
+   * clicking a photo opens the large WebP copy in the lightbox. It also keeps
+   * the open photo in the page address (?photo=photo-001), so a copied link
+   * opens that photo, and fills the Copy link button in the top bar.
    */
 
   // Every photo card on the page, in order, so the lightbox can step through
@@ -125,6 +127,42 @@
     return img ? img.alt : "";
   }
 
+  function photoIdFor(card) {
+    return card.getAttribute("data-photo-id") || "";
+  }
+
+  // Keep the open photo in the page address without adding history entries.
+  // The photo id is stable, so a copied link opens that photo again.
+  function urlForPhoto(id) {
+    var params = new URLSearchParams(window.location.search);
+    if (id) params.set("photo", id);
+    else params.delete("photo");
+    var search = params.toString();
+    return window.location.pathname + (search ? "?" + search : "") + window.location.hash;
+  }
+
+  function currentUrl() {
+    return window.location.pathname + window.location.search + window.location.hash;
+  }
+
+  function writePhotoUrl(id) {
+    var next = urlForPhoto(id);
+    if (next === currentUrl()) return;
+    if (!window.history || typeof window.history.replaceState !== "function") return;
+    try {
+      window.history.replaceState(window.history.state, "", next);
+    } catch (e) { /* address update not allowed */ }
+  }
+
+  // The copied link goes straight to the photo, without any section hash.
+  function photoShareUrl(id) {
+    var params = new URLSearchParams(window.location.search);
+    if (id) params.set("photo", id);
+    else params.delete("photo");
+    var search = params.toString();
+    return window.location.origin + window.location.pathname + (search ? "?" + search : "");
+  }
+
   function thumbFor(card) {
     var img = card.querySelector("img");
     if (!img) return "";
@@ -185,13 +223,14 @@
 
     if (!img) return;
 
-    // The lightbox always opens the full-size file: this is the one place
-    // the extra detail of the original is worth the download.
+    // The lightbox shows the 1600 px WebP copy from the page, not the camera
+    // original.
     img.src = photo.src;
     img.alt = photo.alt;
     caption.textContent = photo.caption;
 
     if (counter) counter.textContent = currentPhotoIndex + 1 + " of " + photos.length;
+    writePhotoUrl(photo.id || "");
     updateThumbs();
     centerActiveThumb(true);
     preloadNeighbours();
@@ -254,6 +293,7 @@
 
     stopSlideshow();
     resetGestures();
+    writePhotoUrl("");
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
 
@@ -276,6 +316,7 @@
     var nextBtn = document.getElementById("lightboxNextBtn");
     var fullscreenBtn = document.getElementById("lightboxFullscreenBtn");
     var playBtn = document.getElementById("lightboxPlayBtn");
+    var copyBtn = document.getElementById("lightboxCopyBtn");
 
     function fullscreenSupported() {
       return !!(overlay && (overlay.requestFullscreen || overlay.webkitRequestFullscreen));
@@ -337,6 +378,54 @@
       }
     }
 
+    if (copyBtn) {
+      if (window.GCCCopy && typeof window.GCCCopy.copyLinkButton === "function") {
+        window.GCCCopy.copyLinkButton({
+          button: copyBtn,
+          className: "lightbox-copy",
+          label: "Copy link",
+          copiedLabel: "Copied!",
+          ariaLabel: "Copy link to this photo",
+          getUrl: function () {
+            var photo = photos[currentPhotoIndex];
+            return photoShareUrl(photo && photo.id ? photo.id : "");
+          }
+        });
+        copyBtn.addEventListener("click", function () { stopSlideshow(); });
+      } else {
+        copyBtn.hidden = true;
+      }
+    }
+
+    function openPhotoFromAddress() {
+      var params;
+      try {
+        params = new URLSearchParams(window.location.search);
+      } catch (e) {
+        return;
+      }
+      var wanted = params.get("photo") || "";
+      if (!wanted) return;
+      for (var i = 0; i < photos.length; i++) {
+        if (photos[i].id === wanted) {
+          openLightbox(i, photos[i].card);
+          // The browser can reset focus while it finishes loading a page with
+          // an address hash. Put focus back on Close if it landed outside the
+          // viewer. A click inside the viewer is left alone.
+          if (document.readyState !== "complete") {
+            window.addEventListener("load", function () {
+              if (!overlay || !overlay.classList.contains("open")) return;
+              if (overlay.contains(document.activeElement)) return;
+              var close = document.getElementById("lightboxCloseBtn");
+              if (!close) return;
+              try { close.focus({ preventScroll: true }); } catch (e) { try { close.focus(); } catch (e2) {} }
+            }, { once: true });
+          }
+          return;
+        }
+      }
+    }
+
     photos = [];
 
     Array.prototype.slice.call(document.querySelectorAll(".gallery-item")).forEach(function (card) {
@@ -344,6 +433,7 @@
       if (!src) return;
 
       photos.push({
+        id: photoIdFor(card),
         src: src,
         thumb: thumbFor(card),
         caption: captionFor(card),
@@ -445,11 +535,11 @@
       }
 
       if (e.key === "Tab") {
-        // Include the Play / Pause button and the active thumbnail, so the
-        // whole viewer can be reached from the keyboard without stepping
-        // through every photo.
+        // Include the Copy link and Play / Pause buttons and the active
+        // thumbnail, so the whole viewer can be reached from the keyboard
+        // without stepping through every photo.
         var activeThumb = overlay.querySelector(".lightbox-thumb.is-active");
-        var controls = [prevBtn, nextBtn, fullscreenBtn, playBtn, closeBtn, activeThumb].filter(function (el) {
+        var controls = [prevBtn, nextBtn, fullscreenBtn, playBtn, copyBtn, closeBtn, activeThumb].filter(function (el) {
           return !!el && !el.hidden && !el.disabled;
         });
         if (!controls.length) return;
@@ -638,6 +728,10 @@
         if (mode === "dismiss") snapBack();
       }, { passive: true });
     }
+
+    // A link with ?photo=photo-001 opens that photo as soon as the viewer is
+    // ready, and keeps the address for a reload or a shared link.
+    openPhotoFromAddress();
   }
 
   /*
