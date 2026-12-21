@@ -81,8 +81,9 @@
   });
 
   // Let a finger drag the open phone menu upward to close it. The menu follows
-  // the finger, then snaps open or closed on release. Reduced-motion visitors
-  // keep the plain toggle and backdrop.
+  // the finger, then snaps open or closed on release. A second finger or a
+  // cancelled touch puts the menu back instead of leaving it half dragged.
+  // Reduced-motion visitors keep the plain toggle and backdrop.
   function setupNavDrag(nav, backdrop, setOpen, reduceMotion) {
     var startX = null;
     var startY = null;
@@ -96,10 +97,21 @@
       backdrop.style.opacity = "";
     }
 
+    function cancelDrag() {
+      startX = null;
+      startY = null;
+      dragging = false;
+      currentDy = 0;
+      clearStyles();
+    }
+
     nav.addEventListener("touchstart", function (e) {
       if (reduceMotion && reduceMotion.matches) return;
       if (!nav.classList.contains("open")) return;
-      if (e.touches.length !== 1 || nav.scrollTop > 0) { startY = null; return; }
+      if (e.touches.length !== 1 || nav.scrollTop > 0) {
+        if (startY !== null) cancelDrag();
+        return;
+      }
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       dragging = false;
@@ -107,7 +119,8 @@
     }, { passive: true });
 
     nav.addEventListener("touchmove", function (e) {
-      if (startY === null || e.touches.length !== 1) return;
+      if (startY === null) return;
+      if (e.touches.length !== 1) { cancelDrag(); return; }
       var dx = e.touches[0].clientX - startX;
       var dy = e.touches[0].clientY - startY;
 
@@ -127,8 +140,9 @@
       backdrop.style.opacity = String(Math.max(0.15, 1 + dy / 260));
     }, { passive: false });
 
-    function endDrag() {
+    function endDrag(e) {
       if (startY === null) return;
+      if (e && e.touches && e.touches.length > 0) { cancelDrag(); return; }
       var wasDragging = dragging;
       var dy = currentDy;
       startX = null;
@@ -143,13 +157,7 @@
     }
 
     nav.addEventListener("touchend", endDrag, { passive: true });
-    nav.addEventListener("touchcancel", function () {
-      startX = null;
-      startY = null;
-      dragging = false;
-      currentDy = 0;
-      clearStyles();
-    }, { passive: true });
+    nav.addEventListener("touchcancel", cancelDrag, { passive: true });
   }
 
   function setupHeaderElevation() {

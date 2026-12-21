@@ -979,7 +979,8 @@ SHARED SCRIPTS (assets/)
                         and Books for sale, and adds the page address line that
                         appears only on paper. Loaded only by those three pages.
       filter-sheet.js   Shared draggable phone filter / sort bottom sheet for
-                        Posts / News and Books for sale.
+                        Posts / News and Books for sale. Drag it down by the
+                        handle, the title row or the top of the filter list.
       offline.js        Registers the offline cache worker and shows the
                         offline badge; loaded from the shared footer.
       merch.js          Opens a real merch photo larger in a lightbox and
@@ -1154,8 +1155,9 @@ SHARED SCRIPTS (assets/)
 
       On phones the open menu has a dim backdrop. Dragging the menu upward makes
       it follow the finger; past a quarter of its height it snaps closed, and a
-      shorter drag springs back. Reduced-motion visitors keep the plain toggle,
-      Escape and outside-click closes.
+      shorter drag springs back. A second finger or a cancelled touch puts the
+      menu back in place. Reduced-motion visitors keep the plain toggle, Escape
+      and outside-click closes.
 
       SEARCH & SHORTCUTS PALETTE
 
@@ -1201,10 +1203,14 @@ SHARED SCRIPTS (assets/)
       the bottom over a dim backdrop with a drag handle, keeps Tab focus
       inside, makes the rest of the page inert while open, and closes on
       Escape, a backdrop click, Close, its Show button or a downward drag past
-      the threshold. A shorter drag springs back. It closes itself when the
-      screen widens past its breakpoint and returns focus to the button that
-      opened it. Reduced-motion visitors get the sheet with no drag or slide
-      animation.
+      the threshold. The handle, the title row (not the Close button) and the
+      top of the filter list all start the drag, so the visitor does not have
+      to catch the small handle. The list scrolls first; pulling down at its
+      top moves the sheet. The sheet follows the finger, the backdrop fades
+      with it, and a shorter drag springs back without replaying the slide-in.
+      It closes itself when the screen widens past its breakpoint and returns
+      focus to the button that opened it. Reduced-motion visitors get the
+      sheet with no drag or slide animation.
 
       OFFLINE CACHE AND BADGE
 

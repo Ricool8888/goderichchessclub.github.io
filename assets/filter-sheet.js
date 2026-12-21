@@ -43,6 +43,7 @@
     var media = window.matchMedia ? window.matchMedia("(max-width: " + maxWidth + "px)") : null;
     var lastFocus = null;
     var drag = null;
+    var backdropTimer = 0;
     var isOpen = false;
 
     var backdrop = document.createElement("div");
@@ -72,6 +73,7 @@
 
     var titleEl = panel.querySelector(".filter-sheet-title");
     var statusEl = panel.querySelector(".filter-sheet-status");
+    var head = panel.querySelector(".filter-sheet-head");
     var body = panel.querySelector(".filter-sheet-body");
     var closeBtn = panel.querySelector(".filter-sheet-close");
     var clearBtn = panel.querySelector(".filter-sheet-clear");
@@ -122,12 +124,21 @@
       });
     }
 
+    function clearBackdrop() {
+      window.clearTimeout(backdropTimer);
+      backdrop.style.transition = "";
+      backdrop.style.opacity = "";
+    }
+
     function open() {
       if (isOpen) return;
       isOpen = true;
       lastFocus = document.activeElement || trigger;
+      clearBackdrop();
       panel.hidden = false;
+      panel.classList.add("is-opening");
       backdrop.hidden = false;
+      backdrop.classList.add("is-opening");
       document.body.classList.add("filter-sheet-open");
       if (trigger) trigger.setAttribute("aria-expanded", "true");
       inertBackground();
@@ -141,8 +152,10 @@
       if (!isOpen) return;
       isOpen = false;
       panel.hidden = true;
-      panel.classList.remove("is-dragging", "is-snapping");
+      panel.classList.remove("is-opening", "is-dragging", "is-snapping");
       panel.style.transform = "";
+      backdrop.classList.remove("is-opening");
+      clearBackdrop();
       backdrop.hidden = true;
       document.body.classList.remove("filter-sheet-open");
       if (trigger) trigger.setAttribute("aria-expanded", "false");
@@ -155,6 +168,12 @@
       }
       lastFocus = null;
     }
+
+    function endOpenAnimation(event) {
+      if (event.target === panel || event.target === backdrop) event.target.classList.remove("is-opening");
+    }
+    panel.addEventListener("animationend", endOpenAnimation);
+    backdrop.addEventListener("animationend", endOpenAnimation);
 
     backdrop.addEventListener("click", function () { close(); });
     closeBtn.addEventListener("click", function () { close(); });
@@ -190,15 +209,50 @@
       stops[next].focus();
     });
 
-    // Drag the handle down to close, matching the share sheet.
+    // Drag the sheet down to close, matching the gallery lightbox and share
+    // sheet. The handle, the title row (apart from its Close button) and the
+    // top of the filter list all start a drag, so a visitor does not have to
+    // catch the small handle. A shorter drag or a cancelled touch springs
+    // back. Reduced-motion visitors keep the plain Close and Show buttons.
+
     function canDrag() {
       return isOpen && !prefersReducedMotion();
     }
 
+    function dragStartAllowed(target) {
+      if (!target || !target.closest) return false;
+      if (target.closest(".filter-sheet-foot")) return false;
+      if (handle.contains(target)) return true;
+      if (head.contains(target)) return !target.closest("button, a");
+      // The filter list scrolls first; pulling down at its top drags the sheet.
+      return body.contains(target) && body.scrollTop <= 0;
+    }
+
+    function fadeBackdrop(dy) {
+      var height = Math.max(panel.offsetHeight, 1);
+      var progress = Math.min(Math.max(dy, 0) / height, 1);
+      backdrop.style.opacity = String(Math.max(0.15, 1 - progress * 0.85));
+    }
+
+    function restoreBackdrop() {
+      window.clearTimeout(backdropTimer);
+      backdrop.style.transition = "opacity 0.2s ease";
+      backdrop.style.opacity = "";
+      backdropTimer = window.setTimeout(function () {
+        backdrop.style.transition = "";
+      }, 220);
+    }
+
+    function startDrag(touch) {
+      drag = { startX: touch.clientX, startY: touch.clientY, lastDy: 0, dragging: false };
+    }
+
     function endDrag(event, cancelled) {
       if (!drag) return;
+      if (event.touches && event.touches.length > 0) return;
       var g = drag;
       drag = null;
+      if (!g.dragging) return;
       var touch = event.changedTouches && event.changedTouches[0];
       var dy = g.lastDy || (touch ? touch.clientY - g.startY : 0);
       panel.classList.remove("is-dragging");
@@ -208,27 +262,42 @@
       } else {
         panel.style.transform = "";
         panel.classList.add("is-snapping");
+        restoreBackdrop();
         window.setTimeout(function () { panel.classList.remove("is-snapping"); }, 320);
       }
     }
 
-    handle.addEventListener("touchstart", function (event) {
-      if (!canDrag() || event.touches.length !== 1) return;
-      drag = { startY: event.touches[0].clientY, lastDy: 0 };
-      panel.classList.remove("is-snapping");
-      panel.classList.add("is-dragging");
+    panel.addEventListener("touchstart", function (event) {
+      if (!canDrag() || drag || event.touches.length !== 1) return;
+      if (!dragStartAllowed(event.target)) return;
+      startDrag(event.touches[0]);
     }, { passive: true });
 
-    handle.addEventListener("touchmove", function (event) {
+    panel.addEventListener("touchmove", function (event) {
       if (!drag || event.touches.length !== 1) return;
-      var dy = Math.max(0, event.touches[0].clientY - drag.startY);
-      drag.lastDy = dy;
+      var touch = event.touches[0];
+      var dx = touch.clientX - drag.startX;
+      var dy = touch.clientY - drag.startY;
+
+      if (!drag.dragging) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        // Upward moves scroll the list; sideways moves are left alone.
+        if (dy <= 0 || Math.abs(dx) > Math.abs(dy) * 1.15) { drag = null; return; }
+        if (body.contains(event.target) && body.scrollTop > 0) { drag = null; return; }
+        drag.dragging = true;
+        panel.classList.remove("is-opening", "is-snapping");
+        backdrop.classList.remove("is-opening");
+        panel.classList.add("is-dragging");
+      }
+
       if (event.cancelable) event.preventDefault();
-      panel.style.transform = "translateY(" + dy + "px)";
+      drag.lastDy = dy;
+      panel.style.transform = "translateY(" + Math.max(0, dy) + "px)";
+      fadeBackdrop(dy);
     }, { passive: false });
 
-    handle.addEventListener("touchend", function (event) { endDrag(event, false); }, { passive: true });
-    handle.addEventListener("touchcancel", function (event) { endDrag(event, true); }, { passive: true });
+    panel.addEventListener("touchend", function (event) { endDrag(event, false); }, { passive: true });
+    panel.addEventListener("touchcancel", function (event) { endDrag(event, true); }, { passive: true });
 
     if (media) {
       var onMediaChange = function () {
