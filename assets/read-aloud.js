@@ -16,7 +16,8 @@
   // item closes, another item starts, the visitor presses Escape or leaves the
   // page. Pause keeps the reading place so Resume can continue from the same
   // word. Speed changes apply to the current reading from the last word the
-  // browser reported, or from the start if the browser has not reported one.
+  // browser reported. If the browser has not reported a word, Pause, Resume
+  // and speed changes start again from the start.
   //
   // If the browser has no speech feature, supported is false and no controls
   // are added. If no local voice is found, or speech fails, the controls
@@ -27,9 +28,9 @@
   var supported = !!(synth && Utterance && typeof synth.speak === "function");
   var SPEED_KEY = "gcc-read-aloud-speed";
   var SPEEDS = {
-    slow: { rate: 0.8 },
-    normal: { rate: 1 },
-    fast: { rate: 1.25 }
+    slow: 0.8,
+    normal: 1,
+    fast: 1.25
   };
   var SPEED_ORDER = ["slow", "normal", "fast"];
   var active = null;
@@ -141,7 +142,6 @@
       var label = btn.querySelector(".listen-label");
       if (label) label.textContent = playing ? "Stop" : "Listen";
     }
-    if (!pauseBtn) return;
 
     var paused = state === "paused";
     var show = playing;
@@ -216,7 +216,7 @@
     var at = Math.max(0, Math.min(token.text.length, startIndex || 0));
     var utterance = new Utterance(token.text.slice(at));
     utterance.lang = document.documentElement.lang || "en-CA";
-    utterance.rate = SPEEDS[speed].rate;
+    utterance.rate = SPEEDS[speed];
     utterance.pitch = 1;
     utterance.voice = voice;
     token.utterance = utterance;
@@ -358,10 +358,10 @@
     restartAt(token, token.boundaryIndex);
   }
 
-  function setSpeed(next) {
+  function setSpeed(next, persist) {
     if (!speedName(next) || next === speed) return;
     speed = next;
-    saveSpeed(speed);
+    if (persist !== false) saveSpeed(speed);
     syncSpeedButtons();
     if (active) applySpeedToActive(active);
   }
@@ -457,9 +457,6 @@
       isPlaying: function () {
         return !!(active && active.controller === controller);
       },
-      isPaused: function () {
-        return !!(active && active.controller === controller && active.paused);
-      },
       stop: function () {
         if (active && active.controller === controller) halt();
       }
@@ -484,10 +481,7 @@
 
   window.addEventListener("storage", function (event) {
     if (event.key !== SPEED_KEY && event.key !== null) return;
-    var next = speedName(event.newValue) || "normal";
-    if (next === speed) return;
-    speed = next;
-    syncSpeedButtons();
+    setSpeed(speedName(event.newValue) || "normal", false);
   });
 
   window.GCCReadAloud = {

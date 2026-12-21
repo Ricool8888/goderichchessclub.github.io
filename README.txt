@@ -666,8 +666,9 @@ accessibility.html - Accessibility statement
       The page names the Listen controls (local voices only, Pause / Resume,
       saved speed choices, and a message when no local voice is found), the
       saved first-tournament checklist, and the gallery slideshow under what
-      the site does. It notes under known limitations that voices come from the
-      visitor's browser or device.
+      the site does. It notes under known limitations that voices and speed
+      come from the visitor's browser or device, and that Pause, Resume or a
+      speed change can start again from the start on some devices.
 
 Error pages - see section 7.
 
@@ -1115,8 +1116,10 @@ SHARED SCRIPTS (assets/)
                         the Slow / Normal / Fast speed choices, and reads the
                         text with a local voice from the browser. Speed is
                         saved in the browser as gcc-read-aloud-speed. Pause
-                        remembers the last spoken word so Resume can continue.
-                        Shows a short status message if no local voice is found
+                        remembers the last word the browser reported, so Resume
+                        can continue from there. If the browser reports no
+                        word, Resume starts again from the start. Shows a
+                        short status message if no local voice is found
                         or speech fails. Stops on close, on another item, on
                         Escape and on page leave. Used by Posts / News, FAQ,
                         the home page guides, the first-tournament guide and

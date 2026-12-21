@@ -81,7 +81,7 @@
     });
     if (!controller) return;
 
-    slot.appendChild(controller.controls || controller.button);
+    slot.appendChild(controller.controls);
 
     // Reading stops when the panel is hidden, for example when its tab closes.
     if (window.MutationObserver) {

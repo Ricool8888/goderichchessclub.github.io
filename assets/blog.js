@@ -554,7 +554,7 @@
         getText: function () { return postSpeechText(post); }
       });
       if (readController) {
-        actions.appendChild(readController.controls || readController.button);
+        actions.appendChild(readController.controls);
         post.readController = readController;
       }
     }
