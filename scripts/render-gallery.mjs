@@ -16,6 +16,7 @@
  * photo added to the JSON is caught before the page can fall behind it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { galleryAnchorId } from "./lib/gallery-anchor.mjs";
 
 const PAGE = "gallery.html";
 const JSON_FILE = "assets/gallery.json";
@@ -67,7 +68,11 @@ function section(sec) {
     ? `\n        <h2 class="section-heading">${escapeHtml(sec.title)}</h2>`
     : "";
 
-  return `      <section class="content-section gallery-section">${heading}
+  // The stable anchor (#gallery-section-002) is what the "View photos" links
+  // on tournament cards and the About page timeline jump to.
+  const anchor = escapeHtml(galleryAnchorId(sec));
+
+  return `      <section class="content-section gallery-section" id="${anchor}">${heading}
         <div class="gallery-grid">
 ${body}
         </div>

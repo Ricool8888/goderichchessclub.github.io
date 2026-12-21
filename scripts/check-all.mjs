@@ -28,6 +28,7 @@ const CHECKS = [
   ["book descriptions", ["scripts/generate-books-table.mjs", "--check"]],
   ["tournament cards", ["scripts/render-tournaments.mjs", "--check"]],
   ["photo gallery", ["scripts/render-gallery.mjs", "--check"]],
+  ["club history timeline", ["scripts/render-timeline.mjs", "--check"]],
   ["posts", ["scripts/render-posts.mjs", "--check"]],
   ["announcement banner", ["scripts/render-banner.mjs", "--check"]],
   ["event structured data", ["scripts/generate-event-schema.mjs", "--check"]],
