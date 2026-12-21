@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes the Club History timeline into about.html from the two milestones
+ * Writes the Club History timeline into about.html from the fixed milestones
  * kept in this script and every tournament in assets/tournaments.json. Each
  * tournament's photos come from the gallery section with the same title in
  * assets/gallery.json.
@@ -41,15 +41,13 @@ const MILESTONES = [
     id: "established",
     date: "2026-01-20",
     title: "Goderich Chess Club is established",
-    tag: "Milestone",
-    tagClass: "is-milestone",
     summary: "A free, all-ages community chess club opens in Goderich.",
     details: [
-      "Goderich Chess Club was founded on January 20, 2026 by Riley, a FIDE Arbiter and the club's President.",
+      "Goderich Chess Club was established on January 20, 2026 by Riley, a FIDE Arbiter and the club's President. The club's first meeting was held that day at Goderich Branch, Huron County Library.",
       "The club meets at Goderich Branch, Huron County Library, 52 Montreal St, Goderich. Admission and membership is free, and players of all skill levels are welcome, even those who have never played.",
     ],
     meta: [
-      ["Founded", "January 20, 2026"],
+      ["Established", "January 20, 2026"],
       ["Founder", "Riley, FIDE Arbiter & Club President"],
       ["Weekly meeting", "Tuesdays, 6-8 pm at Goderich Library"],
     ],
@@ -58,8 +56,6 @@ const MILESTONES = [
     id: "website-launch",
     date: "2026-07-01",
     title: "Club website launches",
-    tag: "Milestone",
-    tagClass: "is-milestone",
     summary: "goderichchessclub.com goes live with club news, events and tournament details.",
     details: [
       "On July 1, 2026, Goderich Chess Club launched its website, goderichchessclub.com.",
@@ -74,24 +70,17 @@ const MILESTONES = [
     id: "first-sponsor-partnership",
     date: "2026-07-20",
     title: "First sponsor partnership",
-    tag: "Milestone",
-    tagClass: "is-milestone",
     summary: "The club welcomes its first sponsor partner to help keep chess free.",
     details: [
       "On July 20, 2026, the club formed its first sponsor partnership.",
       "Sponsors and community supporters help cover equipment, tournament prizes and hosting costs so admission stays free for everyone.",
     ],
-    meta: [
-      ["Partnership", "First sponsor"],
-      ["Date", "July 20, 2026"],
-    ],
+    meta: [["Partnership", "First sponsor"]],
   },
   {
     id: "legion-partnership",
     date: "2026-07-24",
     title: "Legion partnership: chess twice a week",
-    tag: "Milestone",
-    tagClass: "is-milestone",
     summary: "The club partners with the Goderich Legion and runs twice a week.",
     details: [
       "On July 24, 2026, the club partnered with the Goderich Legion so chess runs twice a week.",
@@ -107,8 +96,6 @@ const MILESTONES = [
     id: "incorporation",
     date: "2026-08-10",
     title: "Goderich Chess Club Inc. is incorporated",
-    tag: "Milestone",
-    tagClass: "is-milestone",
     summary: "The club incorporates in Ontario as Goderich Chess Club Inc.",
     details: [
       "On August 10, 2026, Goderich Chess Club Inc. was incorporated in Ontario, Canada.",
@@ -124,16 +111,12 @@ const MILESTONES = [
     date: "2027-01-20",
     title: "One-year anniversary",
     tag: "Anniversary",
-    tagClass: "is-milestone",
     summary: "The club marks one year since it was established on January 20, 2026.",
     details: [
       "January 20, 2027 marks one year since the Goderich Chess Club was established on January 20, 2026.",
       "Thank you to every player, volunteer and supporter who helped the club grow in its first year.",
     ],
-    meta: [
-      ["Date", "January 20, 2027"],
-      ["Established", "January 20, 2026"],
-    ],
+    meta: [["Established", "January 20, 2026"]],
   },
 ];
 
@@ -210,7 +193,7 @@ function venueName(location) {
   return String(location || "").split(/\s+[-\u2013\u2014]\s+|,/)[0].trim();
 }
 
-function milestoneDetail(m) {
+function milestoneDetail(m, tag, tagClass) {
   const paragraphs = m.details
     .map((text) => `              <p class="timeline-detail-desc">${escapeHtml(text)}</p>`)
     .join("\n");
@@ -224,7 +207,7 @@ function milestoneDetail(m) {
 
   return `              <div class="timeline-detail-head">
                 <p class="timeline-detail-date"><time datetime="${escapeHtml(m.date)}">${escapeHtml(fullDate(m.date))}</time></p>
-                <span class="timeline-tag ${escapeHtml(m.tagClass)}">${escapeHtml(m.tag)}</span>
+                <span class="timeline-tag ${escapeHtml(tagClass)}">${escapeHtml(tag)}</span>
               </div>
               <h3 class="timeline-detail-title">${escapeHtml(m.title)}</h3>
 ${paragraphs}${meta}`;
@@ -303,16 +286,18 @@ function tournamentDetail(t, status, statusLabel, photos, anchor) {
 }
 
 function milestoneEntry(m) {
+  const tag = m.tag || "Milestone";
+  const tagClass = m.tagClass || "is-milestone";
   return {
     kind: "milestone",
     sortDate: m.date,
     id: "timeline-source-" + m.id,
     dateHtml: `<time datetime="${escapeHtml(m.date)}">${escapeHtml(fullDate(m.date))}</time>`,
-    tag: m.tag,
-    tagClass: m.tagClass,
+    tag,
+    tagClass,
     title: m.title,
     summary: m.summary,
-    detailHtml: milestoneDetail(m),
+    detailHtml: milestoneDetail(m, tag, tagClass),
   };
 }
 
