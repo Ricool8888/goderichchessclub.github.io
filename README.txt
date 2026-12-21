@@ -1740,9 +1740,9 @@ SHARED SCRIPTS (assets/)
 
 .github/workflows/static.yml deploys the site. It runs when something is
 pushed to main (or when someone starts it from the Actions tab). Its first job
-is the same set of checks a pull request runs (validate.yml), and the deploy job
-waits for it, so a page that fails validation is never published. After the
-checks pass it does this in order:
+is the same set of checks a pull request runs (validate.yml). The build job
+waits for those checks, and the deploy job waits for the build job, so a page
+that fails validation is never published. The build job does this in order:
 
       1. Check out the repository, with full history (the footer dates need it).
       2. Check the shared header, footer and preview tags
@@ -1819,10 +1819,15 @@ checks pass it does this in order:
          scripts, the partials and the 39 MB of camera originals in
          assets/gallery/ stay in the repository but are no longer published.
          The script fails rather than upload a site with a file missing.
-      17. Upload dist/ and deploy it to GitHub Pages.
+      17. Upload dist/ as the github-pages artifact.
 
-Steps 3-15 edit files in the deploy copy only - they do not commit anything, so
-the repository keeps its hand-written state. Step 16 only writes dist/. That
+The separate deploy job then deploys that artifact to GitHub Pages. Upload and
+deploy stay in separate jobs so the artifact list is ready before the deploy
+job looks it up, and so a failed deploy can be re-run without uploading a
+second artifact with the same name.
+
+Steps 3-15 edit files in the build job copy only - they do not commit anything,
+so the repository keeps its hand-written state. Step 16 only writes dist/. That
 also means you never need to run any of them by hand, and you should not run
 them before committing: the dates would be wrong.
 
@@ -1994,8 +1999,11 @@ CNAME
       and folders. Leave it alone.
 
 .github/workflows/static.yml
-      The deploy workflow described in section 6. Edit it only to add or
-      reorder build steps; a broken workflow means the site stops updating.
+      The deploy workflow described in section 6. It has a build job that
+      prepares and uploads the site, and a separate deploy job that publishes
+      the uploaded artifact to GitHub Pages. Edit it only to add or reorder
+      build steps; keep upload and deploy in separate jobs. A broken workflow
+      means the site stops updating.
 
 favicon.ico and assets/logos/
       favicon.ico sits in the root because some browsers request it by name.
