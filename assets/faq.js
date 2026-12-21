@@ -78,7 +78,7 @@
       if (!controller) return;
       var tools = answerToolsFor(answerInner);
       if (!tools) return;
-      tools.appendChild(controller.button);
+      tools.appendChild(controller.controls || controller.button);
       btn._faqReadController = controller;
     }
 

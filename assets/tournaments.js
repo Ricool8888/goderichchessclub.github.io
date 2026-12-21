@@ -349,7 +349,7 @@
 
       surface.addEventListener("touchstart", function (event) {
         if (event.touches.length !== 1) { cleanup(); snapBack(); return; }
-        if (event.target.closest && event.target.closest("input, select, textarea, [role='tab']")) {
+        if (event.target.closest && event.target.closest("input, select, textarea, [role='tab'], .first-checklist")) {
           cleanup();
           return;
         }

@@ -113,10 +113,14 @@ SHARED
       assets/theme.js             Auto / Light / Dark theme switch
       assets/share.js             share button in the social row and on an open
                                   blog post, with a phone bottom sheet
-      assets/read-aloud.js        Listen / Stop buttons on Posts / News and FAQ,
-                                  using a local voice from the browser
-      assets/read-along.js        Adds a Listen button to the home page guides,
+      assets/read-aloud.js        Listen / Stop, Pause / Resume and Slow / Normal /
+                                  Fast speed controls on Posts / News, FAQ and
+                                  the guides, using a local voice from the browser
+      assets/read-along.js        Adds the Listen controls to the home page guides,
                                   first-tournament guide and About page
+      assets/tournament-checklist.js
+                                  Adds the saved checklist at the top of the Your
+                                  First Tournament guide
       assets/external-links.js    new-tab arrow and screen-reader note on
                                   external links (loaded from the footer)
       assets/offline.js           registers the offline cache and shows the
@@ -189,10 +193,12 @@ index.html - Home
         when they change (section 9).
         Each guide also has a Print this guide button; it prints only the open
         guide, with the page address at the end (assets/print.js).
-      - Each guide has a Listen button under its intro. It reads the guide
+      - Each guide has Listen controls under its intro. They read the guide
         with a local voice from the browser (assets/read-along.js with
-        assets/read-aloud.js). Reading stops if another tab opens, another
-        item starts, or the visitor presses Escape.
+        assets/read-aloud.js). While reading, Pause gives a Resume button, and
+        Slow, Normal and Fast choices set the speed and are saved in the
+        browser. Reading stops if another tab opens, another item starts, or
+        the visitor presses Escape.
       - The Parents & Youth guide invites parents to stay, watch or play,
         says staying with a young child can help them settle in, and asks
         families planning an older youth drop-off to email the club first so
@@ -274,11 +280,11 @@ about.html - About Us
       date. The detail blocks sit hidden in the page, so the timeline still
       reads without JavaScript.
 
-      A Listen button under the page intro reads the whole page aloud with a
+      Listen controls under the page intro read the whole page aloud with a
       local voice from the browser (assets/read-along.js with
-      assets/read-aloud.js). Decorative icons are skipped, so each stat and
-      name is read once. No button is added when the browser has no speech
-      feature.
+      assets/read-aloud.js), with Pause / Resume and Slow / Normal / Fast
+      speed choices. Decorative icons are skipped, so each stat and name is
+      read once. No controls are added when the browser has no speech feature.
 
       The odometer cards are filled in by assets/odometers.js from the data
       the site already has, so there is nothing to edit when a number changes:
@@ -329,13 +335,16 @@ posts-and-news.html - Posts / News
       text). Each chip has a remove button; removing one updates the list and
       the page address. The chips and count also follow Back/Forward.
 
-      When a post is open, Listen and Share buttons sit beside its heading;
-      both are hidden while the post is closed. Listen is added by
-      assets/blog.js with assets/read-aloud.js. It reads the post title and
-      full text with a local voice from the browser, and changes to Stop while
-      it reads. It uses only a voice that the browser marks as local, so the
-      text is not sent to an online voice. If no local voice is found, or
-      speech fails, the button resets and a short status message explains why.
+      When a post is open, Listen controls and the Share button sit beside its
+      heading; both are hidden while the post is closed. Listen controls are
+      added by assets/blog.js with assets/read-aloud.js. They read the post
+      title and full text with a local voice from the browser, and the button
+      changes to Stop while it reads. While reading, Pause gives a Resume
+      button and Slow, Normal and Fast choices set the speed; the choice is
+      saved in the browser (gcc-read-aloud-speed). Only a voice that the
+      browser marks as local is used, so the text is not sent to an online
+      voice. If no local voice is found, or speech fails, the controls reset
+      and a short status message explains why.
       It stops when the post closes, another post opens, the post is hidden by
       a filter or search, another item starts, the visitor presses Escape or
       the page is left. No audio files are downloaded. If the browser has no
@@ -433,10 +442,21 @@ tournaments.html - Tournaments
       Inactive tabs compress slightly when pressed, matching the other
       buttons; the selected tab stays seated on its gold thumb. This turns off
       for reduced-motion visitors. The guide text and the scoresheet download
-      link are written in the HTML. A Listen button at the top of the guide
-      reads it with a local voice from the browser. The "Get a CFC ID
+      link are written in the HTML. Listen controls at the top of the guide
+      read it with a local voice from the browser, with Pause / Resume and
+      saved Slow / Normal / Fast speed choices. The "Get a CFC ID
       Number" link in the first-timer guide has no text arrow of its own; the
       shared external-link cue adds its single outward arrow.
+
+      The guide starts with a short saved checklist, added by
+      assets/tournament-checklist.js so the protected guide wording stays
+      unchanged. Its five steps repeat the guide: visit the club, get a CFC
+      membership ID number, register, pay the entry fee, and read the rules.
+      Ticks stay in the visitor's browser (gcc-first-tournament-checklist)
+      until Reset checklist is pressed; they still work for the current visit
+      when browser storage is blocked. The live count and Reset button are
+      skipped by the Listen controls. A swipe that starts on the checklist does
+      not switch tabs.
 
       The open tab is kept in the page address as ?tab=completed or ?tab=first
       (Upcoming removes the parameter). Back, Forward and shared links restore
@@ -551,17 +571,20 @@ faq.html - FAQ
       (/faq#faq-q-4). Opening the link expands the answer. The button is added
       even when the browser has no speech feature.
 
-      Every answer also gets a Listen button at the bottom, added by
-      assets/faq.js with assets/read-aloud.js. It reads the question and answer
-      with a local voice from the browser, and changes to Stop while it reads.
-      Each button has its own accessible name with the question, so a screen
-      reader's button list does not show 19 identical names. The button is
-      created by script, so the protected question and answer wording in
-      faq.html stays unchanged. Reading stops when that answer closes, a search
-      hides it, another item starts, the visitor presses Escape or the page is
-      left. Only a voice the browser marks as local is used; if none is found
-      or speech fails, the button resets and a short status message explains
-      why. If the browser has no speech feature, the button is not added.
+      Every answer also gets Listen controls at the bottom, added by
+      assets/faq.js with assets/read-aloud.js. They read the question and
+      answer with a local voice from the browser, and the button changes to
+      Stop while it reads. While reading, Pause gives a Resume button and Slow,
+      Normal and Fast choices set the speed; the shared choice is saved in the
+      browser. Each Listen button has its own accessible name with the
+      question, so a screen reader's button list does not show 19 identical
+      names. The controls are created by script, so the protected question and
+      answer wording in faq.html stays unchanged. Reading stops when that
+      answer closes, a search hides it, another item starts, the visitor
+      presses Escape or the page is left. Only a voice the browser marks as
+      local is used; if none is found or speech fails, the controls reset and a
+      short status message explains why. If the browser has no speech feature,
+      the controls are not added.
 
       A search box above the list filters questions and answers as the visitor
       types. A polite live region says how many questions match, and the Clear
@@ -640,9 +663,10 @@ accessibility.html - Accessibility statement
       limitations, and how to report a barrier. Update the "Last reviewed" line
       when you re-check it. The page promises another format "by email, or in
       large print" only: the club has no phone number, so do not offer one.
-      The page names the Listen buttons (local voices only, with a message
-      when no local voice is found) and the gallery slideshow under what the
-      site does, and notes under known limitations that voices come from the
+      The page names the Listen controls (local voices only, Pause / Resume,
+      saved speed choices, and a message when no local voice is found), the
+      saved first-tournament checklist, and the gallery slideshow under what
+      the site does. It notes under known limitations that voices come from the
       visitor's browser or device.
 
 Error pages - see section 7.
@@ -1087,17 +1111,28 @@ SHARED SCRIPTS (assets/)
       home-tabs.js      Switches the home page New to the Club? / Parents &
                         Youth tabs and keeps the open tab in the page address.
                         Loaded only by index.html.
-      read-aloud.js     Creates the Listen / Stop buttons and reads the text
-                        with a local voice from the browser. Shows a short
-                        status message if no local voice is found or speech
-                        fails. Stops on close, on another item, on Escape and on
-                        page leave. Used by Posts / News, FAQ, the home page
-                        guides, the first-tournament guide and the About page.
-      read-along.js     Adds a Listen button to a whole guide or page marked
+      read-aloud.js     Creates the Listen / Stop and Pause / Resume buttons and
+                        the Slow / Normal / Fast speed choices, and reads the
+                        text with a local voice from the browser. Speed is
+                        saved in the browser as gcc-read-aloud-speed. Pause
+                        remembers the last spoken word so Resume can continue.
+                        Shows a short status message if no local voice is found
+                        or speech fails. Stops on close, on another item, on
+                        Escape and on page leave. Used by Posts / News, FAQ,
+                        the home page guides, the first-tournament guide and
+                        the About page.
+      read-along.js     Adds the Listen controls to a whole guide or page marked
                         with data-read-along in the HTML, using read-aloud.js.
                         Loaded by index.html, tournaments.html and about.html.
-                        Stops reading when the guide's tab closes. No button is
-                        added without the browser's speech feature.
+                        Stops reading when the guide's tab closes. Skips
+                        elements marked data-read-along-skip (the checklist
+                        count and Reset button). No controls are added without
+                        the browser's speech feature.
+      tournament-checklist.js
+                        Adds the saved checklist at the top of the Your First
+                        Tournament guide on tournaments.html. Ticks stay in the
+                        browser as gcc-first-tournament-checklist until Reset
+                        checklist is pressed. Loaded only by tournaments.html.
       share.js          The share button: device share sheet where available,
                         otherwise Facebook / X / copy link, with a bottom
                         sheet and drag-to-close handle on phone widths. Shows a
@@ -1184,7 +1219,7 @@ SHARED SCRIPTS (assets/)
                         and the About page odometers on those pages. faq.js
                         adds the search box, result count, Clear button,
                         Expand / Collapse all button, question links, match
-                        highlighting and answer snippets, plus a Listen button
+                        highlighting and answer snippets, plus Listen controls
                         on each answer; gallery.js adds the lightbox open
                         spring, touch swipe, fullscreen button and F key,
                         neighbour preload, counter and thumbnail row, plus the
@@ -1312,7 +1347,8 @@ SHARED SCRIPTS (assets/)
       shows both Upcoming and Past Results with readable section headings and
       hides the first-timer guide and Copy link buttons; printing Books shows
       every book row even when a search is hiding some rows on screen. Print
-      buttons, external-link arrows and FAQ snippets are hidden on paper.
+      buttons, external-link arrows, FAQ snippets, the Listen controls and the
+      first-tournament checklist are hidden on paper.
 
       ACTION FEEDBACK
 
@@ -1430,8 +1466,9 @@ SHARED SCRIPTS (assets/)
       the five error pages - and the shared files they need (stylesheet,
       scripts, JSON data, search index, logos, tournament images, scoresheet
       PDF, book covers, vendor chess libraries and social icons) in the
-      visitor's browser. The scripts behind the Listen buttons and the gallery
-      lightbox and slideshow are in that list too, so the controls load offline
+      visitor's browser. The scripts behind the Listen controls, the
+      first-tournament checklist, and the gallery lightbox and slideshow are in
+      that list too, so the controls load offline
       and reading aloud works offline. Gallery photos stay online-only, so a
       slideshow started offline advances without images until the connection
       returns. A first visit
@@ -1501,10 +1538,13 @@ SHARED SCRIPTS (assets/)
 
       Both choices stay in the visitor's browser and never leave the device.
       If browser storage is blocked, both buttons still work for the current
-      page visit, but the choice is not saved for the next visit. The privacy
-      policy (section 10) names the theme preference only; its
-      wording is protected, so ask the exec before changing it to name these
-      two settings as well.
+      page visit, but the choice is not saved for the next visit. The
+      read-aloud speed (gcc-read-aloud-speed) and the first-tournament
+      checklist ticks (gcc-first-tournament-checklist) are also stored only in
+      the visitor's browser, and still work for the current visit when browser
+      storage is blocked. The privacy policy (section 10) names the theme
+      preference only; its wording is protected, so ask the exec before
+      changing it to name these settings as well.
 
       PAGE TRANSITIONS AND THEME WIPE
 
