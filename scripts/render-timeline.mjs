@@ -55,6 +55,38 @@ const MILESTONES = [
     ],
   },
   {
+    id: "website-launch",
+    date: "2026-07-01",
+    title: "Club website launches",
+    tag: "Milestone",
+    tagClass: "is-milestone",
+    summary: "goderichchessclub.com goes live with club news, events and tournament details.",
+    details: [
+      "On July 1, 2026, Goderich Chess Club launched its website, goderichchessclub.com.",
+      "The site shares meeting times, the events calendar, tournament listings, the photo gallery and club news in one place.",
+    ],
+    meta: [
+      ["Launched", "July 1, 2026"],
+      ["Website", "goderichchessclub.com"],
+    ],
+  },
+  {
+    id: "first-sponsor-partnership",
+    date: "2026-07-20",
+    title: "First sponsor partnership",
+    tag: "Milestone",
+    tagClass: "is-milestone",
+    summary: "The club welcomes its first sponsor partner to help keep chess free.",
+    details: [
+      "On July 20, 2026, the club formed its first sponsor partnership.",
+      "Sponsors and community supporters help cover equipment, tournament prizes and hosting costs so admission stays free for everyone.",
+    ],
+    meta: [
+      ["Partnership", "First sponsor"],
+      ["Date", "July 20, 2026"],
+    ],
+  },
+  {
     id: "legion-partnership",
     date: "2026-07-24",
     title: "Legion partnership: chess twice a week",
@@ -69,6 +101,38 @@ const MILESTONES = [
       ["Partnership", "Goderich Legion"],
       ["Tuesdays", "6-8 pm at Goderich Library"],
       ["Fridays", "6-9 pm at Goderich Legion"],
+    ],
+  },
+  {
+    id: "incorporation",
+    date: "2026-08-10",
+    title: "Goderich Chess Club Inc. is incorporated",
+    tag: "Milestone",
+    tagClass: "is-milestone",
+    summary: "The club incorporates in Ontario as Goderich Chess Club Inc.",
+    details: [
+      "On August 10, 2026, Goderich Chess Club Inc. was incorporated in Ontario, Canada.",
+      "The club continues as a volunteer-run, free community chess club in Goderich.",
+    ],
+    meta: [
+      ["Incorporated", "August 10, 2026"],
+      ["Location", "Ontario, Canada"],
+    ],
+  },
+  {
+    id: "one-year-anniversary",
+    date: "2027-01-20",
+    title: "One-year anniversary",
+    tag: "Anniversary",
+    tagClass: "is-milestone",
+    summary: "The club marks one year since it was established on January 20, 2026.",
+    details: [
+      "January 20, 2027 marks one year since the Goderich Chess Club was established on January 20, 2026.",
+      "Thank you to every player, volunteer and supporter who helped the club grow in its first year.",
+    ],
+    meta: [
+      ["Date", "January 20, 2027"],
+      ["Established", "January 20, 2026"],
     ],
   },
 ];

@@ -261,7 +261,9 @@ about.html - About Us
 
       The Club History timeline is written into the page from the fixed
       milestones in scripts/render-timeline.mjs (club established January 20,
-      2026; Legion partnership July 24, 2026) and every tournament in
+      2026; website launch July 1, 2026; first sponsor partnership July 20,
+      2026; Legion partnership July 24, 2026; incorporation August 10, 2026;
+      one-year anniversary January 20, 2027) and every tournament in
       assets/tournaments.json, oldest first. A tournament uses the photos
       from the gallery section with the same title in assets/gallery.json,
       and shows a note instead when no photos have been added yet. Each date
