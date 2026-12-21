@@ -48,13 +48,23 @@
       };
     }
 
+    function answerToolsFor(answerInner) {
+      if (!answerInner) return null;
+      var tools = answerInner.querySelector(".faq-answer-tools");
+      if (!tools) {
+        tools = document.createElement("div");
+        tools.className = "faq-answer-tools";
+        answerInner.appendChild(tools);
+      }
+      return tools;
+    }
+
     // Add a Listen button below each answer. It is created here rather than in
     // faq.html so the protected question and answer wording stays unchanged.
     // The button reads the question and answer with the browser's voice.
     function buildReadAloud(btn, item) {
       if (!item || !window.GCCReadAloud || !window.GCCReadAloud.supported) return;
       var answerInner = answerInnerFor(item);
-      if (!answerInner) return;
       var questionText = (btn._faqSearch && btn._faqSearch.questionText) || "";
       var controller = window.GCCReadAloud.create({
         className: "faq-listen-btn",
@@ -66,11 +76,31 @@
         }
       });
       if (!controller) return;
-      var tools = document.createElement("div");
-      tools.className = "faq-answer-tools";
+      var tools = answerToolsFor(answerInner);
+      if (!tools) return;
       tools.appendChild(controller.button);
-      answerInner.appendChild(tools);
       btn._faqReadController = controller;
+    }
+
+    // Add a Copy link button below each answer. It copies a direct link to the
+    // question; opening that link expands the answer (see openFromHash). It is
+    // created here so the protected wording in faq.html stays unchanged, and
+    // it is added even when the browser has no speech feature.
+    function buildCopyLink(btn, item) {
+      if (!item || !btn.id || btn.classList.contains("no-permalink")) return;
+      var tools = answerToolsFor(answerInnerFor(item));
+      if (!tools || tools.querySelector(".faq-copy-link")) return;
+      if (!window.GCCCopy || !window.GCCCopy.copyLinkButton) return;
+      var questionText = (btn._faqSearch && btn._faqSearch.questionText) || "";
+      var linkBtn = window.GCCCopy.copyLinkButton({
+        className: "faq-copy-link",
+        label: "Copy link",
+        ariaLabel: questionText ? "Copy link to this answer: " + questionText : "Copy link to this answer",
+        getUrl: function () {
+          return window.location.origin + window.location.pathname + "#" + btn.id;
+        }
+      });
+      if (linkBtn) tools.appendChild(linkBtn);
     }
 
     function setOpen(btn, open) {
@@ -402,6 +432,7 @@
       initSearchData(btn, item);
       questionTextContainer(btn);
       buildReadAloud(btn, item);
+      buildCopyLink(btn, item);
       setOpen(btn, !!(item && item.classList.contains("open")));
 
       btn.addEventListener("click", function () {

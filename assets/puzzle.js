@@ -10,6 +10,7 @@ import { Chessground } from "./vendor/chessground.js";
 import { Chess } from "./vendor/chess.js";
 
 var API_URL = "https://lichess.org/api/puzzle/daily";
+var STREAK_KEY = "gcc-puzzle-streak";
 var REPLY_DELAY = 500;   // pause before the opponent's reply (ms)
 var WRONG_DELAY = 700;   // how long a wrong move stays on the board (ms)
 
@@ -37,6 +38,8 @@ function init(root) {
   var soundOn = false;          // sound + phone vibration are off until asked for
   var audioCtx = null;
   var audioMaster = null;
+  var streakEl = null;
+  var currentStreak = 0;
 
   // Soft Web Audio tones: no audio files, no network request, no saved setting.
   // Sound and vibration stay off on every visit until the visitor presses the
@@ -119,6 +122,107 @@ function init(root) {
     soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
   }
 
+  // ---- Daily puzzle streak ----
+  // Saved only in this browser (localStorage): the local day of the last
+  // solved puzzle, that puzzle's Lichess id, and the current streak. No
+  // account or server is involved. Days are counted in the visitor's local
+  // calendar.
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+
+  function localDayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  function isActiveGap(gap) {
+    return gap === 0 || gap === 1;
+  }
+
+  function parseDayKey(key) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ""));
+    if (!match) return null;
+    var date = new Date(+match[1], +match[2] - 1, +match[3]);
+    if (date.getFullYear() !== +match[1] || date.getMonth() !== +match[2] - 1 || date.getDate() !== +match[3]) {
+      return null;
+    }
+    return date;
+  }
+
+  function daysBetween(fromKey, toKey) {
+    var from = parseDayKey(fromKey);
+    var to = parseDayKey(toKey);
+    if (!from || !to) return null;
+    var fromUtc = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+    var toUtc = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+    return Math.round((toUtc - fromUtc) / 86400000);
+  }
+
+  function readStreak() {
+    try {
+      var raw = window.localStorage.getItem(STREAK_KEY);
+      if (!raw) return null;
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== "object") return null;
+      var count = Math.floor(Number(saved.streak));
+      if (!isFinite(count) || count < 1) return null;
+      if (typeof saved.puzzleId !== "string" || !saved.puzzleId) return null;
+      if (!parseDayKey(saved.date)) return null;
+      return { date: saved.date, puzzleId: saved.puzzleId, streak: count };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeStreak(saved) {
+    try {
+      window.localStorage.setItem(STREAK_KEY, JSON.stringify(saved));
+    } catch (e) { /* storage unavailable: the streak still shows for this visit */ }
+  }
+
+  function activeStreak(saved) {
+    if (!saved) return 0;
+    // A saved streak stays alive on the day it was solved and the next day.
+    // A longer gap means a day was missed, so the streak starts again at 1.
+    return isActiveGap(daysBetween(saved.date, localDayKey())) ? saved.streak : 0;
+  }
+
+  function recordSolved(puzzleId) {
+    var today = localDayKey();
+    var saved = readStreak();
+    if (saved && saved.puzzleId === puzzleId) {
+      if (isActiveGap(daysBetween(saved.date, today))) {
+        currentStreak = saved.streak;
+        return currentStreak;
+      }
+      // The same puzzle should not count twice after a gap in visiting.
+      saved = null;
+    }
+    // Gap 0 covers a daily puzzle that changed within the same local day.
+    var next = saved && isActiveGap(daysBetween(saved.date, today)) ? saved.streak + 1 : 1;
+    writeStreak({ date: today, puzzleId: puzzleId, streak: next });
+    currentStreak = next;
+    return currentStreak;
+  }
+
+  function renderStreak() {
+    if (!streakEl) return;
+    streakEl.textContent = "Puzzle streak: " + currentStreak + (currentStreak === 1 ? " day" : " days");
+  }
+
+  function initStreak() {
+    // The streak sits inside the existing rating line, so the puzzle card
+    // keeps its layout and the page markup stays unchanged.
+    if (!metaEl) return;
+    metaEl.innerHTML =
+      'Rated ' + puzzle.rating + ' &middot; ' +
+      '<span class="puzzle-streak"></span>' +
+      ' &middot; <a href="https://lichess.org/training/' +
+      encodeURIComponent(puzzle.id) + '" target="_blank" rel="noopener noreferrer">View on Lichess</a>';
+    streakEl = metaEl.querySelector(".puzzle-streak");
+    currentStreak = activeStreak(readStreak());
+    renderStreak();
+  }
+
   function toggleSound() {
     soundOn = !soundOn;
     updateSoundButton();
@@ -143,9 +247,7 @@ function init(root) {
         solution: data.puzzle.solution,
         rating: data.puzzle.rating
       };
-      metaEl.innerHTML =
-        'Rated ' + puzzle.rating + ' &middot; <a href="https://lichess.org/training/' +
-        encodeURIComponent(puzzle.id) + '" target="_blank" rel="noopener noreferrer">View on Lichess</a>';
+      initStreak();
       start();
       hintBtn.addEventListener("click", showHint);
       solutionBtn.addEventListener("click", showSolution);
@@ -448,7 +550,9 @@ function init(root) {
     refresh(puzzle.solution[puzzle.solution.length - 1]);
     hintBtn.disabled = true;
     solutionBtn.disabled = true;
-    setStatus("Puzzle solved! Come back tomorrow for a new one.", "good");
+    var count = recordSolved(puzzle.id);
+    renderStreak();
+    setStatus("Puzzle solved! That's " + count + (count === 1 ? " day" : " days") + " in a row. Come back tomorrow for a new one.", "good");
     playSolvedSound();
   }
 

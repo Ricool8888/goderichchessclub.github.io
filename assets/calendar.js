@@ -318,16 +318,33 @@
     day.className = "calendar-list-day";
     if (iso === todayISO) day.classList.add("today");
 
+    var head = document.createElement("div");
+    head.className = "calendar-list-head";
     var heading = document.createElement("h3");
     heading.className = "calendar-list-date";
-    heading.textContent = dateObj.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    var headingText = dateObj.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    heading.textContent = headingText;
     if (iso === todayISO) {
       var badge = document.createElement("span");
       badge.className = "calendar-list-today";
       badge.textContent = "Today";
       heading.appendChild(badge);
     }
-    day.appendChild(heading);
+    head.appendChild(heading);
+    if (window.GCCCopy && window.GCCCopy.copyLinkButton) {
+      var listCopy = window.GCCCopy.copyLinkButton({
+        className: "calendar-list-copy",
+        label: "Copy link",
+        ariaLabel: "Copy link to " + headingText,
+        getUrl: function (dateIso) {
+          return function () {
+            return window.location.origin + window.location.pathname + "?date=" + encodeURIComponent(dateIso);
+          };
+        }(iso)
+      });
+      if (listCopy) head.appendChild(listCopy);
+    }
+    day.appendChild(head);
 
     recurring.forEach(function (r) {
       day.appendChild(buildListItem(r, r.cssClass === "recurring" ? "tuesday" : "friday"));
@@ -490,15 +507,46 @@
     handle.addEventListener("touchcancel", function (e) { endSheetDrag(e, true); }, { passive: true });
   }
 
+  var modalIso = null;
+  var copyDayLinkBtn = null;
+
+  // Create the Copy link to this day button in the day dialog. It copies a
+  // ?date= link; dateFromUrl() opens that link on the same month with the
+  // day's details already showing.
+  function setupDayCopyButton() {
+    var overlay = document.getElementById("dayModalOverlay");
+    var box = overlay ? overlay.querySelector(".modal-box") : null;
+    if (!box || !window.GCCCopy || !window.GCCCopy.copyLinkButton) return;
+    var actions = document.createElement("div");
+    actions.className = "day-modal-actions";
+    copyDayLinkBtn = window.GCCCopy.copyLinkButton({
+      id: "copyDayLinkBtn",
+      className: "day-copy-link",
+      label: "Copy link to this day",
+      ariaLabel: "Copy link to this day",
+      getUrl: function () {
+        return modalIso ? window.location.origin + window.location.pathname + "?date=" + encodeURIComponent(modalIso) : "";
+      }
+    });
+    if (!copyDayLinkBtn) return;
+    actions.appendChild(copyDayLinkBtn);
+    box.appendChild(actions);
+  }
+
   function openDayModal(iso, dayOfWeek) {
     resetDayModalSheet();
     selectDay(iso);
+    modalIso = iso;
     var overlay = document.getElementById("dayModalOverlay");
     var titleEl = document.getElementById("dayModalTitle");
     var listEl = document.getElementById("dayModalEvents");
     var dateObj = new Date(iso + "T00:00:00");
 
     titleEl.textContent = dateObj.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    if (copyDayLinkBtn) {
+      if (copyDayLinkBtn._resetCopyLink) copyDayLinkBtn._resetCopyLink();
+      copyDayLinkBtn.setAttribute("aria-label", "Copy link to this day: " + titleEl.textContent);
+    }
 
     listEl.innerHTML = "";
     var recurring = recurringEventsForDate(iso, dayOfWeek);
@@ -733,6 +781,7 @@
     setupViewThumb();
     setupSwipe();
     setupDayModalSheet();
+    setupDayCopyButton();
     document.getElementById("prevMonthBtn").addEventListener("click", function () { shiftMonth(-1); });
     document.getElementById("nextMonthBtn").addEventListener("click", function () { shiftMonth(1); });
     document.getElementById("todayBtn").addEventListener("click", goToToday);
@@ -797,8 +846,8 @@
       if (e.target === this) closeDayModal();
     });
 
-    // Escape closes the day dialog and Tab stays inside it: Close is its
-    // only control, so focus must not wander off behind the overlay.
+    // Escape closes the day dialog and Tab stays inside it, cycling between
+    // Close and Copy link so focus cannot wander behind the overlay.
     document.addEventListener("keydown", function (e) {
       if (!document.getElementById("dayModalOverlay").classList.contains("open")) return;
       if (e.key === "Escape") {
@@ -806,8 +855,13 @@
         closeDayModal();
       } else if (e.key === "Tab") {
         e.preventDefault();
-        var closeBtn = document.getElementById("modalCloseBtn");
-        if (closeBtn) closeBtn.focus();
+        var focusable = [document.getElementById("modalCloseBtn"), copyDayLinkBtn].filter(function (el) {
+          return !!el && el.getClientRects().length > 0;
+        });
+        if (!focusable.length) return;
+        var index = focusable.indexOf(document.activeElement);
+        var nextIndex = index === -1 ? 0 : (index + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
+        focusable[nextIndex].focus();
       }
     });
 
