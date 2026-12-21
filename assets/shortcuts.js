@@ -313,9 +313,10 @@
       '<button type="button" class="footer-shortcuts-btn" data-shortcuts-open aria-haspopup="dialog">Search &amp; shortcuts <span aria-hidden="true">(?)</span></button>' +
       '<span class="footer-shortcuts-hint">Press <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> to search the site &middot; <kbd>Shift</kbd> + <kbd>D</kbd> changes the theme</span>';
 
-    var lastUpdated = container.querySelector(".last-updated");
-    if (lastUpdated) container.insertBefore(row, lastUpdated);
-    else container.appendChild(row);
+    var middle = container.querySelector(".footer-middle") || container;
+    var lastUpdated = middle.querySelector(".last-updated");
+    if (lastUpdated) middle.insertBefore(row, lastUpdated);
+    else middle.appendChild(row);
   }
 
   function build() {

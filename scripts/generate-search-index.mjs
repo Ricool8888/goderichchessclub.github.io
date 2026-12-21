@@ -134,7 +134,7 @@ for (const [file, url] of PAGES) {
 }
 
 // Home page guides: a separate entry for each so a search match opens its tab
-// instead of the Mailing List tab on the home page.
+// instead of the default New to the Club? tab on the home page.
 const homeHtml = readFileSync("index.html", "utf8");
 const HOME_GUIDES = [
   { id: "homePanelNew", title: "New to the Club?", url: "/?tab=new" },
