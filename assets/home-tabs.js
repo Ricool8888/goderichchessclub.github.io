@@ -77,6 +77,7 @@
         window.history.replaceState({ homeTab: name }, "", next);
       }
     } catch (e) { /* history unavailable, ignore */ }
+    if (window.GCCPrint && window.GCCPrint.updateAddress) window.GCCPrint.updateAddress();
   }
 
   function updateTabThumb() {
@@ -164,6 +165,7 @@
 
     window.addEventListener("popstate", function () {
       selectTab(tabFromLocation());
+      if (window.GCCPrint && window.GCCPrint.updateAddress) window.GCCPrint.updateAddress();
     });
     window.addEventListener("hashchange", function () {
       var hashTab = tabFromHash(window.location.hash);

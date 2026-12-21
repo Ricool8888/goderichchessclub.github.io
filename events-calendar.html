@@ -169,11 +169,13 @@
       <div class="calendar-grid" id="calendarGrid" role="grid"></div>
       <div class="calendar-list" id="calendarList" hidden></div>
 
-      <div class="legend">
-        <span class="legend-item"><span class="legend-dot legend-dot-tuesday"></span> Tuesday meeting - Goderich Library</span>
-        <span class="legend-item"><span class="legend-dot legend-dot-friday"></span> Friday meeting - Goderich Legion</span>
-        <span class="legend-item"><span class="legend-dot legend-dot-special"></span> Special event</span>
-        <span class="legend-item"><span class="legend-dot legend-dot-closed"></span> Club closed</span>
+      <p class="calendar-filter-empty muted-note" id="calendarFilterEmpty" hidden>All event types are hidden. Turn one on in the legend below.</p>
+
+      <div class="legend" role="group" aria-label="Show or hide event types">
+        <button type="button" class="legend-item legend-filter" data-calendar-filter="tuesday" aria-pressed="true"><span class="legend-dot legend-dot-tuesday" aria-hidden="true"></span><span class="legend-filter-label">Tuesday meeting - Goderich Library</span></button>
+        <button type="button" class="legend-item legend-filter" data-calendar-filter="friday" aria-pressed="true"><span class="legend-dot legend-dot-friday" aria-hidden="true"></span><span class="legend-filter-label">Friday meeting - Goderich Legion</span></button>
+        <button type="button" class="legend-item legend-filter" data-calendar-filter="events" aria-pressed="true"><span class="legend-dot legend-dot-special" aria-hidden="true"></span><span class="legend-filter-label">Tournaments &amp; events</span></button>
+        <button type="button" class="legend-item legend-filter" data-calendar-filter="closures" aria-pressed="true"><span class="legend-dot legend-dot-closed" aria-hidden="true"></span><span class="legend-filter-label">Club closed</span></button>
       </div>
     </section>
 

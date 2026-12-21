@@ -121,8 +121,9 @@ SHARED
                                   offline badge (loaded from the footer)
       assets/filter-sheet.js      draggable phone filter / sort bottom sheet
                                   used by Posts / News and Books for sale
-      assets/print.js             Print buttons and printed page address on
-                                  Events Calendar, Tournaments and Books
+      assets/print.js             Print buttons and printed page address on the
+                                  home guides, Events Calendar, Tournaments
+                                  and Books
       assets/merch.js             merch photo viewer on merch.html
       assets/last-updated.js      footer date + copyright year
       assets/puzzle-loader.js     starts the puzzle when it is nearly on screen
@@ -184,6 +185,8 @@ index.html - Home
         "Email the Club" button opens a ready email. Both guides repeat the
         meeting nights, times and venues - update them with the hero wording
         when they change (section 9).
+        Each guide also has a Print this guide button; it prints only the open
+        guide, with the page address at the end (assets/print.js).
       - Each guide has a Listen button under its intro. It reads the guide
         with a local voice from the browser (assets/read-along.js with
         assets/read-aloud.js). Reading stops if another tab opens, another
@@ -363,6 +366,15 @@ events-calendar.html - Events Calendar
       registration form. A Print calendar button beside the Add to Calendar
       buttons opens the browser's print dialog, and the printed page ends with
       the page address.
+
+      The legend below the calendar is a row of toggle buttons: Tuesday
+      meetings, Friday meetings, Tournaments & events, and Club closed. Each
+      button turns that kind of day on or off in both Month and List view, so
+      a visitor can show only tournaments by hiding the other kinds. A closed
+      night still hides the weekly meeting even when Club closed is off, so a
+      closure never turns into a meeting. When every kind is hidden, a note
+      points back to the legend; when a filter leaves List view empty, it says
+      so and looks ahead to the next matching days.
 
       Keyboard: arrow keys move between days, Home/End jump to the ends of the
       week, Page Up / Page Down move a month while keeping the day number, and
@@ -1101,10 +1113,11 @@ SHARED SCRIPTS (assets/)
                         the right hour on a phone set to any time zone.
       calendar.js       Draws the Events Calendar page from
                         assets/meetings.json, tournaments.json, events.json
-                        and closures.json. Also draws the sliding Month / List
-                        thumb, the selected-day ring, the directional month
-                        slide, the phone day panel drag and the keyboard
-                        navigation (arrow keys, Home/End, Page Up / Page Down).
+                        and closures.json. Also draws the legend filter
+                        buttons, the sliding Month / List thumb, the
+                        selected-day ring, the directional month slide, the
+                        phone day panel drag and the keyboard navigation (arrow
+                        keys, Home/End, Page Up / Page Down).
       banner.js         Shows the announcement strip written into the page
                         from assets/banner.json.
       puzzle-loader.js  Waits until the puzzle is nearly on screen, loads the
@@ -1121,9 +1134,12 @@ SHARED SCRIPTS (assets/)
                         scripts add later. Loaded from the shared footer, so
                         every page gets the same cue; download links and
                         icon-only buttons with a label are handled separately.
-      print.js          Runs the Print buttons on Events Calendar, Tournaments
-                        and Books for sale, and adds the page address line that
-                        appears only on paper. Loaded only by those three pages.
+      print.js          Runs the Print buttons on the home guides, Events
+                        Calendar, Tournaments and Books for sale, and adds the
+                        page address line that appears only on paper. Refreshes
+                        the address before printing and when the home guide tab
+                        changes. Loaded only by Home, Events Calendar,
+                        Tournaments and Books for sale.
       filter-sheet.js   Shared draggable phone filter / sort bottom sheet for
                         Posts / News and Books for sale. Drag it down by the
                         handle, the title row or the top of the filter list.
@@ -1254,14 +1270,17 @@ SHARED SCRIPTS (assets/)
 
       PRINT BUTTONS
 
-      Events Calendar, Tournaments and Books for sale have a Print button
-      (assets/print.js) that calls the browser's print dialog. Those pages also
-      add a page-address line at the end of <main> that is hidden on screen and
-      shown only in print. Printing Tournaments shows both Upcoming and Past
-      Results with readable section headings and hides the first-timer guide
-      and Copy link buttons; printing Books shows every book row even when a
-      search is hiding some rows on screen. Print buttons, external-link arrows
-      and FAQ snippets are hidden on paper.
+      Events Calendar, Tournaments, Books for sale and both home guides have
+      Print buttons (assets/print.js) that call the browser's print dialog.
+      Those pages also add a page-address line at the end of <main> that is
+      hidden on screen and shown only in print; the address is refreshed just
+      before printing, so the Parents & Youth guide prints its ?tab=parents
+      address. Printing a home guide shows only the guide that is open, not the
+      other tab, the rest of the home page or its buttons. Printing Tournaments
+      shows both Upcoming and Past Results with readable section headings and
+      hides the first-timer guide and Copy link buttons; printing Books shows
+      every book row even when a search is hiding some rows on screen. Print
+      buttons, external-link arrows and FAQ snippets are hidden on paper.
 
       ACTION FEEDBACK
 
