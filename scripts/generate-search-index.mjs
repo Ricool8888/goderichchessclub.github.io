@@ -3,9 +3,10 @@
  * Builds assets/search-index.json, the small offline index used by the
  * site-wide search in the shortcut palette (assets/shortcuts.js).
  *
- * It indexes the ten content pages, every FAQ question/answer, every news
- * post, every tournament card and every book in the price table. Everything
- * comes from files already in the repository, so no server is needed.
+ * It indexes the twelve content pages, the home page New to the Club? guide,
+ * every FAQ question/answer, every news post, every tournament card and every
+ * book in the price table. Everything comes from files already in the
+ * repository, so no server is needed.
  *
  * Run from the repository root:
  *   node scripts/generate-search-index.mjs           rewrite the index
@@ -131,6 +132,25 @@ for (const [file, url] of PAGES) {
   });
 }
 
+// Home page guide: a separate entry so a search match opens the New to the
+// Club? tab instead of the Mailing List tab on the home page.
+const homeHtml = readFileSync("index.html", "utf8");
+const guideMarker = homeHtml.indexOf('class="welcome-panel welcome-guide"');
+const guideStart = guideMarker === -1 ? -1 : homeHtml.lastIndexOf("<", guideMarker);
+const guideEnd = guideStart === -1 ? -1 : homeHtml.indexOf("</section>", guideStart);
+let guideCount = 0;
+if (guideStart !== -1 && guideEnd !== -1) {
+  const guideText = toText(homeHtml.slice(guideStart, guideEnd));
+  guideCount = 1;
+  add({
+    type: "page",
+    title: "New to the Club?",
+    meta: "Home page guide",
+    url: "/?tab=new",
+    text: guideText,
+  });
+}
+
 // FAQ: same question/answer markup that scripts/generate-faq-schema.mjs reads.
 const FAQ_ITEM =
   /<div class="faq-item">\s*(?:<h2 class="faq-heading">\s*)?<button class="faq-question"[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<span class="faq-icon"[\s\S]*?<div class="faq-answer"[^>]*><div class="faq-answer-inner">([\s\S]*?)<\/div><\/div>/g;
@@ -234,5 +254,5 @@ if (CHECK) {
 writeFileSync(OUT, output);
 console.log(
   `search-index: wrote ${entries.length} entries to ${OUT} ` +
-    `(${PAGES.length} pages, ${faqCount} FAQ, ${posts.length} posts, ${tournaments.length} tournaments, ${bookCount} books)`
+    `(${PAGES.length} pages, ${guideCount ? "1 guide, " : ""}${faqCount} FAQ, ${posts.length} posts, ${tournaments.length} tournaments, ${bookCount} books)`
 );

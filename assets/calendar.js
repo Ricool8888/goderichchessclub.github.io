@@ -1,6 +1,11 @@
 (function () {
   "use strict";
 
+  function prefersReducedMotion() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
   var MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
@@ -433,7 +438,7 @@
 
     function canDrag() {
       if (!window.matchMedia("(max-width: " + SHEET_BREAKPOINT + "px)").matches) return false;
-      return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      return !prefersReducedMotion();
     }
 
     handle.addEventListener("touchstart", function (e) {
@@ -600,7 +605,7 @@
 
   function animateMonth(kind) {
     if (!kind) return;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     var grid = document.getElementById("calendarGrid");
     var list = document.getElementById("calendarList");
     var target = grid && !grid.hidden ? grid : (list && !list.hidden ? list : null);

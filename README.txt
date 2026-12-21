@@ -102,7 +102,10 @@ SHARED
                                   search box (or open the palette) and Escape
                                   to clear or close
       assets/spotlight.js         card border glow that follows the pointer
+      assets/home-tabs.js         Home page Mailing List / New to the Club? tabs
       assets/odometers.js         the four number odometers on the About page
+      assets/preferences.js       Larger text and Reduce motion settings, saved
+                                  in the browser; loaded in every page's <head>
       assets/theme.js             Auto / Light / Dark theme switch
       assets/share.js             share button in the social row and on an open
                                   blog post, with a phone bottom sheet
@@ -126,8 +129,9 @@ SHARED
                                   thumb, its keyboard navigation and the phone
                                   day panel drag
       assets/vendor/              the two chess libraries the puzzle board uses
-      sw.js                       the offline cache service worker; its version
-                                  is stamped by scripts/stamp-sw.mjs
+      sw.js                       the offline cache service worker; saves every
+                                  page of the site; its version is stamped by
+                                  scripts/stamp-sw.mjs
 
 BUILD / DEPLOY
 
@@ -154,14 +158,27 @@ FOLDERS OF IMAGES
 
 index.html - Home
       Hero heading and intro, the two meeting cards (Goderich Library on
-      Tuesdays, Goderich Legion on Fridays), the mailing list card, the club
-      rules list, "Puzzle of the Day" and "Live Games", then the social row.
+      Tuesdays, Goderich Legion on Fridays), the tabbed welcome panel, the
+      club rules list, "Puzzle of the Day" and "Live Games", then the social
+      row.
 
       - The banner strip at the top comes from assets/banner.json (section 4).
-      - The mailing list card embeds a Google Form (forms.gle). Signups are
-        collected by Google, not by the site, so the member list lives in the
-        Google account that owns the form. The "here" link opens the form in
-        a new tab and gets the shared outward arrow.
+      - The welcome panel has two tabs, Mailing List and New to the Club?,
+        switched by assets/home-tabs.js with the same sliding gold thumb as
+        the tournament tabs. The script keeps the open tab in the page address
+        as ?tab=new (Mailing List removes the parameter); old
+        #new-to-the-club links open the guide and are tidied to ?tab=new.
+        Arrow keys, Home and End move between the tabs. Without the script both
+        panels stay readable, one after the other. The guide is written in
+        index.html; its "Your First Tournament Guide" button opens
+        tournaments?tab=first and its "Read the FAQ" button opens faq. The
+        guide repeats the meeting nights, times and venues - update it with the
+        hero wording when they change (section 9).
+      - The mailing list card (the first tab) embeds a Google Form
+        (forms.gle). Signups are collected by Google, not by the site, so the
+        member list lives in the Google account that owns the form. The "here"
+        link opens the form in a new tab and gets the shared outward arrow.
+        Its wording is protected (section 10).
       - Puzzle of the Day loads the public Lichess puzzle API and is played on
         chessground; Live Games embeds Lichess TV with a Stockfish evaluation
         bar. Both need an internet connection. The board libraries and their
@@ -524,12 +541,17 @@ things worth knowing before you do:
                in after the canonical link. The sync script fills that block
                from the title, description and canonical you just set.
             3. Put a placeholder <header> / <footer> in it (copy from any
-               page) and run the sync script - it fills in the real ones.
-               (It also fills the preview tags, in the same run.)
+               page) and run the sync script - it fills in the real ones,
+               fills the preview tags, and adds the reading-preferences
+               script to <head>.
             4. Add the page to the NAV_HREF map in
                scripts/sync-shared-blocks.mjs so its menu link is marked
                active, and to partials/header.html if it belongs in the menu.
-            5. Nothing else. sitemap.xml is rebuilt from the pages in the
+            5. Add the page to OFFLINE_PAGES and PRECACHE in sw.js, using its
+               clean address (for example "/new-page"), then run
+               node scripts/stamp-sw.mjs. stamp-sw fails until every .html
+               page is in both lists (section 4.9).
+            6. Nothing else. sitemap.xml is rebuilt from the pages in the
                repository on the next deploy (section 8).
 
       The menu bar or footer
@@ -806,13 +828,16 @@ date. Never edit either file by hand.
 
 4.9 sw.js - offline cache version, stamped by script
 -------------------------------------------------------------------------------
-sw.js is the service worker that saves the core pages for offline use. Its
-PRECACHE list names every page, stylesheet, script, data file and image it
-saves, and CACHE_VERSION is a hash of those files. scripts/stamp-sw.mjs reads
-PRECACHE, hashes the matching files and writes the new version into sw.js, so
-a deploy that changes any cached file installs a fresh cache and removes the
-old gcc-offline-* caches. Run it after changing any cached page or asset (or
-the PRECACHE list itself) and commit sw.js:
+sw.js is the service worker that saves the whole site for offline use: all 12
+content pages and the five error pages, plus the shared files they need.
+Gallery photos are left out on purpose. Its PRECACHE list names every page,
+stylesheet, script, data file and image it saves, OFFLINE_PAGES names the
+pages served from the cache, and CACHE_VERSION is a hash of those files.
+scripts/stamp-sw.mjs reads PRECACHE, hashes the matching files and writes the
+new version into sw.js, so a deploy that changes any cached file installs a
+fresh cache and removes the old gcc-offline-* caches. It also fails if a .html
+page in the repository is missing from OFFLINE_PAGES or PRECACHE. Run it after
+changing any cached page or asset (or either list) and commit sw.js:
 
       node scripts/stamp-sw.mjs
 
@@ -836,6 +861,11 @@ HEADER AND FOOTER
             1. Edit partials/header.html or partials/footer.html.
             2. Run:  node scripts/sync-shared-blocks.mjs
             3. Commit the partial and every page it reports as updated.
+
+      The same sync script also writes the small reading-preferences <script>
+      block into every page's <head> (between the preferences markers), using
+      a root-absolute path on the error pages. Do not edit that line in a page
+      by hand.
 
       The script also marks the current page's menu link as active, and it
       knows which page is which from the NAV_HREF map inside it. Error pages
@@ -869,8 +899,8 @@ SOCIAL PREVIEW TAGS
 
             node scripts/sync-shared-blocks.mjs
 
-      The same script writes both, so one command keeps the header, the footer
-      and the preview tags in step.
+      The same script writes all three, so one command keeps the header, the
+      footer, the preview tags and the reading-preferences script in step.
 
       The five error pages have no preview tags on purpose: they have no
       canonical address and are marked noindex.
@@ -905,12 +935,19 @@ SHARED SCRIPTS (assets/)
       clean-urls.js     Sends /page.html to /page, so each page has one address.
                         Loaded at the end of the content pages (so it never
                         delays the first paint), never by the error pages.
+      preferences.js    Larger text and Reduce motion settings in the footer.
+                        Loaded in every page's <head> before paint; both
+                        choices are saved in the visitor's browser (see
+                        READING COMFORT CONTROLS below).
       theme.js          Auto / Light / Dark theme switch in the footer, with a
                         circular wipe where the browser supports view
                         transitions. Auto follows the device light/dark
                         setting, including changes made while the page is
                         open; Light and Dark are saved choices. The choice is
                         saved in the visitor's browser, not on the site.
+      home-tabs.js      Switches the home page Mailing List / New to the Club?
+                        tabs and keeps the open tab in the page address.
+                        Loaded only by index.html.
       share.js          The share button: device share sheet where available,
                         otherwise Facebook / X / copy link, with a bottom
                         sheet and drag-to-close handle on phone widths. Shows a
@@ -981,8 +1018,8 @@ SHARED SCRIPTS (assets/)
       filter-sheet.js   Shared draggable phone filter / sort bottom sheet for
                         Posts / News and Books for sale. Drag it down by the
                         handle, the title row or the top of the filter list.
-      offline.js        Registers the offline cache worker and shows the
-                        offline badge; loaded from the shared footer.
+      offline.js        Registers the offline cache worker for every page and
+                        shows the offline badge; loaded from the shared footer.
       merch.js          Opens a real merch photo larger in a lightbox and
                         returns focus to the photo button on close. Loaded only
                         by merch.html.
@@ -1166,7 +1203,10 @@ SHARED SCRIPTS (assets/)
       box has focus when the panel opens and searches the offline index in
       assets/search-index.json, built by scripts/generate-search-index.mjs from
       the twelve content pages (including Privacy and Accessibility), the FAQ
-      questions and answers, news posts, tournaments and books. Results are
+      questions and answers, news posts, tournaments and books. The home page
+      New to the Club? guide has its own entry that opens /?tab=new, so a
+      search match shows the guide tab instead of the Mailing List tab.
+      Results are
       grouped as Pages, FAQ, News, Tournaments and Books, with title matches
       ranked first and group counts in each heading. Groups whose top result
       has a strong title match appear before general pages that only mention
@@ -1214,17 +1254,17 @@ SHARED SCRIPTS (assets/)
 
       OFFLINE CACHE AND BADGE
 
-      sw.js saves a copy of Home, Events Calendar, Tournaments (which also
-      covers the Your First Tournament guide), FAQ, Books for sale, the 404
-      page and the shared files they need (stylesheet, scripts, JSON data,
-      search index, logos, tournament images, scoresheet PDF, book covers,
-      vendor chess libraries and social icons) in the visitor's browser. A
-      first visit installs the cache in the background; after that the core
-      pages open from the saved copy with no connection, and any other
-      address falls back to the saved 404 page rather than a browser error.
-      Cached assets are served from the saved copy and refreshed when a new
-      cache version activates; non-GET requests and other sites are never
-      intercepted. Old gcc-offline-* caches are deleted on activation.
+      sw.js saves a copy of every page on the site - all 12 content pages and
+      the five error pages - and the shared files they need (stylesheet,
+      scripts, JSON data, search index, logos, tournament images, scoresheet
+      PDF, book covers, vendor chess libraries and social icons) in the
+      visitor's browser. Gallery photos stay online-only. A first visit
+      installs the cache in the background; after that every page opens from
+      the saved copy with no connection, and any other address falls back to
+      the saved 404 page rather than a browser error. Cached assets are served
+      from the saved copy and refreshed when a new cache version activates;
+      non-GET requests and other sites are never intercepted. Old
+      gcc-offline-* caches are deleted on activation.
 
       assets/offline.js, loaded from the shared footer, registers sw.js and
       shows a fixed badge at the bottom only while offline: "Offline: showing
@@ -1252,6 +1292,43 @@ SHARED SCRIPTS (assets/)
       mode", "Theme: Light mode" or "Theme: Dark mode", and keeps the old
       Shift + D shortcut. The circular wipe still runs on a click when view
       transitions are available, and is skipped for reduced-motion visitors.
+
+      READING COMFORT CONTROLS
+
+      Beside the theme switch in the footer are two more buttons: "Larger
+      text" and "Reduce motion". assets/preferences.js runs in every page's
+      <head> (placed there by the sync script) so a saved choice applies
+      before the page paints, and it updates aria-pressed on the buttons.
+
+      Larger text sets data-text-size="large" on <html>, which raises the
+      root font size to 120%. Every on-screen font size in style.css uses rem
+      (the print sizes stay in pt), so text grows and the rest of the layout
+      stays put. The viewport-scaled wordmark and stat numbers use a scaled
+      clamp value too, so they grow by the same 20%. The choice is saved in
+      the visitor's browser as gcc-text-size = "large"; turning it off removes
+      that key. Because the sizes are rem, a visitor's own browser text-size
+      setting also works.
+
+      Reduce motion sets data-reduce-motion="true" on <html>. A rule near the
+      top of style.css then shortens every animation and transition, removes
+      hover zooms and press scales, and skips cross-page view transitions
+      (assets/preferences.js also cancels them from the pageswap and pagereveal
+      events). Each script that animates something (theme wipe, menu and sheet
+      drags, tab and month slides, gallery, puzzle, odometers, magnetic buttons
+      and the card spotlight) asks window.GCCMotion.reduced() first. The button
+      saves
+      gcc-reduce-motion = "on" when pressed and removes the key when pressed
+      again. The device's own prefers-reduced-motion setting is always
+      respected; the button adds to it. If the device setting changes while a
+      page is open, the attribute follows it. The button's aria-pressed state
+      shows the saved choice, not the device setting.
+
+      Both choices stay in the visitor's browser and never leave the device.
+      If browser storage is blocked, both buttons still work for the current
+      page visit, but the choice is not saved for the next visit. The privacy
+      policy (section 10) names the theme preference only; its
+      wording is protected, so ask the exec before changing it to name these
+      two settings as well.
 
       PAGE TRANSITIONS AND THEME WIPE
 
@@ -1336,8 +1413,9 @@ checks pass it does this in order:
       1. Check out the repository, with full history (the footer dates need it).
       2. Check the shared header, footer and preview tags
              node scripts/sync-shared-blocks.mjs --check
-         Fails the deploy if a page's header, footer or social preview tags
-         differ from what partials/ and the page's own title say.
+         Fails the deploy if a page's header, footer, social preview tags or
+         reading-preferences script differ from what partials/ and the page's
+         own title say.
       3. Stamp the footer dates and rebuild the sitemap
              node scripts/stamp-last-updated.mjs
          Rewrites assets/last-updated.json from the commit that last touched
@@ -1449,9 +1527,9 @@ quietly forgives:
 
       1. Run the repository checks
              node scripts/check-all.mjs
-         One script holding one list: the shared header, footer and preview
-         tags; the data files; the weekly meeting details against the pages
-         that state them in prose; the generated book, tournament, gallery,
+         One script holding one list: the shared header, footer, preview tags
+         and reading-preferences script; the data files; the weekly meeting
+         details against the pages that state them in prose; the generated book, tournament, gallery,
          post and banner blocks; the event, FAQ and meeting structured data;
          the site search index; the offline cache version in sw.js; and the
          syntax of sw.js and every script in assets/. It runs them all and
@@ -1498,9 +1576,9 @@ NODE
 ==============================================================================
 
 Five pages, all in the site's own style with the normal header, footer, banner
-and theme switch, each with a chess joke heading, a short explanation and
-buttons back to the main pages. They are marked noindex so search engines do
-not list them.
+and footer display controls (theme, Larger text and Reduce motion), each with
+a chess joke heading, a short explanation and buttons back to the main pages.
+They are marked noindex so search engines do not list them.
 
       400.html   "That wasn't a legal move."
                  Bad request - the address the server received was malformed.
@@ -1523,9 +1601,10 @@ Worth knowing:
         /400.html, /403.html and so on.
       - 404.html is published as-is and is used for any bad address on the
         domain, so a broken link shows it within a second of someone clicking.
-      - All five share the standard header, footer, banner and theme switch.
-        If you change the menu you do not need to touch them by hand - the sync
-        script covers them.
+      - All five share the standard header, footer, banner and display
+        controls. If you change the menu or footer you do not need to touch
+        them by hand - the sync script covers the header, footer and the
+        reading-preferences script in <head>.
       - Each error page has a "Search the site" button in its button row that
         opens the Search & shortcuts palette, so a visitor who lands on a bad
         address can search the rest of the site. assets/shortcuts.js is loaded
@@ -1649,6 +1728,8 @@ MEETING DAYS, TIMES AND ADDRESSES
               (the first night that meeting happens) and calendarStartDate
               (the first night the calendar shows it, or null)
             - index.html - the hero sentence and the two meeting cards
+            - index.html - the New to the Club? guide on the home page repeats
+              the nights, times and venues
             - index.html - the hand-written structured-data blocks in the
               <head>: the "SportsActivityLocation" address and "location"
               list, and the "Organization" address
@@ -1815,9 +1896,10 @@ ADD A BOOK
 CHANGE A MEETING'S DAY OR TIME
       1. Edit assets/meetings.json (the fields are described in section 9).
       2. Run:  node scripts/generate-meeting-schema.mjs
-      3. Update the hero sentence and the meeting cards in index.html, and the
-         two answers in faq.html. Those three are protected wording: raise the
-         wording change with the exec.
+      3. Update the hero sentence and the meeting cards in index.html, the New
+         to the Club? guide on the home page, and the two answers in faq.html.
+         The hero, the cards and the FAQ answers are protected wording: raise
+         those wording changes with the exec.
       4. Run:  node scripts/check-meetings.mjs   (it should pass)
       5. Commit and push.
 

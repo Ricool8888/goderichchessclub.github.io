@@ -14,6 +14,12 @@
   var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
   if (motion.matches || !fine.matches) return;
 
+  // The footer's Reduce motion option adds to the device setting.
+  function motionOff() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return motion.matches;
+  }
+
   var lit = null;
 
   function clear() {
@@ -24,6 +30,10 @@
 
   function onMove(event) {
     if (event.pointerType === "touch") return;
+    if (motionOff()) {
+      clear();
+      return;
+    }
     var target = event.target;
     var card = target && target.closest ? target.closest(SELECTOR) : null;
     if (!card) {
@@ -44,6 +54,7 @@
   document.documentElement.addEventListener("mouseleave", clear);
   window.addEventListener("blur", clear);
   window.addEventListener("scroll", clear, { passive: true });
+  window.addEventListener("gcc:preferenceschange", clear);
   if (motion.addEventListener) {
     motion.addEventListener("change", function (event) {
       if (event.matches) clear();

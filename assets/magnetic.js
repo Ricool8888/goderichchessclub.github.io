@@ -68,6 +68,14 @@
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
   if (motionQuery.matches || !finePointer.matches) return;
 
+  // The footer's Reduce motion option adds to the device setting. Asking the
+  // shared helper on each pointer move means switching it on takes effect at
+  // once, without a reload.
+  function motionOff() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return motionQuery.matches;
+  }
+
   function clamp(value, limit) {
     if (value > limit) return limit;
     if (value < -limit) return -limit;
@@ -134,6 +142,10 @@
 
   function onPointerMove(event) {
     if (event.pointerType === "touch") return;
+    if (motionOff()) {
+      releaseAll();
+      return;
+    }
 
     var px = event.clientX;
     var py = event.clientY;
@@ -201,6 +213,7 @@
   document.documentElement.addEventListener("mouseleave", releaseAll);
   window.addEventListener("blur", releaseAll);
   window.addEventListener("scroll", releaseAll, { passive: true });
+  window.addEventListener("gcc:preferenceschange", releaseAll);
   if (motionQuery.addEventListener) {
     motionQuery.addEventListener("change", function (event) {
       if (event.matches) releaseAll();

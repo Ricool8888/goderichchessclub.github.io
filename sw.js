@@ -1,25 +1,57 @@
-/* Offline cache for the core Goderich Chess Club pages.
+/* Offline cache for every page of the Goderich Chess Club website.
  *
- * Home, Events Calendar, Tournaments (including the Your First Tournament
- * guide), FAQ and Books for sale are saved in the visitor's browser. The
- * cache version below is a hash of the files in PRECACHE and is updated by
- * scripts/stamp-sw.mjs on every change, so a deploy installs a fresh cache
- * and deletes the old one. Nothing leaves the visitor's device.
+ * All 12 content pages and the five error pages are saved in the visitor's
+ * browser, together with the shared files they need (stylesheet, scripts,
+ * data files, search index, logos, tournament images, scoresheet PDF, book
+ * covers, vendor chess libraries and social icons). Gallery photos stay
+ * online-only. The cache version below is a hash of the files in PRECACHE and
+ * is updated by scripts/stamp-sw.mjs on every change, so a deploy installs a
+ * fresh cache and deletes the old one. Nothing leaves the visitor's device.
  *
- * Run `node scripts/stamp-sw.mjs` after changing any cached file.
+ * scripts/stamp-sw.mjs checks that every .html page in the repository is in
+ * OFFLINE_PAGES and PRECACHE. Run it after changing any cached file.
  */
 const CACHE_PREFIX = "gcc-offline-";
-const CACHE_VERSION = "4e20d36812c4";
+const CACHE_VERSION = "1f66b249abe4";
 
-const CORE_PAGES = ["/", "/events-calendar", "/tournaments", "/faq", "/books-for-sale"];
+const OFFLINE_PAGES = [
+  "/",
+  "/about",
+  "/accessibility",
+  "/books-for-sale",
+  "/events-calendar",
+  "/faq",
+  "/gallery",
+  "/merch",
+  "/posts-and-news",
+  "/privacy",
+  "/sponsors",
+  "/tournaments",
+  "/400.html",
+  "/403.html",
+  "/404.html",
+  "/500.html",
+  "/503.html"
+];
 
 const PRECACHE = [
   "/",
-  "/events-calendar",
-  "/tournaments",
-  "/faq",
+  "/about",
+  "/accessibility",
   "/books-for-sale",
+  "/events-calendar",
+  "/faq",
+  "/gallery",
+  "/merch",
+  "/posts-and-news",
+  "/privacy",
+  "/sponsors",
+  "/tournaments",
+  "/400.html",
+  "/403.html",
   "/404.html",
+  "/500.html",
+  "/503.html",
   "/favicon.ico",
   "/assets/style.css",
   "/assets/logos/gcc-header-logo.webp",
@@ -30,6 +62,7 @@ const PRECACHE = [
   "/assets/tournaments/google_form.png",
   "/assets/downloads/goderich-chess-club-scoresheet.pdf",
   "/assets/external-links.js",
+  "/assets/preferences.js",
   "/assets/theme.js",
   "/assets/share.js",
   "/assets/last-updated.js",
@@ -55,6 +88,7 @@ const PRECACHE = [
   "/assets/faq.js",
   "/assets/books.js",
   "/assets/tournaments.js",
+  "/assets/home-tabs.js",
   "/assets/meetings.json",
   "/assets/closures.json",
   "/assets/tournaments.json",
@@ -99,14 +133,13 @@ function normalizePath(pathname) {
 }
 
 // Maps a page address, including /index.html and /faq.html style aliases, to
-// the cache key that holds its saved copy. Returns null for other pages.
-function coreCachePath(path) {
+// the cache key that holds its saved copy. Returns null for other addresses.
+function offlineCachePath(path) {
   if (path === "/index.html") return "/";
-  if (path === "/404.html") return "/404.html";
-  if (CORE_PAGES.indexOf(path) !== -1) return path;
+  if (OFFLINE_PAGES.indexOf(path) !== -1) return path;
   if (path.length > 5 && path.endsWith(".html")) {
     const bare = path.slice(0, -5);
-    if (CORE_PAGES.indexOf(bare) !== -1) return bare;
+    if (OFFLINE_PAGES.indexOf(bare) !== -1) return bare;
   }
   return null;
 }
@@ -185,7 +218,7 @@ self.addEventListener("fetch", (event) => {
   const path = normalizePath(url.pathname);
 
   if (request.mode === "navigate") {
-    const cachePath = coreCachePath(path);
+    const cachePath = offlineCachePath(path);
     if (cachePath) {
       event.respondWith(pageFromCache(cachePath, request));
     } else {

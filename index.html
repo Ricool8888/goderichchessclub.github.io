@@ -245,6 +245,9 @@
   ]
 }
 </script>
+  <!-- preferences:start -->
+  <script src="assets/preferences.js"></script>
+  <!-- preferences:end -->
 </head>
 <body>
 <a href="#main-content" class="sr-only">Skip to main content</a>
@@ -376,13 +379,60 @@
 
   </div>
 
-  <section class="newsletter-section" aria-labelledby="newsletter-heading">
-    <div class="newsletter-container">
-      <div class="newsletter-content">
+  <section class="newsletter-section" id="new-to-the-club" aria-label="Mailing list and new member guide">
+    <div class="welcome-container">
+      <div class="tab-row welcome-tabs" role="tablist" aria-label="Home page information">
+        <button type="button" class="tab-btn active" id="homeTabMailing" data-home-tab="mailing" role="tab" aria-selected="true" aria-controls="homePanelMailing" tabindex="0">Mailing List</button>
+        <button type="button" class="tab-btn" id="homeTabNew" data-home-tab="new" role="tab" aria-selected="false" aria-controls="homePanelNew" tabindex="-1">New to the Club?</button>
+      </div>
+
+      <div class="welcome-panel newsletter-content" id="homePanelMailing" role="tabpanel" aria-labelledby="homeTabMailing">
         <div class="newsletter-badge" aria-hidden="true">&#9993;&#65039; Stay Updated</div>
         <h2 id="newsletter-heading" class="newsletter-title">Join Our Mailing List</h2>
         <p class="newsletter-desc">Sign up to receive club announcements, holiday closures, special event reminders, and tournament alerts. No spam, just chess. Use the form <a href="https://forms.gle/HDoeNhuS6NAGx4Jn6" target="_blank" rel="noopener noreferrer">here</a> to join our mailing list.</p>
         <p class="newsletter-privacy">* Membership is free. Emails come from Goderich Chess Club Inc., 159 Cambria Road N, Goderich, ON, N7A 2P9. Unsubscribe at any time by emailing <a href="mailto:goderichchessclub@gmail.com">goderichchessclub@gmail.com</a><button type="button" class="copy-btn" data-copy="goderichchessclub@gmail.com" aria-label="Copy club email address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>; we act on removal requests promptly.</p>
+      </div>
+
+      <div class="welcome-panel welcome-guide" id="homePanelNew" role="tabpanel" aria-labelledby="homeTabNew">
+        <div class="welcome-guide-head">
+          <div class="newsletter-badge" aria-hidden="true">&#9822; First Visit</div>
+          <h2 class="newsletter-title">New to the Club?</h2>
+          <p class="newsletter-desc">You do not need experience, a rating or a membership. Come to any Tuesday or Friday meeting. All ages and skill levels are welcome.</p>
+        </div>
+        <ol class="welcome-steps">
+          <li class="welcome-step">
+            <span class="welcome-step-num" aria-hidden="true">1</span>
+            <div>
+              <h3 class="welcome-step-title">Choose a night</h3>
+              <p>Tuesdays, 6:00&ndash;8:00 PM at Goderich Library (52 Montreal St). Fridays, 6:00&ndash;9:00 PM at Goderich Legion (56 Kingston St). Come and go as you please. Check the <a href="events-calendar">Events Calendar</a> for holiday closures.</p>
+            </div>
+          </li>
+          <li class="welcome-step">
+            <span class="welcome-step-num" aria-hidden="true">2</span>
+            <div>
+              <h3 class="welcome-step-title">Just walk in</h3>
+              <p>There is no sign-up and no fee. Tell a member that it is your first time. A member will help you find a game or a seat.</p>
+            </div>
+          </li>
+          <li class="welcome-step">
+            <span class="welcome-step-num" aria-hidden="true">3</span>
+            <div>
+              <h3 class="welcome-step-title">Bring nothing</h3>
+              <p>The club provides boards, pieces and clocks. Play a casual game, watch a game, or ask for help with the rules or a clock.</p>
+            </div>
+          </li>
+          <li class="welcome-step">
+            <span class="welcome-step-num" aria-hidden="true">4</span>
+            <div>
+              <h3 class="welcome-step-title">Try a tournament when ready</h3>
+              <p>Our <a href="tournaments?tab=first">Your First Tournament guide</a> explains CFC membership, registration and the rules. You can also watch a tournament first.</p>
+            </div>
+          </li>
+        </ol>
+        <div class="welcome-actions">
+          <a href="tournaments?tab=first" class="btn-primary">Your First Tournament Guide</a>
+          <a href="faq" class="btn-secondary">Read the FAQ</a>
+        </div>
       </div>
     </div>
   </section>
@@ -481,20 +531,24 @@
 
 <footer class="site-footer">
   <div class="container">
-    <div class="theme-control">
-      <span class="theme-label">Theme</span>
-      <button type="button" id="themeToggle" class="theme-toggle" data-mode="auto" aria-label="Theme: Auto mode" title="Switch theme: Auto, Light, Dark">
-        <span class="theme-option theme-option-light" aria-hidden="true">
-          <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </span>
-        <span class="theme-option theme-option-dark" aria-hidden="true">
-          <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </span>
-        <span class="theme-option theme-option-auto" aria-hidden="true">
-          <svg class="icon-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
-        </span>
-        <span class="theme-thumb" aria-hidden="true"></span>
-      </button>
+    <div class="display-controls" role="group" aria-label="Display settings">
+      <div class="theme-control">
+        <span class="theme-label">Theme</span>
+        <button type="button" id="themeToggle" class="theme-toggle" data-mode="auto" aria-label="Theme: Auto mode" title="Switch theme: Auto, Light, Dark">
+          <span class="theme-option theme-option-light" aria-hidden="true">
+            <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </span>
+          <span class="theme-option theme-option-dark" aria-hidden="true">
+            <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+          <span class="theme-option theme-option-auto" aria-hidden="true">
+            <svg class="icon-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span class="theme-thumb" aria-hidden="true"></span>
+        </button>
+      </div>
+      <button type="button" id="textSizeToggle" class="comfort-toggle" aria-pressed="false" title="Make all text larger. Saved in this browser."><span class="comfort-icon" aria-hidden="true">A+</span>Larger text</button>
+      <button type="button" id="reduceMotionToggle" class="comfort-toggle" aria-pressed="false" title="Reduce animations and motion. Saved in this browser; your device setting is always followed.">Reduce motion</button>
     </div>
     <p>&copy; <span id="copyrightYear">2026</span> Goderich Chess Club Inc. All rights reserved.  Incorporated in Ontario, Canada.<br>
     Affiliated Platforms: <a href="https://www.chess.ca/en/">CFC</a> &bull; <a href="https://www.fide.com/">FIDE</a> <br> <a href="privacy">Privacy Policy</a> &bull; <a href="accessibility">Accessibility</a> </p>
@@ -520,6 +574,7 @@
 <script src="assets/copy.js"></script>
 <script src="assets/action-feedback.js"></script>
 <script src="assets/shortcuts.js"></script>
+<script src="assets/home-tabs.js"></script>
 <script src="assets/clean-urls.js"></script>
 </body>
 </html>
