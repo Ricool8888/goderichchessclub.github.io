@@ -261,7 +261,9 @@ about.html - About Us
 
       The Club History timeline is written into the page from the fixed
       milestones in scripts/render-timeline.mjs (club established January 20,
-      2026; Legion partnership July 24, 2026) and every tournament in
+      2026; website launch July 1, 2026; first sponsor partnership July 20,
+      2026; Legion partnership July 24, 2026; incorporation August 10, 2026;
+      one-year anniversary January 20, 2027) and every tournament in
       assets/tournaments.json, oldest first. A tournament uses the photos
       from the gallery section with the same title in assets/gallery.json,
       and shows a note instead when no photos have been added yet. Each date
@@ -1952,6 +1954,20 @@ TOURNAMENT DETAILS
       typed once. Adding a tournament means one entry in that file, plus a
       banner in assets/banner.json if you want one counting down.
       assets/events.json is only for calendar events that are not tournaments.
+
+CLUB DATES AND THE YEAR IN REVIEW POST
+      The club's establishment date (January 20, 2026) appears in the About
+      badge, the "Organization" structured data (foundingDate) and
+      FOUNDING_DATE in assets/odometers.js. The timeline milestones in
+      scripts/render-timeline.mjs repeat it as "established", alongside the
+      website launch, first sponsor partnership, Legion partnership,
+      incorporation date (August 10, 2026) and one-year anniversary. After
+      changing a milestone, run scripts/render-timeline.mjs and commit
+      about.html.
+      The 2026 Year in Review post in assets/posts.json is a dated snapshot:
+      its meetup count, tournament list, sponsors, supporters and photo count
+      are copied from the site for 2026. If the 2026 data changes later, edit
+      the post text in assets/posts.json and run scripts/render-posts.mjs.
 
 CLOSURES
       assets/closures.json is the only place the calendar looks, but a closure
