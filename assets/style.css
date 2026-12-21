@@ -7536,3 +7536,41 @@ html[data-theme="light"] .timeline-panel {
   .timeline-card { break-inside: avoid; }
   .timeline-list::before { background: #999999; }
 }
+
+/* =========================================================
+   IMAGE PROTECTION (assets/image-protection.js)
+
+   Site images ignore the pointer, so browsers do not offer
+   Save image as or a long-press image menu for them. Photo
+   cards and lightboxes also turn off callouts and selection.
+   The script marks each image's parent with data-image-guard so
+   new wrappers get the same rules; the named classes cover the
+   page before the script runs or when JavaScript is off. The
+   script cancels pointer context menus, drag and select events
+   whose point is on a visible image. This works in the page
+   only; see README.txt, IMAGE PROTECTION, for the limits.
+   ========================================================= */
+img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-image-guard],
+.brand-logo,
+.timeline-photo,
+.gallery-item,
+.merch-photo-btn,
+.lightbox-content,
+.lightbox-thumb,
+.sponsor-mark,
+.first-step-top,
+a:has(> img),
+button:has(> img) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

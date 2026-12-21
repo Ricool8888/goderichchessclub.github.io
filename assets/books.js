@@ -108,11 +108,10 @@
     return { open: open, close: close };
   }
 
-  // Each title is a link to its cover image in the page markup, so the cover
-  // opens from a keyboard or a touch screen without this script. Where the
-  // script runs, the click is caught and the cover opens in the lightbox
-  // instead; a link opened with a modifier key still goes to the image, which
-  // is what a visitor asking for a new tab expects.
+  // Each title is an in-page link (#booksTable), so it never points at a cover
+  // file. Every normal click, including modifier clicks, opens the cover in
+  // the lightbox instead; a title right-click or copy-link cannot expose the
+  // image file, with or without JavaScript.
   function initTitleLinks(rows, lightbox, beforeOpen) {
     rows.forEach(function (row) {
       var link = row.cells[0].querySelector(".book-title-link");
@@ -126,7 +125,7 @@
       });
 
       link.addEventListener("click", function (e) {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (e.button !== 0) return;
         e.preventDefault();
         if (beforeOpen) beforeOpen();
         lightbox.open(rowTitle(row), link);
@@ -135,8 +134,9 @@
   }
 
   // Mouse users: the cover appears beside the title while hovering a row. It
-  // stays up while the pointer is over the row or the cover itself, and
-  // Escape dismisses it. Returns a function that hides the preview.
+  // stays up while the pointer is over the row, and Escape dismisses it.
+  // Images ignore the pointer (assets/image-protection.js), so the cover itself
+  // does not keep the preview open. Returns a function that hides the preview.
   function initHoverPreview(rows) {
     var preview = document.createElement("img");
     preview.className = "book-preview";
@@ -182,8 +182,6 @@
 
     preview.onload = position;
     preview.onerror = hide;
-    preview.addEventListener("mouseenter", function () { clearTimeout(hideTimer); });
-    preview.addEventListener("mouseleave", hideSoon);
 
     rows.forEach(function (row) {
       var src = coverSrc(rowTitle(row));
