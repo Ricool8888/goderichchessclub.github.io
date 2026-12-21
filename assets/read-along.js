@@ -3,11 +3,13 @@
 
   // Listen buttons for a whole guide or page.
   //
-  // The markup marks the container with data-read-along="guide" or "page", a
-  // title in data-read-along-title, and an empty element with
-  // data-read-along-slot where the button goes. assets/read-aloud.js does the
-  // speaking with a local voice from the browser and handles Stop, one item
-  // at a time, Escape and page leave.
+  // The markup marks the container with data-read-along="guide" or "page" and
+  // an empty element with data-read-along-slot where the button goes. The
+  // button name comes from the container's aria-labelledby element (its tab)
+  // or its first heading, so renaming a guide renames its button too;
+  // data-read-along-title is an optional fallback. assets/read-aloud.js does
+  // the speaking with a local voice from the browser and handles Stop, one
+  // item at a time, Escape and page leave.
   //
   // The button reads the visible text inside the container. Decorative pieces
   // (aria-hidden), scripts and the button's own slot are skipped, so the words
@@ -49,6 +51,19 @@
     return cleanText(parts.join(""));
   }
 
+  function titleFor(container) {
+    var ids = (container.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean);
+    for (var i = 0; i < ids.length; i++) {
+      var labelled = document.getElementById(ids[i]);
+      var labelledText = labelled ? cleanText(labelled.textContent) : "";
+      if (labelledText) return labelledText;
+    }
+    var heading = container.querySelector("h1, h2, h3");
+    var headingText = heading ? cleanText(heading.textContent) : "";
+    if (headingText) return headingText;
+    return cleanText(container.getAttribute("data-read-along-title")) || cleanText(document.title);
+  }
+
   function build(container) {
     if (!window.GCCReadAloud || !window.GCCReadAloud.supported) return;
     var slot = container.querySelector("[data-read-along-slot]");
@@ -56,7 +71,7 @@
 
     var kind = container.getAttribute("data-read-along") === "page" ? "page" : "guide";
     var what = kind === "page" ? "this page" : "the guide";
-    var title = cleanText(container.getAttribute("data-read-along-title")) || cleanText(document.title);
+    var title = titleFor(container);
     var controller = window.GCCReadAloud.create({
       className: "read-along-btn",
       listenLabel: title ? "Listen to " + what + ": " + title : "Listen to " + what,

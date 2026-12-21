@@ -338,8 +338,10 @@ events-calendar.html - Events Calendar
       assets/closures.json. Clicking a day opens its details; there are
       "add to calendar" buttons that generate .ics files in the browser. A
       link with ?date=YYYY-MM-DD (search results for events and closures use
-      this) opens the calendar on that month and shows that day's details at
-      once; a missing or impossible date is ignored.
+      this) opens the calendar in month view on that month and shows that
+      day's details at once. Closing the dialog puts focus back on that day,
+      and month view is not saved as the visitor's choice. A missing or
+      impossible date is ignored.
       Below the calendar is a short info paragraph and a link to the
       registration form. A Print calendar button beside the Add to Calendar
       buttons opens the browser's print dialog, and the printed page ends with

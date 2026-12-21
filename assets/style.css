@@ -5222,6 +5222,7 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 }
 .welcome-guide-head .read-along-row { justify-content: center; margin: 14px 0 0; }
 .first-tournament > .read-along-row { margin: 0 0 20px; }
+.read-along-row:empty { display: none; }
 
 .post-share-icon {
   display: block;
