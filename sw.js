@@ -1,18 +1,18 @@
 /* Offline cache for every page of the Goderich Chess Club website.
  *
  * All 12 content pages and the five error pages are saved in the visitor's
- * browser, together with the shared files they need (stylesheet, scripts,
- * data files, search index, logos, tournament images, scoresheet PDF, book
- * covers, vendor chess libraries and social icons). Gallery photos stay
- * online-only. The cache version below is a hash of the files in PRECACHE and
- * is updated by scripts/stamp-sw.mjs on every change, so a deploy installs a
- * fresh cache and deletes the old one. Nothing leaves the visitor's device.
+ * browser, together with the shared files they need (stylesheet, every script
+ * a page loads, data files, search index, logos, tournament images, scoresheet
+ * PDF, book covers, vendor chess libraries and social icons). Gallery photos
+ * stay online-only. The cache version below is a hash of the files in PRECACHE
+ * and is updated by scripts/stamp-sw.mjs on every change, so a deploy installs
+ * a fresh cache and deletes the old one. Nothing leaves the visitor's device.
  *
- * scripts/stamp-sw.mjs checks that every .html page in the repository is in
- * OFFLINE_PAGES and PRECACHE. Run it after changing any cached file.
+ * scripts/stamp-sw.mjs checks that every .html page and every local script the
+ * pages load is in PRECACHE. Run it after changing any cached file.
  */
 const CACHE_PREFIX = "gcc-offline-";
-const CACHE_VERSION = "0af1f9f95343";
+const CACHE_VERSION = "60065303c3fe";
 
 const OFFLINE_PAGES = [
   "/",
@@ -81,16 +81,20 @@ const PRECACHE = [
   "/assets/banner.js",
   "/assets/map-facade.js",
   "/assets/puzzle-loader.js",
+  "/assets/puzzle.js",
   "/assets/live-eval.js",
   "/assets/live-game.js",
   "/assets/ics.js",
   "/assets/calendar.js",
   "/assets/read-aloud.js",
+  "/assets/read-along.js",
   "/assets/blog.js",
   "/assets/faq.js",
   "/assets/gallery.js",
   "/assets/books.js",
   "/assets/tournaments.js",
+  "/assets/merch.js",
+  "/assets/odometers.js",
   "/assets/home-tabs.js",
   "/assets/meetings.json",
   "/assets/closures.json",

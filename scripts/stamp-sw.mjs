@@ -60,6 +60,41 @@ if (missingFromOffline.length) {
   process.exit(1);
 }
 
+// Every local script a page loads must be in PRECACHE too, or an offline page
+// asks for a file that is not there. The same goes for a script that another
+// script loads when it starts (the puzzle board, imported by puzzle-loader.js).
+function localAssetPath(ref, baseDir = "") {
+  if (/^(?:[a-z]+:)?\/\//i.test(ref) || /^data:/i.test(ref)) return null;
+  const clean = ref.split("?")[0].split("#")[0].replace(/^\.\//, "").replace(/^\/+/, "");
+  if (!clean) return null;
+  const joined = baseDir ? `${baseDir.replace(/\/+$/, "")}/${clean}` : clean;
+  return "/" + joined.replace(/^\.\//, "");
+}
+
+const referencedScripts = new Set();
+for (const page of pageFiles) {
+  const html = readFileSync(page, "utf8");
+  for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
+    const path = localAssetPath(match[1]);
+    if (path && path.startsWith("/assets/")) referencedScripts.add(path);
+  }
+}
+for (const name of readdirSync("assets").filter((entry) => entry.endsWith(".js")).sort()) {
+  const source = readFileSync(`assets/${name}`, "utf8");
+  for (const match of source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) {
+    if (!match[1].startsWith(".")) continue;
+    const path = localAssetPath(match[1], "assets");
+    if (path) referencedScripts.add(path);
+  }
+}
+const missingScripts = [...referencedScripts].filter((path) => !urls.includes(path)).sort();
+if (missingScripts.length) {
+  console.error(
+    "stamp-sw: PRECACHE is missing script(s) the site loads: " + missingScripts.join(", ")
+  );
+  process.exit(1);
+}
+
 function fileForUrl(url) {
   const path = decodeURIComponent(url.split("?")[0].split("#")[0]);
   if (path === "/") return "index.html";

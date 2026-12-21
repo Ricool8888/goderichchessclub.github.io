@@ -5213,6 +5213,17 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   margin-top: 12px;
 }
 
+/* Listen button for a whole guide or page (assets/read-along.js). */
+.read-along-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 18px 0 0;
+}
+.welcome-guide-head .read-along-row { justify-content: center; margin: 14px 0 0; }
+.first-tournament > .read-along-row { margin: 0 0 20px; }
+.read-along-row:empty { display: none; }
+
 .post-share-icon {
   display: block;
   width: 16px;
@@ -5368,6 +5379,7 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   .lightbox-thumbs,
   .lightbox-slideshow,
   .post-actions,
+  .read-along-row,
   .listen-btn,
   .faq-answer-tools,
   .post-share-wrap { display: none !important; }

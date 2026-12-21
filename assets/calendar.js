@@ -518,7 +518,16 @@
       listEl.appendChild(p);
     }
 
+    // Return focus to the control that opened the dialog. A date link opens it
+    // on page load with no focused control behind it, so fall back to the
+    // selected day in the grid, or to Today when the grid is not on screen.
     dayModalReturnFocus = document.activeElement;
+    if (!dayModalReturnFocus || dayModalReturnFocus === document.body) {
+      var selectedDay = document.querySelector('#calendarGrid .calendar-day[data-iso="' + iso + '"]');
+      dayModalReturnFocus = selectedDay && selectedDay.getClientRects().length
+        ? selectedDay
+        : document.getElementById("todayBtn");
+    }
 
     overlay.classList.add("open");
     overlay.setAttribute("aria-hidden", "false");
@@ -688,6 +697,38 @@
     });
   }
 
+  // A search result or shared link such as /events-calendar?date=2026-12-22
+  // opens the calendar in month view on that month and shows that day's
+  // details straight away. Month view is not saved as the visitor's choice.
+  // A missing or impossible date is ignored.
+  function dateFromUrl() {
+    var raw = "";
+    try {
+      raw = new URLSearchParams(window.location.search).get("date") || "";
+    } catch (e) {
+      return null;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    var parts = raw.split("-").map(Number);
+    var date = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (date.getFullYear() !== parts[0] || date.getMonth() !== parts[1] - 1 || date.getDate() !== parts[2]) {
+      return null;
+    }
+    return raw;
+  }
+
+  function openLinkedDay() {
+    var iso = dateFromUrl();
+    if (!iso) return;
+    var date = parseISODate(iso);
+    state.viewYear = date.getFullYear();
+    state.viewMonth = date.getMonth();
+    state.gridFocusIso = iso;
+    state.view = "month";
+    render();
+    openDayModal(iso, date.getDay());
+  }
+
   function init() {
     setupViewThumb();
     setupSwipe();
@@ -808,6 +849,7 @@
       state.closures = results[2];
       state.meetings = results[3] || [];
       render();
+      openLinkedDay();
     });
   }
 
