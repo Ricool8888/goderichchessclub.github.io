@@ -628,16 +628,15 @@ faq.html - FAQ
 
 books-for-sale.html - Books for sale
       A hand-written price table: title, author, description, price. Every
-      title is a link to its cover image in the HTML, so the cover can be
-      opened from a keyboard or a touch screen without JavaScript. When
-      assets/books.js runs it changes that link to an in-page anchor and
-      catches every normal click, including modifier clicks, to open the cover
-      in the lightbox, so a title right-click or copy-link does not expose the
-      image file. Hovering a row still previews the cover with a quick fade
-      and small scale-in, and selecting the title opens it larger in the page.
-      The hover preview only runs on devices with a mouse, and its fade turns
-      off for reduced motion. Covers are looked up by name, so the image file
-      must match the title exactly (see section 11).
+      title is an in-page link (#booksTable), so it never points at a cover
+      file. assets/books.js catches every normal click, including modifier
+      clicks, and opens the cover in the lightbox, so a title right-click or
+      copy-link does not expose the image file, with or without JavaScript.
+      Hovering a row still previews the cover with a quick fade and small
+      scale-in, and selecting the title opens it larger in the page. The hover
+      preview only runs on devices with a mouse, and its fade turns off for
+      reduced motion. Covers are looked up by name, so the image file must
+      match the title exactly (see section 11).
 
       The email address in the description paragraph above the table is a
       mailto: link with the same copy button used elsewhere on the site
@@ -1250,13 +1249,15 @@ SHARED SCRIPTS (assets/)
                         icon-only buttons with a label are handled separately.
       image-protection.js
                         Blocks the usual save and copy routes for site images:
-                        sets draggable="false" on every img, marks images added
-                        later (gallery thumbnails, book cover preview), and
-                        cancels contextmenu, dragstart and selectstart when the
-                        event point is on a visible image. Loaded from the
-                        shared footer, so every page gets it; works with the
-                        image rules at the end of assets/style.css. See IMAGE
-                        PROTECTION below.
+                        sets draggable="false" on every img, marks each
+                        image's parent with data-image-guard (except body for
+                        the book cover preview), watches for images added later
+                        (gallery thumbnails, book cover preview), and cancels
+                        pointer contextmenu, dragstart and selectstart when the
+                        event point is on a visible image. Keyboard context
+                        menus are left alone. Loaded from the shared footer, so
+                        every page gets it; works with the image rules at the
+                        end of assets/style.css. See IMAGE PROTECTION below.
       print.js          Runs the Print buttons on the home guides, Events
                         Calendar, Tournaments and Books for sale, and adds the
                         page address line that appears only on paper. Refreshes
@@ -1402,15 +1403,18 @@ SHARED SCRIPTS (assets/)
       phones; the same selection and callout rules cover their photo cards
       and lightboxes. assets/image-protection.js runs from the shared footer
       on every page, sets draggable="false" on each img (including images
-      added later), and cancels contextmenu, dragstart and selectstart when
-      the event point is on a visible image. On touch screens it remembers
-      the last finger point so a long-press menu that reports 0,0 is still
-      blocked.
+      added later), marks each image's parent with data-image-guard (except
+      body, so the book cover preview does not turn the page into a guard),
+      and cancels pointer contextmenu, dragstart and selectstart when the
+      event point is on a visible image. Keyboard context menus are not
+      cancelled because they do not offer image save options. On touch
+      screens the script remembers the last finger point so a long-press menu
+      that reports 0,0 is still blocked.
 
       In Chrome this removes the right-click Save image as menu on desktop
       and the press-and-hold image menu on Android, because Chrome does not
       offer image menu items for an image that ignores the pointer; the
-      script cancels those menus for other browsers too. With JavaScript off,
+      script cancels those pointer menus for other browsers too. With JavaScript off,
       the stylesheet rules still keep images from being the pointer target, so
       Chrome still hides the image menu items; only the script-added draggable
       attribute and cancelled menus are missing. iOS Safari and other mobile
@@ -1418,17 +1422,17 @@ SHARED SCRIPTS (assets/)
       cancelled context menu. Normal clicks, keyboard focus, links and
       buttons that wrap a photo (gallery cards, timeline photos, the header
       logo, merch photo buttons) still work, and screen readers still read
-      every alt text. Right-click and keyboard menus on text away from an
-      image are unchanged.
+      every alt text. Keyboard context menus are not cancelled, and right-click
+      menus on text away from an image are unchanged.
 
-      Book title links point at cover files in the HTML so covers still open
-      without JavaScript; when assets/books.js runs it changes each link to a
-      plain in-page anchor and opens the lightbox for every normal click, so
-      right-clicking or modifier-clicking a title cannot open the cover file.
-      The lightbox, hover preview and all other images use the same rules
-      automatically. The gallery double-click zoom listens on the lightbox
-      overlay and checks the image rectangle, because the image itself no
-      longer receives pointer events.
+      Book title links use a plain in-page anchor (#booksTable) in the HTML,
+      and assets/books.js catches every normal click, including modifier
+      clicks, to open the cover in the lightbox. Right-clicking, copying or
+      middle-clicking a title never exposes the cover file, even with
+      JavaScript off. The lightbox, hover preview and all other images use the
+      same rules automatically. The gallery double-click zoom listens on the
+      lightbox overlay and checks the image rectangle, because the image itself
+      no longer receives pointer events.
 
       Limits: a browser must receive an image to show it, so no script can
       stop screenshots or screen recording, printing or saving the whole
@@ -2242,12 +2246,12 @@ ADD A PHOTO TO THE GALLERY
 
 ADD A BOOK
       1. Add a <tr> row to the table in books-for-sale.html with its title,
-         author and price. Make the title a link to its cover, the way the
-         other rows do:
-               <a class="book-title-link"
-                  href="assets/books/images/TITLE.jpg"
-                  target="_blank" rel="noopener">Title</a>
-         Leave the description cell empty - it is generated.
+         author and price. Make the title an in-page link, the way the other
+         rows do:
+               <a class="book-title-link" href="#booksTable">Title</a>
+         Leave the description cell empty - it is generated. assets/books.js
+         opens the cover from the title text; the link never points at the
+         image file.
       2. Add the description to assets/books/descriptions.json, keyed by the
          title exactly as written in the table.
       3. Run:  node scripts/generate-books-table.mjs

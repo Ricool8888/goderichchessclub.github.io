@@ -46,7 +46,7 @@ function paragraphs(text) {
     .join("");
 }
 
-// The title cell holds the title as a link to its cover, so strip the markup
+// The title cell holds the title as an in-page link, so strip the markup
 // before matching it against a key in the JSON file.
 function cellText(html) {
   return String(html)

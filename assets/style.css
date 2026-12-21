@@ -7543,7 +7543,10 @@ html[data-theme="light"] .timeline-panel {
    Site images ignore the pointer, so browsers do not offer
    Save image as or a long-press image menu for them. Photo
    cards and lightboxes also turn off callouts and selection.
-   The script cancels the context menu, drag and select events
+   The script marks each image's parent with data-image-guard so
+   new wrappers get the same rules; the named classes cover the
+   page before the script runs or when JavaScript is off. The
+   script cancels pointer context menus, drag and select events
    whose point is on a visible image. This works in the page
    only; see README.txt, IMAGE PROTECTION, for the limits.
    ========================================================= */
@@ -7556,7 +7559,7 @@ img {
   -webkit-touch-callout: none;
 }
 
-img,
+[data-image-guard],
 .brand-logo,
 .timeline-photo,
 .gallery-item,

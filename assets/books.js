@@ -108,18 +108,14 @@
     return { open: open, close: close };
   }
 
-  // Each title is a link to its cover image in the page markup, so the cover
-  // opens from a keyboard or a touch screen without this script. Where the
-  // script runs, the link becomes a plain in-page anchor and every normal
-  // click opens the cover in the lightbox instead. This keeps right-click and
-  // modifier clicks from opening the image file directly; the HTML fallback
-  // still works when JavaScript is off.
+  // Each title is an in-page link (#booksTable), so it never points at a cover
+  // file. Every normal click, including modifier clicks, opens the cover in
+  // the lightbox instead; a title right-click or copy-link cannot expose the
+  // image file, with or without JavaScript.
   function initTitleLinks(rows, lightbox, beforeOpen) {
     rows.forEach(function (row) {
       var link = row.cells[0].querySelector(".book-title-link");
       if (!link) return;
-
-      link.href = "#booksTable";
 
       // These links open the cover lightbox in the page, not a new tab; keep
       // the shared external-link script from adding a new-tab cue.
@@ -138,8 +134,9 @@
   }
 
   // Mouse users: the cover appears beside the title while hovering a row. It
-  // stays up while the pointer is over the row or the cover itself, and
-  // Escape dismisses it. Returns a function that hides the preview.
+  // stays up while the pointer is over the row, and Escape dismisses it.
+  // Images ignore the pointer (assets/image-protection.js), so the cover itself
+  // does not keep the preview open. Returns a function that hides the preview.
   function initHoverPreview(rows) {
     var preview = document.createElement("img");
     preview.className = "book-preview";
@@ -185,8 +182,6 @@
 
     preview.onload = position;
     preview.onerror = hide;
-    preview.addEventListener("mouseenter", function () { clearTimeout(hideTimer); });
-    preview.addEventListener("mouseleave", hideSoon);
 
     rows.forEach(function (row) {
       var src = coverSrc(rowTitle(row));

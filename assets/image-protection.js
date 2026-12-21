@@ -6,9 +6,10 @@
   // and selecting. The stylesheet sets pointer-events: none on every img
   // and turns off callouts and selection; Chrome hides image menu items
   // for an image that ignores the pointer. This script sets
-  // draggable="false", watches for new images, and cancels the context
-  // menu, dragstart and selectstart when the event point is on a visible
-  // image.
+  // draggable="false", marks each image's parent with data-image-guard
+  // (except body for the book preview), watches for new images, and
+  // cancels the context menu, dragstart and selectstart when the event
+  // point is on a visible image. Keyboard context menus are left alone.
   //
   // Limits: the browser must receive each image to show it. No page script
   // can stop screenshots, printing or saving the page, browser developer
@@ -43,10 +44,26 @@
     return pointOnImage(x, y);
   }
 
+  // Shift+F10 and the menu key set button to -1 in Chromium, even when
+  // pointerType says "mouse", and button 0 with no pointer type in some
+  // browsers. Do not cancel them; they never offer Save image as.
+  function isKeyboardMenu(event) {
+    if (event.button === -1) return true;
+    if (event.button === 2) return false;
+    if (lastTouch.time && (Date.now() - lastTouch.time) < TOUCH_WINDOW) return false;
+    var pointerType = typeof event.pointerType === "string" ? event.pointerType : "";
+    if (pointerType === "touch" || pointerType === "pen" || pointerType === "mouse") return false;
+    return event.button === 0 && event.detail === 0;
+  }
+
   function protectImage(img) {
     if (!img || img.tagName !== "IMG") return;
     if (img.getAttribute("draggable") !== "false") img.setAttribute("draggable", "false");
-    if (!img.hasAttribute("data-image-protected")) img.setAttribute("data-image-protected", "");
+    var parent = img.parentElement;
+    if (parent && parent !== document.body && parent !== document.documentElement &&
+        !parent.hasAttribute("data-image-guard")) {
+      parent.setAttribute("data-image-guard", "");
+    }
   }
 
   function scanImages(root) {
@@ -65,7 +82,7 @@
   }
 
   document.addEventListener("contextmenu", function (event) {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || isKeyboardMenu(event)) return;
     var target = event.target;
     if ((target && target.tagName === "IMG") || eventPointOnImage(event)) {
       event.preventDefault();
@@ -92,10 +109,9 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
-  window.addEventListener("load", function () { scanImages(document); });
 
   // Gallery thumbnails and the book cover hover preview are added after the
-  // page loads. Mark them too.
+  // page loads. Mark them and their parents too.
   if (window.MutationObserver && document.documentElement) {
     new MutationObserver(function (mutations) {
       for (var i = 0; i < mutations.length; i++) {
