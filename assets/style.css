@@ -3075,6 +3075,114 @@ html[data-theme="light"] .stat-card { background: var(--navy-950); }
 
 .first-step-link:hover { color: var(--gold-light); text-decoration: underline; }
 
+/* Saved checklist at the top of Your First Tournament
+   (assets/tournament-checklist.js). Ticks stay in the visitor's browser. */
+.first-checklist {
+  margin: 0 0 24px;
+  padding: 22px 24px;
+  border: 1px solid var(--gold-30);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--navy-950) 0%, var(--navy-800) 100%);
+  text-align: left;
+}
+html[data-theme="light"] .first-checklist { background: var(--navy-950); }
+
+.first-checklist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-bottom: 14px;
+}
+.first-checklist-title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--white);
+  margin: 0;
+}
+.first-checklist-note {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--slate-400);
+}
+.first-checklist-count {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 4px 11px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--gold-10);
+  color: var(--gold);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.first-checklist-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+}
+@media (min-width: 720px) {
+  .first-checklist-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.first-checklist-item label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--slate-800);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--slate-200);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.first-checklist-item label:hover { border-color: var(--gold-30); background: var(--gold-04); }
+.first-checklist-item input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.first-checklist-item input:checked + .first-checklist-text {
+  color: var(--slate-400);
+  text-decoration: line-through;
+}
+.first-checklist-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--navy-950);
+  color: var(--slate-300);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.first-checklist-reset:hover,
+.first-checklist-reset:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-10);
+}
+
 /* "Rules to Know" cards below the first-tournament steps. */
 .first-rules { margin: 16px 0 40px; }
 
@@ -5253,7 +5361,8 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
    heading of an open blog post (assets/blog.js, assets/share.js) share one
    pill style. */
 .post-share-btn,
-.listen-btn {
+.listen-btn,
+.listen-pause-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -5282,14 +5391,17 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 .post-share-btn:hover,
 .post-share-btn:focus-visible,
 .listen-btn:hover,
-.listen-btn:focus-visible {
+.listen-btn:focus-visible,
+.listen-pause-btn:hover,
+.listen-pause-btn:focus-visible {
   color: var(--gold);
   border-color: var(--gold);
   background: var(--gold-10);
 }
 
 .post-share-btn.is-pressed,
-.listen-btn.is-pressed { scale: 0.94; }
+.listen-btn.is-pressed,
+.listen-pause-btn.is-pressed { scale: 0.94; }
 
 .listen-btn.is-playing {
   color: var(--gold);
@@ -5300,7 +5412,61 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 .listen-icon-stop { display: none; }
 .listen-btn.is-playing .listen-icon-listen { display: none; }
 .listen-btn.is-playing .listen-icon-stop { display: inline; }
-.listen-label { line-height: 1; }
+.listen-label,
+.listen-pause-label { line-height: 1; }
+
+/* Listen controls: Listen / Stop, Pause / Resume (shown only while reading or
+   paused) and the Slow / Normal / Fast speed choice (assets/read-aloud.js).
+   Every Listen control on the page shares the saved speed. */
+.listen-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.listen-pause-btn[hidden] { display: none; }
+.listen-pause-btn.is-paused {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-10);
+}
+.listen-pause-btn .listen-icon-resume { display: none; }
+.listen-pause-btn.is-paused .listen-icon-pause { display: none; }
+.listen-pause-btn.is-paused .listen-icon-resume { display: block; }
+
+.listen-speed {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 34px;
+  padding: 2px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--navy-950);
+}
+.listen-speed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--slate-300);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.listen-speed-btn:hover,
+.listen-speed-btn:focus-visible { color: var(--gold); }
+.listen-speed-btn[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--navy-950);
+}
 
 .faq-answer-tools {
   display: flex;
@@ -5454,11 +5620,15 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   .post-share-icon,
   .post-share-btn.is-copied::after,
   .listen-btn,
+  .listen-pause-btn,
+  .listen-speed-btn,
   .listen-icon,
   .lightbox-slideshow,
   .share-toast { animation: none !important; transition: none !important; }
   .post-share-btn.is-pressed,
   .listen-btn.is-pressed,
+  .listen-pause-btn.is-pressed,
+  .listen-speed-btn.is-pressed,
   .lightbox-slideshow.is-pressed { scale: none !important; }
 
   .puzzle-board piece.dragging {
@@ -5484,9 +5654,11 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   .lightbox-slideshow,
   .post-actions,
   .read-along-row,
+  .listen-controls,
   .listen-btn,
   .faq-answer-tools,
-  .post-share-wrap { display: none !important; }
+  .post-share-wrap,
+  .first-checklist { display: none !important; }
 }
 
 /* =========================================================

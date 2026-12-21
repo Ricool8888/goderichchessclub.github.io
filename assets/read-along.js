@@ -38,6 +38,7 @@
       var tag = node.tagName.toLowerCase();
       if (tag === "script" || tag === "style" || tag === "noscript" || tag === "template") return;
       if (node.getAttribute("aria-hidden") === "true") return;
+      if (node.hasAttribute("data-read-along-skip")) return;
       if (node.hasAttribute("data-read-along-slot")) return;
       if (node.hidden) return;
 
@@ -80,7 +81,7 @@
     });
     if (!controller) return;
 
-    slot.appendChild(controller.button);
+    slot.appendChild(controller.controls);
 
     // Reading stops when the panel is hidden, for example when its tab closes.
     if (window.MutationObserver) {
