@@ -16,6 +16,11 @@
   var activeSheetClose = null;
   var sheetMedia = window.matchMedia ? window.matchMedia("(max-width: 640px)") : null;
 
+  function prefersReducedMotion() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
   function shareData() {
     return { title: document.title, url: window.location.href };
   }
@@ -319,7 +324,7 @@
     // plain close controls and the sheet opens at once with no drag gesture.
     function canDrag() {
       return isSheetMode() && !menu.hidden && menu.classList.contains("is-sheet") &&
-        !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        !prefersReducedMotion();
     }
 
     var drag = null;

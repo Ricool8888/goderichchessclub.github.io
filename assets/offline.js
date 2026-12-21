@@ -1,9 +1,9 @@
 (function () {
   "use strict";
 
-  // Registers the offline cache for the core pages and shows a clear badge
-  // when the visitor is offline. Everything stays in the visitor's browser:
-  // no account, no tracking and no saved preference.
+  // Registers the offline cache for every page of the site and shows a clear
+  // badge when the visitor is offline. Everything stays in the visitor's
+  // browser: no account, no tracking and no saved preference.
 
   var script = document.currentScript;
   var swUrl = "/sw.js";

@@ -15,7 +15,11 @@
   var SPONSORS_URL = "sponsors.html";
 
   var cards = {};
-  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function prefersReducedMotion() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
 
@@ -209,7 +213,7 @@
       });
     }
 
-    if (reduceMotion) {
+    if (prefersReducedMotion()) {
       pieces.forEach(function (piece) { piece.strip.style.transition = "none"; });
       finish();
       return;

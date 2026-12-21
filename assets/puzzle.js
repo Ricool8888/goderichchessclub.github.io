@@ -42,6 +42,7 @@ function init(root) {
   // Sound and vibration stay off on every visit until the visitor presses the
   // Sound button; the choice is not stored anywhere.
   function prefersReducedMotion() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 

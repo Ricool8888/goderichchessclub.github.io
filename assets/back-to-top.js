@@ -6,7 +6,10 @@
   // reduced-motion visitors, and moves focus to the top of the page. A thin
   // gold ring fills around it as the page is read; the ring is hidden from
   // assistive technology and the button keeps its plain name.
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+  function prefersReducedMotion() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
   var RING_RADIUS = 21;
   var RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
@@ -62,7 +65,7 @@
     update();
 
     btn.addEventListener("click", function () {
-      var behavior = reduce && reduce.matches ? "auto" : "smooth";
+      var behavior = prefersReducedMotion() ? "auto" : "smooth";
       try {
         window.scrollTo({ top: 0, behavior: behavior });
       } catch (e) {

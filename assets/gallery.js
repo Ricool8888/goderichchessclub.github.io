@@ -19,7 +19,11 @@
 
   // Touch gestures: pinch and double-tap zoom, plus drag-down to dismiss.
   var zoomScale = 1;
-  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function prefersReducedMotion() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
 
   // Full-size neighbours are preloaded so the next / previous tap is instant.
   // The references stay alive until the next photo is shown.
@@ -74,7 +78,7 @@
     if (!overlay || !overlay.classList.contains("open")) return;
     var active = overlay.querySelector(".lightbox-thumb.is-active");
     if (!active || typeof active.scrollIntoView !== "function") return;
-    var noMotion = reduceMotion && reduceMotion.matches;
+    var noMotion = prefersReducedMotion();
     try {
       active.scrollIntoView({
         block: "nearest",
@@ -453,7 +457,7 @@
           e.preventDefault();
           var shift = Math.min(Math.max(dy, 0), Math.max(window.innerHeight * 0.6, 200));
           gesture.lastDy = shift;
-          if (reduceMotion && reduceMotion.matches) return;
+          if (prefersReducedMotion()) return;
           var content = overlay.querySelector(".lightbox-content");
           if (content) {
             content.style.transform = "translateY(" + shift + "px) scale(" + (1 - Math.min(shift / 1200, 0.08)) + ")";
@@ -534,12 +538,10 @@
     if (!grids.length) return;
 
     var cards = Array.prototype.slice.call(document.querySelectorAll(".gallery-item"));
-    var prefersReducedMotion = window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // No observer, or the visitor asked for less motion: leave everything
     // exactly as it is in the HTML.
-    if (!("IntersectionObserver" in window) || prefersReducedMotion) {
+    if (!("IntersectionObserver" in window) || prefersReducedMotion()) {
       cards.forEach(function (card) { card.classList.add("gallery-item-visible"); });
       return;
     }

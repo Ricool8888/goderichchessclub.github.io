@@ -18,12 +18,17 @@
   // The same script adds the small shadow to the sticky header once the page
   // scrolls away from the top. An IntersectionObserver watches a 1px marker
   // at the top of the document, so no scroll listener runs on every frame.
+
+  function prefersReducedMotion() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var toggle = document.getElementById("navToggle");
     var nav = document.getElementById("primaryNav");
     if (!toggle || !nav) return;
 
-    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
     var backdrop = document.createElement("div");
     backdrop.className = "nav-backdrop";
     backdrop.setAttribute("aria-hidden", "true");
@@ -77,14 +82,14 @@
 
     setupNavPill(nav);
     setupHeaderElevation();
-    setupNavDrag(nav, backdrop, setOpen, reduceMotion);
+    setupNavDrag(nav, backdrop, setOpen);
   });
 
   // Let a finger drag the open phone menu upward to close it. The menu follows
   // the finger, then snaps open or closed on release. A second finger or a
   // cancelled touch puts the menu back instead of leaving it half dragged.
   // Reduced-motion visitors keep the plain toggle and backdrop.
-  function setupNavDrag(nav, backdrop, setOpen, reduceMotion) {
+  function setupNavDrag(nav, backdrop, setOpen) {
     var startX = null;
     var startY = null;
     var dragging = false;
@@ -106,7 +111,7 @@
     }
 
     nav.addEventListener("touchstart", function (e) {
-      if (reduceMotion && reduceMotion.matches) return;
+      if (prefersReducedMotion()) return;
       if (!nav.classList.contains("open")) return;
       if (e.touches.length !== 1 || nav.scrollTop > 0) {
         if (startY !== null) cancelDrag();

@@ -21,7 +21,7 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 
 const CHECKS = [
-  ["shared header, footer and preview tags", ["scripts/sync-shared-blocks.mjs", "--check"]],
+  ["shared header, footer, preview tags and prefs script", ["scripts/sync-shared-blocks.mjs", "--check"]],
   ["data files", ["scripts/check-data.mjs"]],
   ["footer dates and sitemap", ["scripts/stamp-last-updated.mjs", "--check"]],
   ["weekly meeting details vs the pages", ["scripts/check-meetings.mjs"]],

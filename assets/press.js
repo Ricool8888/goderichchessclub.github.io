@@ -5,7 +5,10 @@
   // responsive on phones where CSS :active can be unreliable. The state is
   // shared by every button and button-like link; the scale and reduced-motion
   // rules live in assets/style.css.
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+  function prefersReducedMotion() {
+    if (window.GCCMotion && window.GCCMotion.reduced) return window.GCCMotion.reduced();
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
   var SELECTOR = "button, .btn-primary, .btn-secondary, .btn-join, .btn-calendar, .magnetic-btn, .social-btn";
   var active = null;
   var tracking = false;
@@ -30,7 +33,7 @@
 
   function press(event) {
     if (event.button && event.button !== 0) return;
-    if (reduce && reduce.matches) return;
+    if (prefersReducedMotion()) return;
     var el = targetFor(event.target);
     if (!el) return;
     if (active && active !== el) active.classList.remove("is-pressed");

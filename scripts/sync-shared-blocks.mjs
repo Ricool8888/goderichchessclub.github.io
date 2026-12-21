@@ -2,7 +2,7 @@
 /**
  * Keeps the repeated parts of every page identical.
  *
- * Two things are managed here:
+ * Three things are managed here:
  *
  *   1. The header and the footer. Their canonical markup lives in
  *      partials/header.html and partials/footer.html; each page's copy is
@@ -13,6 +13,11 @@
  *      They are not written by hand: og:title, og:description and og:url come
  *      from the page's own <title>, description and canonical link, so a page
  *      only states its title once and the preview cannot drift from it.
+ *
+ *   3. The reading-preferences script in <head> (between the preferences
+ *      markers). It has to run before the page paints so a saved Larger text
+ *      or Reduce motion choice applies at once. Error pages get a root-absolute
+ *      path, like their header and footer.
  *
  * Run with --check (the checks do) to fail instead of writing, so a page that
  * drifted is caught before it ships.
@@ -60,6 +65,11 @@ const NAV_HREF = {
  * the logo is ever replaced with a landscape image, update the three numbers
  * and the alt text here.
  */
+const PREFERENCES = {
+  start: "<!-- preferences:start -->",
+  end: "<!-- preferences:end -->",
+};
+
 const SOCIAL = {
   start: "<!-- social-preview:start",
   end: "<!-- social-preview:end -->",
@@ -166,6 +176,17 @@ function replaceSocial(html, file) {
   return html.slice(0, start) + socialBlock(html, file) + html.slice(end + SOCIAL.end.length);
 }
 
+function replacePreferences(html, file) {
+  const src = ROOT_ABSOLUTE_PAGES.has(file) ? "/assets/preferences.js" : "assets/preferences.js";
+  const block = `  ${PREFERENCES.start}\n  <script src="${src}"></script>\n  ${PREFERENCES.end}`;
+  const existing = new RegExp(
+    escapeRegExp(PREFERENCES.start) + "[\\s\\S]*?" + escapeRegExp(PREFERENCES.end)
+  );
+  if (existing.test(html)) return html.replace(existing, () => block.trimStart());
+  if (!html.includes("</head>")) throw new Error(`${file}: no </head> to hold the preferences script`);
+  return html.replace("</head>", block + "\n</head>");
+}
+
 function replaceBlock(html, block, replacement, file, name) {
   // Match from the opening tag to the first matching closing tag.
   const pattern = new RegExp(
@@ -196,6 +217,7 @@ for (const page of pages) {
   updated = replaceBlock(updated, BLOCKS.header, header, page, "header");
   updated = replaceBlock(updated, BLOCKS.footer, footer, page, "footer");
   if (!NO_SOCIAL.has(page)) updated = replaceSocial(updated, page);
+  updated = replacePreferences(updated, page);
 
   if (updated === original) continue;
 
@@ -212,7 +234,7 @@ if (CHECK) {
     );
     process.exit(1);
   }
-  console.log(`sync-shared-blocks: ${pages.length} pages match partials/ and their preview tags`);
+  console.log(`sync-shared-blocks: ${pages.length} pages match partials/, preview tags and prefs script`);
 } else {
   console.log(
     drifted.length
