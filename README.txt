@@ -1823,8 +1823,10 @@ that fails validation is never published. The build job does this in order:
 
 The separate deploy job then deploys that artifact to GitHub Pages. Upload and
 deploy stay in separate jobs so the artifact list is ready before the deploy
-job looks it up, and so a failed deploy can be re-run without uploading a
-second artifact with the same name.
+job looks it up, and so Re-run failed jobs retries only the deploy job without
+uploading a second artifact with the same name. Do not use Re-run all jobs when
+a deploy fails: that runs the build job again and adds a second github-pages
+artifact to the same run. Start a new workflow run instead.
 
 Steps 3-15 edit files in the build job copy only - they do not commit anything,
 so the repository keeps its hand-written state. Step 16 only writes dist/. That
