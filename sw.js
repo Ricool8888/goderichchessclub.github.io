@@ -9,7 +9,7 @@
  * Run `node scripts/stamp-sw.mjs` after changing any cached file.
  */
 const CACHE_PREFIX = "gcc-offline-";
-const CACHE_VERSION = "f0dfeeb30f0f";
+const CACHE_VERSION = "4e20d36812c4";
 
 const CORE_PAGES = ["/", "/events-calendar", "/tournaments", "/faq", "/books-for-sale"];
 

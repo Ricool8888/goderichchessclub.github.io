@@ -6018,6 +6018,11 @@ html[data-theme="light"] .filter-sticky {
   inset: 0;
   z-index: 280;
   background: rgba(2, 6, 23, 0.62);
+}
+
+/* is-opening is removed when the fade-in ends or a drag starts, so the
+   backdrop can follow the sheet without replaying the fade. */
+.filter-sheet-backdrop.is-opening {
   animation: filter-backdrop-in 0.2s ease both;
 }
 
@@ -6050,7 +6055,9 @@ body.filter-sheet-open { overflow: hidden; }
 
 .filter-sheet[hidden] { display: none !important; }
 
-.filter-sheet:not([hidden]) {
+/* is-opening is removed when the slide-in ends or a drag starts, so a
+   snap-back after a short drag does not replay the slide-in. */
+.filter-sheet.is-opening {
   animation: filter-sheet-in 0.3s var(--press-spring) both;
 }
 
@@ -6101,6 +6108,9 @@ html[data-theme="light"] .filter-sheet { box-shadow: 0 -14px 34px rgba(15, 23, 4
   gap: 12px;
   flex-shrink: 0;
   padding: 2px 2px 6px;
+  /* The title row is a drag area too, so a downward pull does not scroll or
+     refresh the page behind the sheet. */
+  touch-action: none;
 }
 
 .filter-sheet-title {
