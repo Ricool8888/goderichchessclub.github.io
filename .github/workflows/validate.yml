@@ -45,6 +45,12 @@ jobs:
       - name: Validate HTML
         run: npx --yes html-validate@9.7.1 '*.html'
 
+      # Visible page text and calendar data are checked with cspell. The
+      # allowlist and settings live in .cspell.json; the script pins cspell
+      # and deletes its temporary text files afterwards.
+      - name: Check spelling
+        run: node scripts/check-spelling.mjs
+
       # Settings live in .lychee.toml: internal links and #anchors only.
       - name: Check internal links
         uses: lycheeverse/lychee-action@v2

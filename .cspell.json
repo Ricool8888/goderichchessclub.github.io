@@ -1,0 +1,36 @@
+{
+  "version": "0.2",
+  "language": "en-GB, en-US",
+  "ignoreRegExpList": [
+    "/[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}/gi",
+    "/\\b(?:[a-z0-9-]+\\.)+(?:ca|com|org|net|gl|ly|io)\\b(?:\\/\\S*)?/gi"
+  ],
+  "words": [
+    "Belarussian",
+    "Borovsky",
+    "CFC",
+    "chessground",
+    "Dvoretsky",
+    "Eveland",
+    "Fishbein",
+    "Goderich",
+    "Huron",
+    "Interac",
+    "Jamison",
+    "Karpov",
+    "Lakeshore",
+    "Lichess",
+    "Merch",
+    "Pandolfini",
+    "Przewoznik",
+    "Reinfeld",
+    "Savielly",
+    "Scoresheet",
+    "Soszynski",
+    "Spielmann",
+    "Sterren",
+    "Tartakower",
+    "WCAG",
+    "Znosko"
+  ]
+}
