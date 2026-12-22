@@ -6,9 +6,9 @@
   // The checklist is built by this script, not written into tournaments.html,
   // so the protected first-timer guide wording stays unchanged. The steps
   // repeat facts already in the guide and the tournament registration text.
-  // Ticks stay in the visitor's browser (localStorage) until Reset checklist
-  // is pressed. If browser storage is blocked, ticks still work for this visit.
-  // Nothing is sent anywhere.
+  // Ticks stay in the visitor's browser (localStorage) until Reset checklist or
+  // Clear saved settings in the footer is used. If browser storage is blocked,
+  // ticks still work for this visit. Nothing is sent anywhere.
 
   var STORAGE_KEY = "gcc-first-tournament-checklist";
   var ITEMS = [
@@ -164,6 +164,11 @@
     checked = readSaved();
     build(panel);
   }
+
+  window.addEventListener("gcc:settingscleared", function () {
+    checked = {};
+    if (refresh) refresh();
+  });
 
   window.addEventListener("storage", function (event) {
     if (event.key !== STORAGE_KEY && event.key !== null) return;

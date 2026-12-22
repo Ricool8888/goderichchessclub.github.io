@@ -1,23 +1,29 @@
 (function () {
   "use strict";
 
-  // Reading comfort preferences: Larger text and Reduce motion.
+  // Reading comfort preferences: Larger text and Reduce motion, plus the
+  // footer's Clear saved settings button.
   //
-  // Both are saved in the visitor's own browser (localStorage) and applied to
-  // <html> before the page paints, so there is no flash of the wrong setting.
-  // The Reduce motion option adds to the device's own reduced-motion setting;
-  // the device setting is always respected. The footer buttons are the only
-  // controls; every script that animates something asks window.GCCMotion
-  // instead of reading the device setting alone.
+  // Choices are saved in the visitor's own browser (localStorage) and applied
+  // to <html> before the page paints, so there is no flash of the wrong
+  // setting. The Reduce motion option adds to the device's own reduced-motion
+  // setting; the device setting is always respected. Every script that
+  // animates something asks window.GCCMotion instead of reading the device
+  // setting alone. Clear saved settings removes every gcc-* key, resets these
+  // reading controls, and sends gcc:settingscleared so the theme, calendar,
+  // checklist, read-aloud and puzzle controls reset too.
 
   var TEXT_KEY = "gcc-text-size";
   var MOTION_KEY = "gcc-reduce-motion";
+  var KEY_PREFIX = "gcc-";
+  var CLEAR_EVENT = "gcc:settingscleared";
   var root = document.documentElement;
   var motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   // The choices live here too. If browser storage is blocked (private mode or
   // blocked cookies), the buttons still work for this visit even though the
   // choice cannot be saved for the next one.
   var state = { text: null, motion: null };
+  var clearStatusTimer = 0;
 
   function load() {
     try {
@@ -72,6 +78,39 @@
     } catch (e2) { /* ignore */ }
   }
 
+  // Clear saved settings removes every key this site keeps in localStorage
+  // (they all start with gcc-), resets the reading choices, and tells the
+  // other controls to reset. The privacy policy lists the keys.
+  function clearSaved() {
+    try {
+      var keys = [];
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var key = window.localStorage.key(i);
+        if (key && key.indexOf(KEY_PREFIX) === 0) keys.push(key);
+      }
+      for (var j = 0; j < keys.length; j++) window.localStorage.removeItem(keys[j]);
+    } catch (e) { /* storage unavailable: still reset this visit below */ }
+
+    state.text = null;
+    state.motion = null;
+    syncAttributes();
+    syncButtons();
+    try {
+      window.dispatchEvent(new CustomEvent(CLEAR_EVENT));
+    } catch (e2) { /* older browsers: scripts still check on their next action */ }
+    notify();
+
+    var statusEl = document.getElementById("settingsClearStatus");
+    if (statusEl) {
+      window.clearTimeout(clearStatusTimer);
+      statusEl.textContent = "";
+      // Fill the live region on the next tick so a repeated message is read again.
+      clearStatusTimer = window.setTimeout(function () {
+        statusEl.textContent = "Saved settings cleared in this browser.";
+      }, 30);
+    }
+  }
+
   function init() {
     syncAttributes();
     syncButtons();
@@ -94,6 +133,11 @@
         syncButtons();
         notify();
       });
+    }
+
+    var clearBtn = document.getElementById("clearSavedSettings");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", clearSaved);
     }
 
     // Follow a device reduced-motion change while the page is open. A saved

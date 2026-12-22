@@ -1932,6 +1932,14 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
   margin-top: auto;
 }
 
+.puzzle-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
 .content-card .puzzle-status {
   min-height: 1.7em;
   margin: 0;
@@ -2086,6 +2094,104 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
 .puzzle-btn:hover:not(:disabled) { border-color: var(--gold-30); color: var(--gold); }
 .puzzle-btn:disabled { opacity: 0.45; cursor: default; }
 
+/* Keyboard move controls below the board. The form is hidden until the puzzle
+   is ready, like the Hint / Solution buttons. */
+.puzzle-keyboard {
+  width: 100%;
+  max-width: 400px;
+  padding: 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--navy-800);
+  text-align: left;
+  visibility: hidden;
+}
+
+.puzzle-widget.is-ready .puzzle-keyboard { visibility: visible; }
+
+.puzzle-keyboard-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.puzzle-keyboard-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.puzzle-keyboard-field {
+  display: flex;
+  flex: 1 1 112px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.puzzle-keyboard-field label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--slate-300);
+}
+
+.puzzle-keyboard-type { flex: 1 1 190px; }
+
+.puzzle-select,
+.puzzle-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--navy-900);
+  color: var(--white);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.puzzle-input::placeholder { color: var(--slate-400); opacity: 1; }
+.puzzle-input[aria-invalid="true"] { border-color: var(--gold); }
+
+.puzzle-move-btn {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+
+.puzzle-select:focus-visible,
+.puzzle-input:focus-visible,
+.puzzle-move-btn:focus-visible,
+.puzzle-keyboard:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.puzzle-keyboard-help {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--slate-300);
+}
+
+.puzzle-keyboard-status {
+  min-height: 1.3em;
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--slate-100);
+}
+
+.puzzle-keyboard-status.is-error { color: var(--gold); }
+
 .content-card .puzzle-meta { margin: 0; font-size: 0.8125rem; color: var(--slate-300); }
 .puzzle-streak { color: var(--slate-200); font-weight: 600; }
 
@@ -2106,7 +2212,7 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
   .lichess-grid .puzzle-title { margin: 0; }
 
   .lichess-grid .puzzle-board-wrap,
-  .lichess-grid .puzzle-controls,
+  .lichess-grid .puzzle-actions,
   .lichess-grid .content-card .puzzle-status,
   .lichess-grid .content-card .puzzle-meta { justify-self: center; }
 
@@ -7129,6 +7235,12 @@ html[data-theme="light"] .offline-badge {
 }
 .comfort-toggle:focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 3px; }
 .comfort-icon { font-size: 0.9375rem; font-weight: 800; line-height: 1; }
+.settings-status {
+  margin: 8px 0 0;
+  min-height: 1.25em;
+  font-size: 0.8125rem;
+  color: var(--slate-300);
+}
 @media (max-width: 420px) {
   .display-controls { gap: 10px 12px; }
 }
@@ -7209,7 +7321,8 @@ html[data-theme="light"] .offline-badge {
   .comfort-toggle.is-pressed { scale: none !important; }
 }
 @media print {
-  .display-controls { display: none !important; }
+  .display-controls,
+  .settings-status { display: none !important; }
 }
 
 /* ---- Home page guides: print only the open guide ----

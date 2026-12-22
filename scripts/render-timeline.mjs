@@ -49,7 +49,7 @@ const MILESTONES = [
     meta: [
       ["Established", "January 20, 2026"],
       ["Founder", "Riley, FIDE Arbiter & Club President"],
-      ["Weekly meeting", "Tuesdays, 6-8 pm at Goderich Library"],
+      ["Weekly meeting", "Tuesdays, 6-8 pm Eastern Time at Goderich Library"],
     ],
   },
   {
@@ -84,12 +84,12 @@ const MILESTONES = [
     summary: "The club partners with the Goderich Legion and runs twice a week.",
     details: [
       "On July 24, 2026, the club partnered with the Goderich Legion so chess runs twice a week.",
-      "Meetings run on Tuesdays, 6-8 pm, at Goderich Branch, Huron County Library, 52 Montreal St, and on Fridays, 6-9 pm, at Goderich Legion, 56 Kingston St, Goderich.",
+      "Meetings run on Tuesdays, 6-8 pm Eastern Time, at Goderich Branch, Huron County Library, 52 Montreal St, and on Fridays, 6-9 pm Eastern Time, at Goderich Legion, 56 Kingston St, Goderich.",
     ],
     meta: [
       ["Partnership", "Goderich Legion"],
-      ["Tuesdays", "6-8 pm at Goderich Library"],
-      ["Fridays", "6-9 pm at Goderich Legion"],
+      ["Tuesdays", "6-8 pm Eastern Time at Goderich Library"],
+      ["Fridays", "6-9 pm Eastern Time at Goderich Legion"],
     ],
   },
   {

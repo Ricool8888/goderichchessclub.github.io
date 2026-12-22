@@ -6,7 +6,8 @@
 // puzzle API call. It sits well below the fold on the home page, so none of
 // that is needed by someone reading the top of the page: this starts it when
 // the widget comes within 600px of the viewport.
-// puzzle.js itself is unchanged apart from announcing when it is ready.
+// puzzle.js keeps the board and keyboard move controls; it announces when it
+// is ready (or has failed) so this loader can stop waiting.
 //
 // Three things used to leave the widget saying "Loading today's puzzle…" with
 // nothing to click:

@@ -12,7 +12,8 @@
   // voice and there are no audio files to download. Only one item reads at a
   // time. The speed is saved in the browser as gcc-read-aloud-speed and the
   // voice choice as gcc-read-aloud-voice; every Listen control on the page
-  // shares both choices.
+  // shares both choices. Clear saved settings in the footer removes both keys
+  // and resets the choices to Normal speed and the default local voice.
   //
   // The Listen button changes to Stop while it reads. Reading stops when that
   // item closes, another item starts, the visitor presses Escape or leaves the
@@ -909,6 +910,15 @@
       };
     }
   }
+
+  window.addEventListener("gcc:settingscleared", function () {
+    speed = "normal";
+    voiceChoice = null;
+    syncSpeedButtons();
+    refreshVoiceControls();
+    // One restart applies both the Normal speed and the default local voice.
+    if (active) applyVoiceToActive(active);
+  });
 
   window.addEventListener("storage", function (event) {
     if (event.key === SPEED_KEY || event.key === null) {

@@ -44,7 +44,7 @@
       timeZone: "America/Toronto",
       dateStyle: "long",
       timeStyle: "short"
-    }) + " Eastern time.";
+    }) + " Eastern Time.";
     countdownEl.parentNode.insertBefore(deadlineText, countdownEl.nextSibling);
 
     var timer = null;

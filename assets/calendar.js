@@ -8,6 +8,7 @@
 
   var MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  var TIMEZONE_LABEL = "Eastern Time";
 
   var VIEW_KEY = "gcc-calendar-view";
 
@@ -706,12 +707,20 @@
     return row;
   }
 
+  // Every displayed event time names the club's time zone, even if an older
+  // data entry leaves it out.
+  function withTimeZone(timeText) {
+    var text = String(timeText || "").trim();
+    if (!text) return "";
+    return /eastern time/i.test(text) ? text : text + " " + TIMEZONE_LABEL;
+  }
+
   function buildEventItem(ev) {
     var wrap = document.createElement("div");
     wrap.className = "existing-event-item";
     var t = document.createElement("div");
     t.className = "ev-time";
-    t.textContent = ev.time || "";
+    t.textContent = withTimeZone(ev.time);
     var title = document.createElement("div");
     title.className = "ev-title";
     title.textContent = ev.title;
@@ -939,6 +948,13 @@
     document.getElementById("todayBtn").addEventListener("click", goToToday);
     document.getElementById("monthViewBtn").addEventListener("click", function () { setView("month"); });
     document.getElementById("listViewBtn").addEventListener("click", function () { setView("list"); });
+
+    // Clear saved settings in the footer removes gcc-calendar-view. Go back to
+    // the default view (list on small screens, month on wide screens) at once.
+    window.addEventListener("gcc:settingscleared", function () {
+      state.view = initialView();
+      render();
+    });
 
     // Arrow keys move between days, Home/End jump to the ends of the week,
     // and Page Up / Page Down move a month while keeping the day number.

@@ -1,5 +1,9 @@
 // Interactive Lichess "Puzzle of the Day" for the home page.
 //
+// The board can be played with a mouse or touch, or with the keyboard controls
+// below it: choose a piece and a target square, or type a move such as "e2 to
+// e4". The keyboard status line announces the selected piece and squares.
+//
 // The puzzle comes from the public Lichess API (no account or key needed) and
 // is played on chessground, the same board Lichess uses. chess.js checks that
 // moves are legal. Both libraries are served from assets/vendor/ (chessground
@@ -13,6 +17,7 @@ var API_URL = "https://lichess.org/api/puzzle/daily";
 var STREAK_KEY = "gcc-puzzle-streak";
 var REPLY_DELAY = 500;   // pause before the opponent's reply (ms)
 var WRONG_DELAY = 700;   // how long a wrong move stays on the board (ms)
+var PIECE_NAMES = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 var root = document.getElementById("puzzleWidget");
 if (root) init(root);
@@ -25,6 +30,13 @@ function init(root) {
   var solutionBtn = root.querySelector("[data-puzzle='solution']");
   var retryBtn = root.querySelector("[data-puzzle='retry']");
   var soundBtn = root.querySelector("[data-puzzle='sound']");
+  var fromSelect = root.querySelector("#puzzlePiece");
+  var toSelect = root.querySelector("#puzzleTarget");
+  var moveBtn = root.querySelector("#puzzleMoveBtn");
+  var typedInput = root.querySelector("#puzzleMoveInput");
+  var typedBtn = root.querySelector("#puzzleTypedBtn");
+  var keyboardEl = root.querySelector("#puzzleKeyboard");
+  var keyboardStatus = root.querySelector("#puzzleKeyboardStatus");
 
   var puzzle = null;     // { id, fen, lastMove, solution: [uci...], rating }
   var chess = null;
@@ -34,6 +46,8 @@ function init(root) {
   var busy = false;      // true while a reply/animation is pending
   var picker = null;     // the promotion panel, built the first time it is used
   var pendingPromotion = null;  // { orig, dest } waiting for the solver's choice
+  var keyboardFocusReturn = null; // keyboard control to return to after controls re-enable
+  var isSolved = false;         // true after the puzzle is solved, until Retry
   var moveGeneration = 0;       // invalidates pending move marks when the puzzle restarts
   var soundOn = false;          // sound + phone vibration are off until asked for
   var audioCtx = null;
@@ -237,6 +251,15 @@ function init(root) {
     }
   }
 
+  // Clear saved settings in the footer removes gcc-puzzle-streak. Reset the
+  // streak shown in the rating line, and drop the old "N days in a row" line
+  // if the puzzle is already solved so it does not contradict the reset streak.
+  window.addEventListener("gcc:settingscleared", function () {
+    currentStreak = 0;
+    renderStreak();
+    if (isSolved) setStatus("Puzzle solved! Come back tomorrow for a new one.", "good");
+  });
+
   fetch(API_URL, { headers: { Accept: "application/json" } })
     .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
     .then(function (data) {
@@ -253,6 +276,7 @@ function init(root) {
       solutionBtn.addEventListener("click", showSolution);
       retryBtn.addEventListener("click", start);
       if (soundBtn) soundBtn.addEventListener("click", toggleSound);
+      setupKeyboard();
       updateSoundButton();
       root.classList.add("is-ready");
       // puzzle-loader.js watches for this so it stops waiting and never
@@ -272,6 +296,10 @@ function init(root) {
     moveGeneration += 1;
     busy = false;
     pendingPromotion = null;
+    keyboardFocusReturn = null;
+    isSolved = false;
+    if (typedInput) typedInput.value = "";
+    setKeyboardMessage("");
     hidePicker();
     playerColor = chess.turn() === "w" ? "white" : "black";
 
@@ -283,6 +311,7 @@ function init(root) {
     hintBtn.disabled = false;
     solutionBtn.disabled = false;
     setStatus(capitalize(playerColor) + " to move — find the best move.");
+    syncKeyboardMoves();
   }
 
   // Board state derived from the current chess.js position.
@@ -317,20 +346,296 @@ function init(root) {
     return dests;
   }
 
+  function allLegalMoves() {
+    return chess ? chess.moves({ verbose: true }) : [];
+  }
+
+  function canPlayerMove() {
+    if (!chess || !puzzle || busy || step >= puzzle.solution.length) return false;
+    return chess.turn() === (playerColor === "white" ? "w" : "b");
+  }
+
+  function legalMovesFor(from, to) {
+    return allLegalMoves().filter(function (m) {
+      return m.from === from && m.to === to;
+    });
+  }
+
+  function pieceLabel(from) {
+    var piece = chess && chess.get(from);
+    if (!piece) return "Piece on " + from;
+    return (piece.color === "w" ? "White " : "Black ") + PIECE_NAMES[piece.type] + " on " + from;
+  }
+
+  function describeMove(from, to) {
+    var piece = chess && chess.get(from);
+    if (!piece) return "Move from " + from + " to " + to + ".";
+    return (piece.color === "w" ? "White " : "Black ") + PIECE_NAMES[piece.type] +
+      " from " + from + " to " + to + ".";
+  }
+
+  function targetLabel(move) {
+    var label = move.to;
+    if (move.captured) label += " (captures " + PIECE_NAMES[move.captured] + ")";
+    if (isPromotion(move.from, move.to)) label += " (promotion)";
+    return label;
+  }
+
+  function setKeyboardMessage(text, isError) {
+    if (keyboardStatus) {
+      keyboardStatus.textContent = text || "";
+      keyboardStatus.classList.toggle("is-error", !!isError && !!text);
+    }
+    if (typedInput) {
+      if (isError) typedInput.setAttribute("aria-invalid", "true");
+      else typedInput.removeAttribute("aria-invalid");
+    }
+  }
+
+  function addKeyboardOption(select, value, label, disabled) {
+    var option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    if (disabled) option.disabled = true;
+    select.appendChild(option);
+  }
+
+  // Remember the keyboard control that had focus just before the lists are
+  // disabled, so focus can return there after an opponent reply or rollback.
+  function rememberKeyboardFocus() {
+    var active = document.activeElement;
+    if (active && keyboardEl && keyboardEl.contains(active) && !active.disabled) {
+      keyboardFocusReturn = active;
+    }
+  }
+
+  // Focus the first usable control in the move form, or Retry after a solve.
+  function focusFallbackControl() {
+    var candidates = [fromSelect, typedInput, retryBtn];
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (el && el.isConnected && !el.disabled && el.getClientRects().length) {
+        try { el.focus({ preventScroll: true }); return; } catch (e) {}
+      }
+    }
+  }
+
+  function restoreKeyboardFocus() {
+    var target = keyboardFocusReturn;
+    keyboardFocusReturn = null;
+    if (!target) return;
+    // Do not move focus back if the visitor already moved to another visible
+    // control (for example in the footer) while the puzzle was waiting.
+    var active = document.activeElement;
+    if (active && active !== target && active !== document.body &&
+        active !== document.documentElement && !active.disabled &&
+        active.getClientRects().length) return;
+    if (target.isConnected && !target.disabled && target.getClientRects().length) {
+      try { target.focus({ preventScroll: true }); return; } catch (e) {}
+    }
+    focusFallbackControl();
+  }
+
+  // Rebuild the keyboard piece and target lists for the current position.
+  // The controls are disabled during an opponent reply, a promotion choice, a
+  // wrong-move rollback, or the solution.
+  function syncKeyboardMoves() {
+    if (!fromSelect || !toSelect || !moveBtn || !typedInput || !typedBtn) return;
+    fromSelect.innerHTML = "";
+    toSelect.innerHTML = "";
+
+    if (!canPlayerMove()) {
+      rememberKeyboardFocus();
+      addKeyboardOption(fromSelect, "", "No moves available", true);
+      addKeyboardOption(toSelect, "", "No moves available", true);
+      fromSelect.disabled = true;
+      toSelect.disabled = true;
+      moveBtn.disabled = true;
+      typedInput.disabled = true;
+      typedBtn.disabled = true;
+      return;
+    }
+
+    var fromSquares = [];
+    var seen = {};
+    allLegalMoves().forEach(function (m) {
+      if (seen[m.from]) return;
+      seen[m.from] = true;
+      fromSquares.push(m.from);
+    });
+    fromSquares.sort();
+
+    addKeyboardOption(fromSelect, "", "Choose a piece", true);
+    fromSquares.forEach(function (from) {
+      addKeyboardOption(fromSelect, from, pieceLabel(from), false);
+    });
+    addKeyboardOption(toSelect, "", "Choose a square", true);
+
+    fromSelect.value = "";
+    toSelect.value = "";
+    fromSelect.disabled = false;
+    toSelect.disabled = true;
+    moveBtn.disabled = true;
+    typedInput.disabled = false;
+    typedBtn.disabled = false;
+  }
+
+  function buildTargetOptions(from) {
+    toSelect.innerHTML = "";
+    var dests = [];
+    var seen = {};
+    allLegalMoves().forEach(function (m) {
+      if (m.from !== from || seen[m.to]) return;
+      seen[m.to] = true;
+      dests.push(m);
+    });
+    dests.sort(function (a, b) {
+      return a.to < b.to ? -1 : a.to > b.to ? 1 : 0;
+    });
+    addKeyboardOption(toSelect, "", "Choose a square", true);
+    dests.forEach(function (m) {
+      addKeyboardOption(toSelect, m.to, targetLabel(m), false);
+    });
+    toSelect.value = "";
+    toSelect.disabled = !dests.length;
+  }
+
+  // Accept "e2 to e4", "e2 e4", "e2-e4", "e2e4", and an optional promotion
+  // piece ("e7 to e8 queen", "e7e8q").
+  function parseKeyboardMove(raw) {
+    var text = String(raw || "").trim().toLowerCase().replace(/[–—]/g, "-");
+    text = text.replace(/\s+to\s+/g, " ").replace(/[-\s]+/g, " ");
+    var match = text.match(/^([a-h][1-8]) ?([a-h][1-8])(?: ?=? ?(queen|rook|bishop|knight|q|r|b|n))?$/);
+    if (!match) return null;
+    var promotion = match[3] || null;
+    if (promotion && promotion.length > 1) {
+      promotion = promotion === "knight" ? "n" : promotion.charAt(0);
+    }
+    return {
+      from: match[1],
+      to: match[2],
+      promotion: promotion
+    };
+  }
+
+  function setupKeyboard() {
+    if (!fromSelect || !toSelect || !moveBtn || !typedInput || !typedBtn) return;
+
+    fromSelect.addEventListener("change", function () {
+      var from = fromSelect.value;
+      buildTargetOptions(from);
+      moveBtn.disabled = true;
+      if (from) setKeyboardMessage(pieceLabel(from) + " selected. Choose a target square.");
+      else setKeyboardMessage("");
+    });
+
+    toSelect.addEventListener("change", function () {
+      var from = fromSelect.value;
+      var to = toSelect.value;
+      moveBtn.disabled = !(from && to);
+      if (from && to) setKeyboardMessage(describeMove(from, to));
+      else if (from) setKeyboardMessage(pieceLabel(from) + " selected. Choose a target square.");
+    });
+
+    moveBtn.addEventListener("click", playSelectedMove);
+    typedBtn.addEventListener("click", playTypedMove);
+    typedInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        playTypedMove();
+      }
+    });
+    typedInput.addEventListener("input", function () {
+      typedInput.removeAttribute("aria-invalid");
+      if (keyboardStatus && keyboardStatus.classList.contains("is-error")) {
+        keyboardStatus.textContent = "";
+        keyboardStatus.classList.remove("is-error");
+      }
+    });
+  }
+
+  function playSelectedMove() {
+    if (!canPlayerMove()) {
+      setKeyboardMessage("Wait for your turn.", true);
+      return;
+    }
+    var from = fromSelect.value;
+    var to = toSelect.value;
+    if (!from || !to) {
+      setKeyboardMessage("Choose a piece and a target square first.", true);
+      return;
+    }
+    if (!legalMovesFor(from, to).length) {
+      setKeyboardMessage("That move is not legal. Choose again.", true);
+      syncKeyboardMoves();
+      return;
+    }
+    if (isPromotion(from, to)) {
+      openPromotion(from, to);
+      return;
+    }
+    applyUserMove(from, to, null);
+  }
+
+  function playTypedMove() {
+    if (!canPlayerMove()) {
+      setKeyboardMessage("Wait for your turn.", true);
+      return;
+    }
+    var parsed = parseKeyboardMove(typedInput.value);
+    if (!parsed) {
+      setKeyboardMessage("Type two squares, like e2 to e4.", true);
+      try { typedInput.focus(); } catch (e) {}
+      return;
+    }
+    var legal = legalMovesFor(parsed.from, parsed.to);
+    if (!legal.length) {
+      setKeyboardMessage("That move is not legal. Try again.", true);
+      try { typedInput.focus(); } catch (e) {}
+      return;
+    }
+    if (isPromotion(parsed.from, parsed.to)) {
+      if (parsed.promotion) {
+        var hasPromotion = legal.some(function (m) {
+          return m.promotion === parsed.promotion;
+        });
+        if (!hasPromotion) {
+          setKeyboardMessage("That move is not legal. Try again.", true);
+          try { typedInput.focus(); } catch (e) {}
+          return;
+        }
+        applyUserMove(parsed.from, parsed.to, parsed.promotion);
+      } else {
+        openPromotion(parsed.from, parsed.to);
+      }
+      return;
+    }
+    if (parsed.promotion) {
+      setKeyboardMessage("That move is not legal. Try again.", true);
+      try { typedInput.focus(); } catch (e) {}
+      return;
+    }
+    applyUserMove(parsed.from, parsed.to, null);
+  }
+
   function onUserMove(orig, dest) {
     if (isPromotion(orig, dest)) {
-      // chessground has already drawn the pawn on the far rank. Put it back and
-      // ask which piece it becomes, the way Lichess does - the solver may want
-      // a knight, and the puzzle may expect one.
-      pendingPromotion = { orig: orig, dest: dest };
-      busy = true;
-      refresh(step === 0 ? puzzle.lastMove : puzzle.solution[step - 1]);
-      setStatus("Choose a piece to promote to.");
-      showPicker();
+      openPromotion(orig, dest);
       return;
     }
 
     applyUserMove(orig, dest, null);
+  }
+
+  // Ask which piece a pawn becomes. Board moves have already drawn the pawn on
+  // the far rank; refresh() puts it back for a keyboard move.
+  function openPromotion(orig, dest) {
+    setKeyboardMessage(describeMove(orig, dest));
+    pendingPromotion = { orig: orig, dest: dest };
+    busy = true;
+    refresh(step === 0 ? puzzle.lastMove : puzzle.solution[step - 1]);
+    setStatus("Choose a piece to promote to.");
+    showPicker();
   }
 
   // True when a pawn is moving to the far rank, where chess.js will not take
@@ -383,8 +688,14 @@ function init(root) {
 
   function applyUserMove(orig, dest, promotion) {
     var expected = puzzle.solution[step];
+    var description = describeMove(orig, dest);
     var move = chess.move({ from: orig, to: dest, promotion: promotion || undefined });
     if (!move) return;
+    if (typedInput) {
+      typedInput.value = "";
+      typedInput.removeAttribute("aria-invalid");
+    }
+    setKeyboardMessage(description);
     var uci = move.from + move.to + (move.promotion || "");
     playMoveSound(!!move.captured);
 
@@ -412,6 +723,7 @@ function init(root) {
       chess.undo();
       busy = false;
       refresh(step === 0 ? puzzle.lastMove : puzzle.solution[step - 1]);
+      restoreKeyboardFocus();
     }, WRONG_DELAY);
   }
 
@@ -505,6 +817,7 @@ function init(root) {
     busy = false;
     refresh(step === 0 ? puzzle.lastMove : puzzle.solution[step - 1]);
     setStatus(capitalize(playerColor) + " to move — find the best move.");
+    restoreKeyboardFocus();
   }
 
   function playReply() {
@@ -514,13 +827,15 @@ function init(root) {
     busy = false;
     refresh(uci);
     if (step >= puzzle.solution.length) solved();
+    else restoreKeyboardFocus();
   }
 
   function showHint() {
     if (busy || step >= puzzle.solution.length) return;
     var from = puzzle.solution[step].slice(0, 2);
+    var piece = chess.get(from);
     cg.set({ drawable: { autoShapes: [{ orig: from, brush: "green" }] } });
-    setStatus("Hint: move the highlighted piece.");
+    setStatus("Hint: move the " + (piece ? PIECE_NAMES[piece.type] : "piece") + " on " + from + ".");
   }
 
   // Plays the remaining solution moves one at a time.
@@ -547,6 +862,7 @@ function init(root) {
 
   function solved() {
     busy = false;
+    isSolved = true;
     refresh(puzzle.solution[puzzle.solution.length - 1]);
     hintBtn.disabled = true;
     solutionBtn.disabled = true;
@@ -554,6 +870,7 @@ function init(root) {
     renderStreak();
     setStatus("Puzzle solved! That's " + count + (count === 1 ? " day" : " days") + " in a row. Come back tomorrow for a new one.", "good");
     playSolvedSound();
+    restoreKeyboardFocus();
   }
 
   function playUci(uci) {
@@ -565,6 +882,7 @@ function init(root) {
     var config = boardConfig();
     if (lastUci) config.lastMove = uciSquares(lastUci);
     cg.set(config);
+    syncKeyboardMoves();
   }
 
   function setStatus(text, tone, isHtml) {
