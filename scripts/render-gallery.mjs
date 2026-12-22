@@ -68,11 +68,17 @@ function section(sec) {
     ? `\n        <h2 class="section-heading">${escapeHtml(sec.title)}</h2>`
     : "";
 
+  // The section credit sits under the heading, e.g. "Photos by Michael Khan".
+  const creditName = sec.credit ? String(sec.credit).trim() : "";
+  const credit = creditName
+    ? `\n        <p class="gallery-credit">Photos by ${escapeHtml(creditName)}</p>`
+    : "";
+
   // The stable anchor (#gallery-section-002) is what the "View photos" links
   // on tournament cards and the About page timeline jump to.
   const anchor = escapeHtml(galleryAnchorId(sec));
 
-  return `      <section class="content-section gallery-section" id="${anchor}">${heading}
+  return `      <section class="content-section gallery-section" id="${anchor}">${heading}${credit}
         <div class="gallery-grid">
 ${body}
         </div>
