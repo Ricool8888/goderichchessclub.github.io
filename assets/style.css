@@ -166,6 +166,7 @@ html[data-reduce-motion="true"] .faq-toggle-all:active,
 html[data-reduce-motion="true"] .calendar-view-btn:not([aria-pressed="true"]):active,
 html[data-reduce-motion="true"] .tab-btn:not(.active):active,
 html[data-reduce-motion="true"] .post-share-btn.is-pressed,
+html[data-reduce-motion="true"] .post-print-btn.is-pressed,
 html[data-reduce-motion="true"] .comfort-toggle.is-pressed,
 html[data-reduce-motion="true"] .is-pressed { scale: none !important; }
 html[data-reduce-motion="true"] .magnetic-btn:active { box-shadow: none; }
@@ -3267,6 +3268,12 @@ html[data-theme="light"] .first-checklist { background: var(--navy-950); }
 
 .gallery-section { margin-bottom: 8px; }
 .gallery-section .section-heading { margin-bottom: 20px; }
+.gallery-credit {
+  margin: -10px 0 20px;
+  color: var(--slate-400);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
 
 @media (min-width: 640px) {
   .gallery-grid { grid-template-columns: repeat(3, 1fr); }
@@ -5357,10 +5364,11 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 }
 .post-actions[hidden] { display: none; }
 
-/* The Listen button (assets/read-aloud.js) and the Share button beside the
-   heading of an open blog post (assets/blog.js, assets/share.js) share one
-   pill style. */
+/* The Listen button (assets/read-aloud.js) and the Share and Print buttons
+   beside the heading of an open blog post (assets/blog.js, assets/share.js,
+   assets/print.js) share one pill style. */
 .post-share-btn,
+.post-print-btn,
 .listen-btn,
 .listen-pause-btn {
   position: relative;
@@ -5390,6 +5398,8 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 
 .post-share-btn:hover,
 .post-share-btn:focus-visible,
+.post-print-btn:hover,
+.post-print-btn:focus-visible,
 .listen-btn:hover,
 .listen-btn:focus-visible,
 .listen-pause-btn:hover,
@@ -5400,6 +5410,7 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 }
 
 .post-share-btn.is-pressed,
+.post-print-btn.is-pressed,
 .listen-btn.is-pressed,
 .listen-pause-btn.is-pressed { scale: 0.94; }
 
@@ -5569,6 +5580,13 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 
 .post-share-label { line-height: 1; }
 
+.post-print-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.post-print-label { line-height: 1; }
+
 .post-share-btn.is-copied {
   color: var(--gold);
   border-color: var(--gold);
@@ -5683,7 +5701,9 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   .modal-box.is-sheet-snapping { transition: none !important; }
   .lightbox-thumb { transition: none !important; }
   .post-share-btn,
+  .post-print-btn,
   .post-share-icon,
+  .post-print-icon,
   .post-share-btn.is-copied::after,
   .listen-btn,
   .listen-pause-btn,
@@ -5692,6 +5712,7 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   .lightbox-slideshow,
   .share-toast { animation: none !important; transition: none !important; }
   .post-share-btn.is-pressed,
+  .post-print-btn.is-pressed,
   .listen-btn.is-pressed,
   .listen-pause-btn.is-pressed,
   .listen-speed-btn.is-pressed,
@@ -6961,6 +6982,25 @@ html[data-theme="light"] .offline-badge {
   .books-sort-trigger,
   .offline-badge { display: none !important; }
   .error-piece-knight { animation: none !important; opacity: 1 !important; transform: none !important; }
+}
+
+/* Posts / News: the Print button on an open post prints only that post. */
+@media print {
+  body.print-open-post .page-header,
+  body.print-open-post .blog-sidebar,
+  body.print-open-post .post-readmore,
+  body.print-open-post .blog-list > :not(.post-card),
+  body.print-open-post .blog-list .post-card:not(.is-print-target) {
+    display: none !important;
+  }
+  body.print-open-post .blog-layout { display: block; }
+  body.print-open-post .post-card.is-print-target .post-full {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+  }
+  body.print-open-post .post-card.is-print-target .post-excerpt { display: none !important; }
 }
 
 /* =========================================================

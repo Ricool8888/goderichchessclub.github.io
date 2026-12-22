@@ -3,7 +3,7 @@
 
   // Share buttons: the one in the social row and the Share button on an open
   // blog post. Uses the device share sheet where the browser has one (phones,
-  // most desktops); otherwise opens a small menu with Facebook, X and
+  // most desktops); otherwise opens a small menu with Facebook, X, Email and
   // copy-link options. On phone widths the fallback menu becomes a bottom
   // sheet with a grab handle that can be dragged down to close; desktop keeps
   // the small popover. Copying shows the same toast as the copy buttons, and
@@ -23,6 +23,11 @@
 
   function shareData() {
     return { title: document.title, url: window.location.href };
+  }
+
+  function emailHref(data) {
+    return "mailto:?subject=" + encodeURIComponent(data.title) +
+      "&body=" + encodeURIComponent(data.title + "\n" + data.url);
   }
 
   function showToast(message) {
@@ -152,6 +157,7 @@
       '<div class="share-sheet-handle" aria-hidden="true"></div>' +
       '<a role="menuitem" href="https://www.facebook.com/sharer/sharer.php?u=' + url + '" target="_blank" rel="noopener noreferrer">Facebook</a>' +
       '<a role="menuitem" href="https://x.com/intent/post?url=' + url + '&text=' + text + '" target="_blank" rel="noopener noreferrer">X</a>' +
+      '<a role="menuitem" href="' + emailHref(data).replace(/&/g, "&amp;") + '">Email</a>' +
       '<button type="button" role="menuitem" class="share-copy">Copy link</button>' +
       '<button type="button" role="menuitem" class="share-close-sheet">Close</button>';
     return menu;
@@ -161,6 +167,7 @@
     var links = menu.querySelectorAll('a[role="menuitem"]');
     if (links[0]) links[0].href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(data.url);
     if (links[1]) links[1].href = "https://x.com/intent/post?url=" + encodeURIComponent(data.url) + "&text=" + encodeURIComponent(data.title);
+    if (links[2]) links[2].href = emailHref(data);
   }
 
   // Attach the share behaviour to one button. getData returns { title, url }.

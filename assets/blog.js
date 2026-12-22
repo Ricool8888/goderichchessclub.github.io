@@ -538,11 +538,11 @@
     );
   }
 
-  // Listen and Share buttons sit beside the heading of an open post. Listen
-  // reads the title and full text with the browser's own voice; Share uses
-  // the same share menu, copy toast and checkmark as the social row, with a
-  // link that points straight at that post. Both buttons stay hidden while
-  // the post is closed.
+  // Listen, Share and Print buttons sit beside the heading of an open post.
+  // Listen reads the title and full text with the browser's own voice; Share
+  // uses the same share menu, copy toast and checkmark as the social row, with
+  // a link that points straight at that post; Print prints only that post.
+  // The buttons stay hidden while the post is closed.
   function buildPostActions(post) {
     var title = post.card.querySelector(".post-title");
     if (!title) return;
@@ -596,8 +596,39 @@
         return { title: shareTitle, url: postUrl(post.id) };
       });
     }
+
+    var printBtn = document.createElement("button");
+    printBtn.type = "button";
+    printBtn.className = "post-print-btn";
+    printBtn.setAttribute("aria-label", "Print this post");
+    printBtn.setAttribute("data-print-page", "");
+    printBtn.innerHTML =
+      '<svg class="post-print-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>' +
+        '<rect x="6" y="14" width="12" height="8"/>' +
+      '</svg>' +
+      '<span class="post-print-label">Print</span>';
+    // print.js owns the click, the print dialog and the page address. This
+    // handler only marks which post the paper should show.
+    printBtn.addEventListener("click", function () {
+      Array.prototype.slice.call(document.querySelectorAll("#blogList .post-card")).forEach(function (card) {
+        card.classList.toggle("is-print-target", card === post.card);
+      });
+      document.body.classList.add("print-open-post");
+    });
+    actions.appendChild(printBtn);
+
     post.actionsWrap = actions;
     post.shareButton = btn;
+  }
+
+  // The Print button marks only the open post for paper. Clear that mark after
+  // the print dialog closes so a later browser print is not limited to it.
+  function clearPrintTarget() {
+    document.body.classList.remove("print-open-post");
+    Array.prototype.slice.call(document.querySelectorAll("#blogList .post-card.is-print-target")).forEach(function (card) {
+      card.classList.remove("is-print-target");
+    });
   }
 
   function prefersReducedMotion() {
@@ -742,6 +773,7 @@
     }
 
     window.addEventListener("hashchange", expandFromHash);
+    window.addEventListener("afterprint", clearPrintTarget);
 
     // Remove the fade class after it finishes, so the next filter change can
     // play it again cleanly.

@@ -79,7 +79,7 @@ DATA (the files you edit to change what the site shows)
       assets/closures.json        dates the club is closed
       assets/posts.json           blog posts
       assets/tournaments.json     tournaments (upcoming and completed)
-      assets/gallery.json         photo sections and captions
+      assets/gallery.json         photo sections, credits and captions
       assets/last-updated.json    GENERATED - run the script, never by hand
       assets/search-index.json    GENERATED - the offline site search index
                                   (node scripts/generate-search-index.mjs)
@@ -133,8 +133,8 @@ SHARED
       assets/filter-sheet.js      draggable phone filter / sort bottom sheet
                                   used by Posts / News and Books for sale
       assets/print.js             Print buttons and printed page address on the
-                                  home guides, Events Calendar, Tournaments
-                                  and Books
+                                  home guides, Events Calendar, Tournaments,
+                                  Books and Posts / News
       assets/merch.js             merch photo viewer on merch.html
       assets/last-updated.js      footer date + copyright year
       assets/puzzle-loader.js     starts the puzzle when it is nearly on screen
@@ -344,10 +344,11 @@ posts-and-news.html - Posts / News
       text). Each chip has a remove button; removing one updates the list and
       the page address. The chips and count also follow Back/Forward.
 
-      When a post is open, Listen controls and the Share button sit beside its
-      heading; both are hidden while the post is closed. Listen controls are
-      added by assets/blog.js with assets/read-aloud.js. They read the post
-      title and full text with a local voice from the browser, and the button
+      When a post is open, Listen controls, the Share button and the Print
+      button sit beside its heading; all are hidden while the post is closed.
+      Listen controls are added by assets/blog.js with assets/read-aloud.js.
+      They read the post title and full text with a local voice from the
+      browser, and the button
       changes to Stop while it reads. While reading, Pause gives a Resume
       button and Slow, Normal and Fast choices set the speed; the speed and
       voice choices are saved in the browser (gcc-read-aloud-speed and
@@ -362,7 +363,10 @@ posts-and-news.html - Posts / News
       the page is left. No audio files are downloaded. If the browser has no
       speech feature, the button is not added. The Share button uses the same
       share menu, copy toast and checkmark as the social row, and its link
-      ends with #post-id so it opens that post directly.
+      ends with #post-id so it opens that post directly. The Print button opens
+      the browser's print dialog with only the open post: its title, date and
+      full text, plus the page address at the end (assets/print.js). Other
+      posts and the sidebar are left off the paper.
 
       The search box and Clear button sit in a sticky toolbar above the list,
       so search stays within reach while reading. The Categories and Archive
@@ -532,7 +536,9 @@ gallery.html - Gallery
       Photos grouped into sections, written into the page from
       assets/gallery.json by scripts/render-gallery.mjs during deploy. Each
       section gets its own heading, a stable anchor built from its id in the
-      JSON (#gallery-section-002 or similar) and a row of photos. The View
+      JSON (#gallery-section-002 or similar), a short "Photos by ..." credit
+      line when the section has a credit (all current sections credit Michael
+      Khan), and a row of photos. The View
       photos links on tournaments.html and the About page timeline jump to
       that anchor; the heading lands below the sticky header and turns gold.
       The grid shows the
@@ -931,6 +937,7 @@ A list of sections; each section has a title and its own list of photos:
         {
           "id": "section-002",
           "title": "Goderich Beachside Rapid",
+          "credit": "Michael Khan",
           "photos": [
             {
               "id": "photo-001",
@@ -955,6 +962,8 @@ To add a photo you must do BOTH steps, plus a third one for the thumbnails:
         photo id is written on each photo card as data-photo-id and used in
         deep links (?photo=photo-001), so keep it stable after a photo has
         been shared.
+      - "credit" is shown as a "Photos by ..." line under the section
+        heading. All gallery photos currently credit Michael Khan.
       - "caption" may be "" if you do not want one.
       - "alt" describes the photo for visually impaired visitors and for
         search engines; a few words is enough.
@@ -1182,10 +1191,10 @@ SHARED SCRIPTS (assets/)
                         browser as gcc-first-tournament-checklist until Reset
                         checklist is pressed. Loaded only by tournaments.html.
       share.js          The share button: device share sheet where available,
-                        otherwise Facebook / X / copy link, with a bottom
-                        sheet and drag-to-close handle on phone widths. Shows a
-                        brief checkmark on the button and the copy toast after
-                        a successful share or copy link. It also powers the
+                        otherwise Facebook / X / Email / copy link, with a
+                        bottom sheet and drag-to-close handle on phone widths.
+                        Shows a brief checkmark on the button and the copy toast
+                        after a successful share or copy link. It also powers the
                         Share button on an open blog post and exposes its copy
                         and toast helpers for the tournament Copy link buttons.
       last-updated.js   Writes the copyright year and the footer date.
@@ -1259,11 +1268,12 @@ SHARED SCRIPTS (assets/)
                         every page gets it; works with the image rules at the
                         end of assets/style.css. See IMAGE PROTECTION below.
       print.js          Runs the Print buttons on the home guides, Events
-                        Calendar, Tournaments and Books for sale, and adds the
-                        page address line that appears only on paper. Refreshes
-                        the address before printing and when the home guide tab
-                        changes. Loaded only by Home, Events Calendar,
-                        Tournaments and Books for sale.
+                        Calendar, Tournaments, Books for sale and Posts / News,
+                        and adds the page address line that appears only on
+                        paper. On Posts / News it prints only the open post.
+                        Refreshes the address before printing and when the home
+                        guide tab changes. Loaded only by Home, Events
+                        Calendar, Tournaments, Books for sale and Posts / News.
       filter-sheet.js   Shared draggable phone filter / sort bottom sheet for
                         Posts / News and Books for sale. Drag it down by the
                         handle, the title row or the top of the filter list.
@@ -1288,10 +1298,10 @@ SHARED SCRIPTS (assets/)
                         page address, opens linked cards and adds each card's
                         Copy link button; books.js adds search, sort and print
                         controls plus the live count and empty message; blog.js
-                        adds the Listen and Share buttons to an open post;
-                        odometers.js fills and rolls the four number cards on
-                        the About page; timeline.js opens the Club History
-                        detail window on the About page.
+                        adds the Listen, Share and Print buttons to an open
+                        post; odometers.js fills and rolls the four number
+                        cards on the About page; timeline.js opens the Club
+                        History detail window on the About page.
 
       assets/vendor/ holds two third-party libraries (chessground, chess.js)
       and their stylesheets. They are served from the site instead of a CDN,
@@ -1443,18 +1453,20 @@ SHARED SCRIPTS (assets/)
 
       PRINT BUTTONS
 
-      Events Calendar, Tournaments, Books for sale and both home guides have
-      Print buttons (assets/print.js) that call the browser's print dialog.
-      Those pages also add a page-address line at the end of <main> that is
-      hidden on screen and shown only in print; the address is refreshed just
-      before printing, so the Parents & Youth guide prints its ?tab=parents
-      address. Printing a home guide shows only the guide that is open, not the
-      other tab, the rest of the home page or its buttons. Printing Tournaments
-      shows both Upcoming and Past Results with readable section headings and
-      hides the first-timer guide and Copy link buttons; printing Books shows
-      every book row even when a search is hiding some rows on screen. Print
-      buttons, external-link arrows, FAQ snippets, the Listen controls and the
-      first-tournament checklist are hidden on paper.
+      Events Calendar, Tournaments, Books for sale, Posts / News and both home
+      guides have Print buttons (assets/print.js) that call the browser's
+      print dialog. Those pages also add a page-address line at the end of
+      <main> that is hidden on screen and shown only in print; the address is
+      refreshed just before printing, so the Parents & Youth guide prints its
+      ?tab=parents address. Printing a home guide shows only the guide that is
+      open, not the other tab, the rest of the home page or its buttons.
+      Printing a post shows only that post (title, date and full text); other
+      posts, the sidebar and the buttons are left off the paper. Printing
+      Tournaments shows both Upcoming and Past Results with readable section
+      headings and hides the first-timer guide and Copy link buttons; printing
+      Books shows every book row even when a search is hiding some rows on
+      screen. Print buttons, external-link arrows, FAQ snippets, the Listen
+      controls and the first-tournament checklist are hidden on paper.
 
       ACTION FEEDBACK
 
