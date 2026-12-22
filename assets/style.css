@@ -6988,9 +6988,7 @@ html[data-theme="light"] .offline-badge {
 @media print {
   body.print-open-post .page-header,
   body.print-open-post .blog-sidebar,
-  body.print-open-post .blog-filter-summary,
   body.print-open-post .post-readmore,
-  body.print-open-post #blogEmpty,
   body.print-open-post .blog-list > :not(.post-card),
   body.print-open-post .blog-list .post-card:not(.is-print-target) {
     display: none !important;

@@ -608,22 +608,18 @@
         '<rect x="6" y="14" width="12" height="8"/>' +
       '</svg>' +
       '<span class="post-print-label">Print</span>';
+    // print.js owns the click, the print dialog and the page address. This
+    // handler only marks which post the paper should show.
     printBtn.addEventListener("click", function () {
       Array.prototype.slice.call(document.querySelectorAll("#blogList .post-card")).forEach(function (card) {
         card.classList.toggle("is-print-target", card === post.card);
       });
       document.body.classList.add("print-open-post");
-      if (window.GCCPrint && typeof window.GCCPrint.updateAddress === "function") {
-        window.GCCPrint.updateAddress();
-      } else {
-        window.print();
-      }
     });
     actions.appendChild(printBtn);
 
     post.actionsWrap = actions;
     post.shareButton = btn;
-    post.printButton = printBtn;
   }
 
   // The Print button marks only the open post for paper. Clear that mark after
