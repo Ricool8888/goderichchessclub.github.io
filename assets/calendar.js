@@ -651,16 +651,22 @@
   // "Location: ..." line in its description. Either way, the venue is shown
   // once in its own row with the Directions and Copy address buttons.
   function splitEventVenue(ev) {
-    var description = String((ev && ev.description) || "");
+    var lines = String((ev && ev.description) || "").replace(/\r\n?/g, "\n").split("\n");
     var location = ev && typeof ev.location === "string" ? ev.location.trim() : "";
-    var match = description.match(/(^|\n)[ \t]*Location:[ \t]*([^\n]*)/i);
-    if (match) {
-      if (!location) location = match[2].trim();
-      description = description.replace(match[0], match[1]);
+    for (var i = 0; i < lines.length; i++) {
+      var match = lines[i].match(/^[ \t]*Location:[ \t]*(.*)$/i);
+      if (!match) continue;
+      if (!location) location = match[1].trim();
+      lines.splice(i, 1);
+      // Removing a venue line from the middle can leave two blank lines.
+      if (i > 0 && i < lines.length && !lines[i - 1].trim() && !lines[i].trim()) {
+        lines.splice(i, 1);
+      }
+      break;
     }
     return {
       location: location,
-      description: description.replace(/^[ \t]*\n+/, "")
+      description: lines.join("\n").replace(/^\n+/, "")
     };
   }
 

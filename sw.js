@@ -12,7 +12,7 @@
  * pages load is in PRECACHE. Run it after changing any cached file.
  */
 const CACHE_PREFIX = "gcc-offline-";
-const CACHE_VERSION = "539e1903e6e7";
+const CACHE_VERSION = "cc606dc19863";
 
 const OFFLINE_PAGES = [
   "/",
