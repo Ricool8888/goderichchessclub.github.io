@@ -92,7 +92,7 @@
 
     <div class="content-card" style="max-width: 800px; margin: 0 auto 40px; padding: 30px;">
 
-      <p>Last updated: <strong>November 10, 2026 - Version #6</strong></p>
+      <p>Last updated: <strong>December 22, 2026 - Version #7</strong></p>
 
       <p>The Goderich Chess Club ("we", "us") is a non-profit community chess club in Goderich, Ontario, Canada. This policy explains what information is collected through this website, how it is used, and how you can contact us about it.</p>
 
@@ -100,7 +100,18 @@
       <p>This website has no user accounts, no advertising, and no analytics tracking. We do not sell, rent, or trade personal information.</p>
       <ul>
         <li><strong>Email correspondence.</strong> If you email us (to join the mailing list, ask a question, arrange a merchandise or book purchase, or request a photo removal), we receive your email address and whatever information you choose to include. We use it only to respond to you and, if you have asked to join the mailing list, to send club updates. You can unsubscribe from the mailing list at any time by emailing us; we act on removal requests promptly.</li>
-        <li><strong>Theme preference.</strong> Your light/dark theme choice is stored in your own browser (localStorage) so the site remembers it on your next visit. It never leaves your device and we have no access to it.</li>
+        <li><strong>Saved in this browser.</strong> To remember choices and progress, the site saves small entries in your own browser using localStorage. These entries stay on your device, are not sent to the club, and we have no access to them. They are:
+          <ul>
+            <li><strong>Theme</strong> (<code>gcc-theme</code>): your choice of Auto, Light, or Dark.</li>
+            <li><strong>Larger text</strong> (<code>gcc-text-size</code>): whether larger text is turned on.</li>
+            <li><strong>Reduce motion</strong> (<code>gcc-reduce-motion</code>): whether reduced motion is turned on.</li>
+            <li><strong>Calendar view</strong> (<code>gcc-calendar-view</code>): whether the Events Calendar opens in month view or list view.</li>
+            <li><strong>Read aloud</strong> (<code>gcc-read-aloud-speed</code> and <code>gcc-read-aloud-voice</code>): your chosen reading speed and local voice.</li>
+            <li><strong>First-tournament checklist</strong> (<code>gcc-first-tournament-checklist</code>): which checklist steps you have ticked.</li>
+            <li><strong>Puzzle streak</strong> (<code>gcc-puzzle-streak</code>): the local date and Lichess puzzle ID of the last daily puzzle you solved, and your current streak count.</li>
+          </ul>
+          You can remove all of these entries at any time with the <strong>Clear saved settings</strong> button in the footer of every page, or by clearing site data in your browser settings. Clearing these settings does not contact the club and does not delete any email, form answer, registration, or purchase information you have sent us. If your browser blocks storage, these choices still work for your current visit but are not saved for the next one.
+        </li>
         <li><strong>Forms.</strong> Tournament registration and the mailing list sign-up are hosted by Google Forms (forms.gle), not by this website. When you submit one, Google receives the answers you type and the usual technical information about the request; the club receives only the answers you chose to send. Google's handling of that information is described in Google's own <a href="https://policies.google.com/privacy">privacy policy</a>.</li>
         <li><strong>Purchases and donations.</strong> Merchandise, book sales, and donations are arranged by email and settled in person or by other agreed methods. We keep only the information needed to complete the arrangement and do not use it for any other purpose.</li>
       </ul>
@@ -202,7 +213,9 @@
           </div>
           <button type="button" id="textSizeToggle" class="comfort-toggle" aria-pressed="false" title="Make all text larger. Saved in this browser."><span class="comfort-icon" aria-hidden="true">A+</span>Larger text</button>
           <button type="button" id="reduceMotionToggle" class="comfort-toggle" aria-pressed="false" title="Reduce animations and motion. Saved in this browser; your device setting is always followed.">Reduce motion</button>
+          <button type="button" id="clearSavedSettings" class="comfort-toggle" title="Clear all settings saved in this browser.">Clear saved settings</button>
         </div>
+        <p class="settings-status" id="settingsClearStatus" role="status" aria-live="polite" aria-atomic="true"></p>
         <p class="last-updated" hidden>Last updated: <span id="lastUpdatedText"></span></p>
       </div>
 

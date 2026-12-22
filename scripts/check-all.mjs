@@ -27,6 +27,7 @@ const CHECKS = [
   ["data files", ["scripts/check-data.mjs"]],
   ["footer dates and sitemap", ["scripts/stamp-last-updated.mjs", "--check"]],
   ["weekly meeting details vs the pages", ["scripts/check-meetings.mjs"]],
+  ["time zones on visible times", ["scripts/check-timezones.mjs"]],
   ["book descriptions", ["scripts/generate-books-table.mjs", "--check"]],
   ["tournament cards", ["scripts/render-tournaments.mjs", "--check"]],
   ["photo gallery", ["scripts/render-gallery.mjs", "--check"]],

@@ -108,8 +108,9 @@ SHARED
       assets/odometers.js         the four number odometers on the About page
       assets/timeline.js          opens the Club History detail window on the
                                   About page
-      assets/preferences.js       Larger text and Reduce motion settings, saved
-                                  in the browser; loaded in every page's <head>
+      assets/preferences.js       Larger text, Reduce motion and Clear saved
+                                  settings, saved in the browser; loaded in every
+                                  page's <head>
       assets/theme.js             Auto / Light / Dark theme switch
       assets/share.js             share button in the social row and on an open
                                   blog post, with a phone bottom sheet
@@ -138,7 +139,7 @@ SHARED
       assets/merch.js             merch photo viewer on merch.html
       assets/last-updated.js      footer date + copyright year
       assets/puzzle-loader.js     starts the puzzle when it is nearly on screen
-      assets/puzzle.js            the puzzle board itself
+      assets/puzzle.js            the puzzle board and its keyboard move controls
       assets/live-eval.js         the optional engine evaluation bar
       assets/live-game.js         the Live Games panel (Lichess TV)
       assets/map-facade.js        the "Show map" buttons on the home page
@@ -238,6 +239,19 @@ index.html - Home
         green or red cue on those squares after a move. The picked-up piece
         lifts with a soft shadow while dragged. The evaluation bar glides to
         its new level. The extra motion is off for reduced-motion visitors.
+      - A Move with your keyboard panel sits below the board. It has two
+        labeled lists (Piece and To square) with a Move piece button, and a
+        labeled text box for a typed move such as "e2 to e4" (also "e2e4",
+        "e2-e4", or a promotion such as "e7e8q") with a Play move button.
+        The lists are built from the legal moves in the current position. They
+        are disabled while the opponent replies, a wrong move is rolled back,
+        a promotion is chosen, or the solution is shown. Its own status line
+        announces the selected piece and squares, and explains an illegal
+        move or typing mistake. A promotion opens the same Queen / Rook /
+        Bishop / Knight picker, and Escape cancels it. Focus returns to the
+        move form after the picker closes, an opponent reply or a wrong-move
+        rollback, and moves to Retry after solving. Hint also names the piece
+        and square in its status message.
       - A Sound button in the puzzle controls turns on soft generated tones
         for moves, captures and solving, paired with a short phone vibration.
         It starts Off on every visit, the choice is not saved, and pressing it
@@ -252,9 +266,8 @@ index.html - Home
         the next day, or a new daily puzzle later the same local day, adds
         one; a missed day starts again at 1. Pressing Solution does not count;
         Retry lets the visitor solve it themselves. If storage is blocked the
-        streak still shows for the current visit. The privacy policy wording
-        is protected and does not mention this key yet - raise it with the
-        exec before editing the policy.
+        streak still shows for the current visit. The privacy policy lists
+        this key, and Clear saved settings in the footer removes it.
       - The page <head> carries three structured-data blocks: a
         "SportsActivityLocation" one (hand-written - its address and venue
         list have to be updated by hand, section 9), an "Organization" one
@@ -704,10 +717,15 @@ books-for-sale.html - Books for sale
 
 privacy.html - Privacy policy
       Policy text with its own version line near the top:
-      "Last updated: November 10, 2026 - Version #6". That line is written by
+      "Last updated: December 22, 2026 - Version #7". That line is written by
       hand and is separate from the generated footer date. Bump it whenever the
       policy text changes. The policy is protected wording (section 10), so
-      any edit to it needs the exec's approval first.
+      any edit to it needs the exec's approval first. Version #7 adds the
+      "Saved in this browser" list of localStorage keys (gcc-theme,
+      gcc-text-size, gcc-reduce-motion, gcc-calendar-view, gcc-read-aloud-speed,
+      gcc-read-aloud-voice, gcc-first-tournament-checklist and gcc-puzzle-streak)
+      and names the footer's Clear saved settings button. Keep that list in step
+      with the keys the scripts use.
 
 accessibility.html - Accessibility statement
       What the site aims for (WCAG 2.2 AA), what it does, the known
@@ -725,7 +743,9 @@ accessibility.html - Accessibility statement
       from the visitor's browser or device, that Pause, Resume, a speed change
       or a voice change can start again from the start on some devices, and
       that the sentence highlight is not shown in browsers that do not report
-      word positions or do not support the highlight feature.
+      word positions or do not support the highlight feature. The page also
+      names the puzzle's keyboard move controls and the footer's Clear saved
+      settings button.
 
 Error pages - see section 7.
 
@@ -1683,15 +1703,22 @@ SHARED SCRIPTS (assets/)
       shows the saved choice, not the device setting.
 
       Both choices stay in the visitor's browser and never leave the device.
-      If browser storage is blocked, both buttons still work for the current
-      page visit, but the choice is not saved for the next visit. The
-      read-aloud speed (gcc-read-aloud-speed), read-aloud voice
-      (gcc-read-aloud-voice) and the first-tournament checklist ticks
-      (gcc-first-tournament-checklist) are also stored only in the visitor's
-      browser, and still work for the current visit when browser storage is
-      blocked. The privacy policy (section 10) names the theme
-      preference only; its wording is protected, so ask the exec before
-      changing it to name these settings as well.
+      Clear saved settings sits in the same footer group as the theme switch,
+      Larger text and Reduce motion. It removes every gcc-* key from
+      localStorage and resets the theme to Auto, Larger text and Reduce motion
+      off, the calendar to its default view, the read-aloud speed to Normal
+      and voice to default, the first-tournament checklist to empty and the
+      puzzle streak to zero. It sends a gcc:settingscleared event that those
+      scripts listen for, and a status line under the controls says "Saved
+      settings cleared in this browser." (filled on the next tick so repeated
+      presses are announced). The privacy policy (section 1) lists every saved
+      key. If browser storage is blocked, both buttons and Clear saved
+      settings still work for the current visit, but choices are not saved for
+      the next visit. The read-aloud speed (gcc-read-aloud-speed), read-aloud
+      voice (gcc-read-aloud-voice), calendar view (gcc-calendar-view), the
+      first-tournament checklist ticks (gcc-first-tournament-checklist) and
+      puzzle streak (gcc-puzzle-streak) are stored only in the visitor's
+      browser and are removed by Clear saved settings.
 
       PAGE TRANSITIONS AND THEME WIPE
 
@@ -1921,8 +1948,9 @@ quietly forgives:
              node scripts/check-all.mjs
          One script holding one list: the shared header, footer, preview tags
          and reading-preferences script; the data files; the weekly meeting
-         details against the pages that state them in prose; the generated book, tournament, gallery,
-         post and banner blocks; the event, FAQ and meeting structured data;
+         details against the pages that state them in prose; the time zones on
+         visible times; the generated book, tournament, gallery, post and
+         banner blocks; the event, FAQ and meeting structured data;
          the site search index; the offline cache version in sw.js; and the
          syntax of sw.js and every script in assets/. It runs them all and
          reports every failure, rather than stopping at the first, so one push
@@ -2132,9 +2160,10 @@ MEETING DAYS, TIMES AND ADDRESSES
       together:
             - assets/meetings.json - one object per meeting. dayOfWeek is
               0 = Sunday ... 6 = Saturday; start and end are "HH:MM" on the
-              24-hour clock; time is how it is printed on the calendar
-              ("6:00 PM - 8:00 PM"); venueName, location (one line, the way a
-              calendar app should show it), address, description, firstDate
+              24-hour clock; time is how it is printed on the calendar and names
+              the time zone ("6:00 PM - 8:00 PM Eastern Time"); venueName,
+              location (one line, the way a calendar app should show it),
+              address, description, firstDate
               (the first night that meeting happens) and calendarStartDate
               (the first night the calendar shows it, or null)
             - index.html - the hero sentence and the two meeting cards
@@ -2154,6 +2183,17 @@ MEETING DAYS, TIMES AND ADDRESSES
       and faq.html and fails if they no longer match meetings.json, so a change
       made in one place and not the other is caught before it ships. It never
       edits those pages - they are protected wording (section 10).
+
+      Every clock time shown on the site names the club's time zone. Use
+      "Eastern Time" after each time ("6:00 PM - 8:00 PM Eastern Time").
+      scripts/check-timezones.mjs scans every page (including meta
+      descriptions), the text in the content data files (meetings, tournaments,
+      posts, events, banners and closures), and goderich-chess.vcf; a clock time
+      without "Eastern Time" fails the check.
+      The events calendar also appends "Eastern Time" as a fallback when a
+      data entry leaves it out. The .ics downloads carry the America/Toronto
+      zone with daylight-saving rules, so imported events keep the right hour
+      in other time zones.
 
 CONTACT EMAIL
       Header "Contact Us", footer, page bodies, mailto links with preset
@@ -2190,7 +2230,9 @@ PRIVACY POLICY VERSION
       privacy.html carries its own "Last updated ... Version #N" line. Update
       it by hand whenever the policy text changes. It is separate from the
       generated footer date and should not be deleted. The current policy is
-      Version #6.
+      Version #7 (December 22, 2026). Version #7 adds the "Saved in this
+      browser" list and names the Clear saved settings button; the exec
+      requested this update.
 
 PRIVACY POLICY AND THE PUZZLE LIBRARIES
       The policy used to say the puzzle board's two libraries were loaded "from

@@ -48,7 +48,7 @@ function closingDate(iso) {
     hour: "numeric",
     minute: "2-digit"
   });
-  return date + ", " + time;
+  return date + ", " + time + " Eastern Time";
 }
 
 const configured = JSON.parse(readFileSync(JSON_FILE, "utf8"));

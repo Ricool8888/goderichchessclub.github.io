@@ -148,6 +148,14 @@
       cycleTheme(toggle, event);
     });
 
+    // Clear saved settings in the footer empties storage, so return to Auto
+    // without writing a new choice.
+    window.addEventListener("gcc:settingscleared", function () {
+      currentMode = "auto";
+      applyTheme(effectiveTheme(currentMode));
+      updateToggle(toggle, currentMode);
+    });
+
     // While Auto is selected, follow device changes at once (no wipe).
     if (systemQuery) {
       var onSystemChange = function () {
