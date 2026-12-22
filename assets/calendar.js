@@ -11,11 +11,29 @@
   var TIMEZONE_LABEL = "Eastern Time";
 
   var VIEW_KEY = "gcc-calendar-view";
+  // One ordered list owns the legend keys and the names used in ?show=.
+  var FILTER_DEFS = [
+    ["tuesday", "tuesday"],
+    ["friday", "friday"],
+    ["events", "tournaments"],
+    ["closures", "closures"]
+  ];
+  var FILTER_KEYS = FILTER_DEFS.map(function (entry) { return entry[0]; });
+  var FILTER_URL_NAMES = {};
+  var URL_FILTER_KEYS = {};
+  FILTER_DEFS.forEach(function (entry) {
+    FILTER_URL_NAMES[entry[0]] = entry[1];
+    URL_FILTER_KEYS[entry[1]] = entry[0];
+  });
+  URL_FILTER_KEYS.events = "events";
 
   var state = {
     viewYear: new Date().getFullYear(),
     viewMonth: new Date().getMonth(),
     view: initialView(),
+    // Set only when the page opened from a ?date= link, so closing that day
+    // drops the one-off date while keeping the month, view and filters.
+    linkedDateIso: null,
     // Which kinds of day the calendar draws. The legend buttons turn these
     // on and off; closures still hide a weekly meeting even when closure
     // markers are turned off, so a closed night never looks open.
@@ -50,9 +68,15 @@
   }
 
   function setView(view) {
+    if (state.view === view) {
+      syncMonthPicker();
+      return;
+    }
     state.view = view;
+    state.linkedDateIso = null;
     try { window.localStorage.setItem(VIEW_KEY, view); } catch (e) { /* storage unavailable */ }
     render();
+    writeUrl("push");
   }
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -176,6 +200,7 @@
   function render() {
     var label = document.getElementById("calendarMonthLabel");
     label.textContent = MONTH_NAMES[state.viewMonth] + " " + state.viewYear;
+    syncMonthPicker();
 
     var isList = state.view === "list";
     document.getElementById("calendarGrid").hidden = isList;
@@ -560,7 +585,7 @@
   var copyDayLinkBtn = null;
 
   // Create the Copy link to this day button in the day dialog. It copies a
-  // ?date= link; dateFromUrl() opens that link on the same month with the
+  // ?date= link; applyUrlState() opens that link on the same month with the
   // day's details already showing.
   function setupDayCopyButton() {
     var overlay = document.getElementById("dayModalOverlay");
@@ -750,19 +775,29 @@
     });
   }
 
-  function closeDayModal() {
+  // Close the day dialog and put focus back on the day that was opened, so
+  // keyboard users keep their place in the month instead of starting over at
+  // the top. Only the dialog is touched here; callers handle the address.
+  function hideDayModal() {
     var overlay = document.getElementById("dayModalOverlay");
-    if (!overlay.classList.contains("open")) return;
+    if (!overlay.classList.contains("open")) return false;
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
     resetDayModalSheet();
 
-    // Put focus back on the day that was opened, so keyboard users keep
-    // their place in the month instead of starting over at the top.
     if (dayModalReturnFocus && dayModalReturnFocus.isConnected) {
       dayModalReturnFocus.focus();
     }
     dayModalReturnFocus = null;
+    return true;
+  }
+
+  function closeDayModal() {
+    if (!hideDayModal()) return;
+    if (state.linkedDateIso) {
+      state.linkedDateIso = null;
+      writeUrl("replace");
+    }
   }
 
   function updateViewThumb() {
@@ -806,16 +841,27 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateViewThumb);
   }
 
-  function setupLegendFilters() {
+  function syncLegendFiltersUI() {
     var buttons = document.querySelectorAll(".legend-filter[data-calendar-filter]");
     Array.prototype.forEach.call(buttons, function (btn) {
       var key = btn.getAttribute("data-calendar-filter");
       if (!Object.prototype.hasOwnProperty.call(state.filters, key)) return;
       btn.setAttribute("aria-pressed", state.filters[key] ? "true" : "false");
+    });
+  }
+
+  function setupLegendFilters() {
+    syncLegendFiltersUI();
+    var buttons = document.querySelectorAll(".legend-filter[data-calendar-filter]");
+    Array.prototype.forEach.call(buttons, function (btn) {
+      var key = btn.getAttribute("data-calendar-filter");
+      if (!Object.prototype.hasOwnProperty.call(state.filters, key)) return;
       btn.addEventListener("click", function () {
         state.filters[key] = !state.filters[key];
-        btn.setAttribute("aria-pressed", state.filters[key] ? "true" : "false");
+        state.linkedDateIso = null;
+        syncLegendFiltersUI();
         render();
+        writeUrl("push");
       });
     });
   }
@@ -849,20 +895,41 @@
 
   function shiftMonth(delta) {
     state.selectedIso = null;
+    state.linkedDateIso = null;
     state.viewMonth += delta;
     if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
     else if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
     render();
     animateMonth(delta > 0 ? "next" : "prev");
+    writeUrl("push");
+  }
+
+  function jumpToMonth(year, month) {
+    if (year === state.viewYear && month === state.viewMonth) {
+      syncMonthPicker();
+      return;
+    }
+    var oldIndex = state.viewYear * 12 + state.viewMonth;
+    var newIndex = year * 12 + month;
+    state.viewYear = year;
+    state.viewMonth = month;
+    state.gridFocusIso = null;
+    state.selectedIso = null;
+    state.linkedDateIso = null;
+    render();
+    animateMonth(newIndex > oldIndex ? "next" : "prev");
+    writeUrl("push");
   }
 
   function goToToday() {
     var now = new Date();
     state.selectedIso = null;
+    state.linkedDateIso = null;
     state.viewYear = now.getFullYear();
     state.viewMonth = now.getMonth();
     render();
     animateMonth("fade");
+    writeUrl("push");
   }
 
   function isTypingTarget(target) {
@@ -905,19 +972,35 @@
     });
   }
 
+  /* ------------------------------------------------------------ page address */
+
+  // The open month, Month / List view and legend filters live in the page
+  // address, e.g. /events-calendar?month=2027-01&view=list&show=tournaments,
+  // so a copied link opens the same view and Back/Forward restore it.
   // A search result or shared link such as /events-calendar?date=2026-12-22
-  // opens the calendar in month view on that month and shows that day's
-  // details straight away. Month view is not saved as the visitor's choice.
-  // A missing or impossible date is ignored.
-  function dateFromUrl() {
-    var raw = "";
-    try {
-      raw = new URLSearchParams(window.location.search).get("date") || "";
-    } catch (e) {
-      return null;
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+  // still opens the calendar in month view on that month with the day's
+  // details showing. Closing that dialog removes the one-off date from the
+  // address but keeps the month, view and filters. Missing or impossible
+  // values are ignored.
+
+  function monthKey(year, month) {
+    return year + "-" + pad(month + 1);
+  }
+
+  function parseMonthKey(raw) {
+    if (typeof raw !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(raw)) return null;
+    var year = Number(raw.slice(0, 4));
+    var month = Number(raw.slice(5, 7)) - 1;
+    if (year < 1000) return null;
+    var date = new Date(year, month, 1);
+    if (date.getFullYear() !== year || date.getMonth() !== month) return null;
+    return { year: year, month: month };
+  }
+
+  function parseDateKey(raw) {
+    if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
     var parts = raw.split("-").map(Number);
+    if (parts[0] < 1000) return null;
     var date = new Date(parts[0], parts[1] - 1, parts[2]);
     if (date.getFullYear() !== parts[0] || date.getMonth() !== parts[1] - 1 || date.getDate() !== parts[2]) {
       return null;
@@ -925,24 +1008,173 @@
     return raw;
   }
 
-  function openLinkedDay() {
-    var iso = dateFromUrl();
-    if (!iso) return;
-    var date = parseISODate(iso);
-    state.viewYear = date.getFullYear();
-    state.viewMonth = date.getMonth();
-    state.gridFocusIso = iso;
-    state.view = "month";
-    render();
-    openDayModal(iso, date.getDay());
+  function filterSet(value) {
+    var filters = {};
+    FILTER_KEYS.forEach(function (key) { filters[key] = value; });
+    return filters;
+  }
+
+  function allFiltersOn() {
+    return filterSet(true);
+  }
+
+  function parseShowParam(raw) {
+    if (raw === null) return null;
+    var tokens = String(raw).split(",").map(function (token) {
+      return token.trim().toLowerCase();
+    }).filter(Boolean);
+    if (!tokens.length) return null;
+    if (tokens.length === 1 && tokens[0] === "none") return filterSet(false);
+    if (tokens.indexOf("none") !== -1) return null;
+    if (tokens.indexOf("all") !== -1) return tokens.length === 1 ? allFiltersOn() : null;
+    var filters = filterSet(false);
+    for (var i = 0; i < tokens.length; i++) {
+      var key = URL_FILTER_KEYS[tokens[i]];
+      if (!key) return null;
+      filters[key] = true;
+    }
+    return filters;
+  }
+
+  function showValue() {
+    var visible = FILTER_KEYS.filter(function (key) { return state.filters[key]; });
+    if (visible.length === FILTER_KEYS.length) return "";
+    if (!visible.length) return "none";
+    return visible.map(function (key) { return FILTER_URL_NAMES[key]; }).join(",");
+  }
+
+  function readUrlState() {
+    var params;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch (e) {
+      return { month: null, view: null, filters: null, date: null };
+    }
+    var viewRaw = params.get("view");
+    return {
+      month: parseMonthKey(params.get("month")),
+      view: viewRaw === "month" || viewRaw === "list" ? viewRaw : null,
+      filters: parseShowParam(params.get("show")),
+      date: parseDateKey(params.get("date"))
+    };
+  }
+
+  function applyUrlState() {
+    var next = readUrlState();
+    if (next.date) {
+      var date = parseISODate(next.date);
+      state.viewYear = date.getFullYear();
+      state.viewMonth = date.getMonth();
+      state.view = "month";
+    } else if (next.month) {
+      state.viewYear = next.month.year;
+      state.viewMonth = next.month.month;
+      state.view = next.view || initialView();
+    } else {
+      var today = new Date();
+      state.viewYear = today.getFullYear();
+      state.viewMonth = today.getMonth();
+      state.view = next.view || initialView();
+    }
+    state.filters = next.filters || allFiltersOn();
+    state.gridFocusIso = next.date || null;
+    state.selectedIso = null;
+    state.linkedDateIso = next.date;
+    syncLegendFiltersUI();
+    return next;
+  }
+
+  function stateQuery(includeDate) {
+    var params = new URLSearchParams(window.location.search);
+    ["date", "month", "view", "show"].forEach(function (key) { params.delete(key); });
+    params.set("month", monthKey(state.viewYear, state.viewMonth));
+    params.set("view", state.view);
+    var show = showValue();
+    if (show) params.set("show", show);
+    if (includeDate && state.linkedDateIso) params.set("date", state.linkedDateIso);
+    var query = params.toString();
+    if (show) {
+      // Keep the filter list readable in the address: show=tuesday,friday,closures
+      query = query.replace("show=" + encodeURIComponent(show), "show=" + show);
+    }
+    return query;
+  }
+
+  function stateUrl(includeDate) {
+    var query = stateQuery(includeDate);
+    return window.location.pathname + (query ? "?" + query : "") + window.location.hash;
+  }
+
+  function copyViewUrl() {
+    var query = stateQuery(false);
+    return window.location.origin + window.location.pathname + (query ? "?" + query : "");
+  }
+
+  function writeUrl(mode, includeDate) {
+    var next = stateUrl(includeDate);
+    var current = window.location.pathname + window.location.search + window.location.hash;
+    if (next === current) return;
+    if (mode === "push" && window.history && window.history.pushState) {
+      window.history.pushState({ calendarState: true }, "", next);
+    } else if (window.history && window.history.replaceState) {
+      window.history.replaceState({ calendarState: true }, "", next);
+    }
+  }
+
+  function syncMonthPicker() {
+    var picker = document.getElementById("calendarMonthPicker");
+    if (picker) picker.value = monthKey(state.viewYear, state.viewMonth);
+  }
+
+  function setupMonthPicker() {
+    var picker = document.getElementById("calendarMonthPicker");
+    if (!picker) return;
+    if (picker.type !== "month") {
+      picker.setAttribute("placeholder", "YYYY-MM");
+      picker.setAttribute("pattern", "[0-9]{4}-[0-9]{2}");
+      picker.setAttribute("title", "Type a month as YYYY-MM, for example 2027-01");
+    }
+    function goToPickedMonth() {
+      var next = parseMonthKey(picker.value);
+      if (!next) {
+        syncMonthPicker();
+        return;
+      }
+      jumpToMonth(next.year, next.month);
+    }
+    picker.addEventListener("change", goToPickedMonth);
+    picker.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      goToPickedMonth();
+    });
+    syncMonthPicker();
+  }
+
+  function setupViewCopyButton() {
+    var tools = document.getElementById("calendarTools");
+    if (!tools || !window.GCCCopy || !window.GCCCopy.copyLinkButton) return;
+    var btn = window.GCCCopy.copyLinkButton({
+      id: "copyViewLinkBtn",
+      className: "calendar-copy-view",
+      label: "Copy link to this view",
+      ariaLabel: "Copy link to this view",
+      getUrl: copyViewUrl
+    });
+    if (btn) tools.appendChild(btn);
   }
 
   function init() {
+    // Apply the address before setting up the controls so a shared link starts
+    // on the right month, view and filters with no flash of the saved default.
+    applyUrlState();
     setupViewThumb();
     setupLegendFilters();
     setupSwipe();
     setupDayModalSheet();
     setupDayCopyButton();
+    setupMonthPicker();
+    setupViewCopyButton();
     document.getElementById("prevMonthBtn").addEventListener("click", function () { shiftMonth(-1); });
     document.getElementById("nextMonthBtn").addEventListener("click", function () { shiftMonth(1); });
     document.getElementById("todayBtn").addEventListener("click", goToToday);
@@ -954,6 +1186,7 @@
     window.addEventListener("gcc:settingscleared", function () {
       state.view = initialView();
       render();
+      writeUrl("replace");
     });
 
     // Arrow keys move between days, Home/End jump to the ends of the week,
@@ -980,11 +1213,14 @@
         var moved = new Date(state.viewYear, state.viewMonth + (e.key === "PageUp" ? -1 : 1), 1);
         state.viewYear = moved.getFullYear();
         state.viewMonth = moved.getMonth();
+        state.selectedIso = null;
+        state.linkedDateIso = null;
         var lastDay = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
         var focusIso = toISODate(state.viewYear, state.viewMonth, Math.min(dayNumber, lastDay));
         state.gridFocusIso = focusIso;
         render();
         animateMonth(e.key === "PageUp" ? "prev" : "next");
+        writeUrl("push");
         var nextBtn = document.querySelector('#calendarGrid .calendar-day[data-iso="' + focusIso + '"]');
         if (nextBtn) focusGridDay(nextBtn);
         return;
@@ -1055,6 +1291,15 @@
       }
     });
 
+    // Back/Forward between calendar views restores the matching month, view,
+    // filters and controls without adding another history entry.
+    window.addEventListener("popstate", function () {
+      hideDayModal();
+      var next = applyUrlState();
+      render();
+      if (next.date) openDayModal(next.date, parseISODate(next.date).getDay());
+    });
+
     Promise.all([fetchTournaments(), fetchPublishedEvents(), fetchClosures(), fetchMeetings()]).then(function (results) {
       var tournaments = tournamentsAsEvents(results[0]);
       var specials = results[1] || [];
@@ -1070,7 +1315,8 @@
       state.closures = results[2];
       state.meetings = results[3] || [];
       render();
-      openLinkedDay();
+      if (state.linkedDateIso) openDayModal(state.linkedDateIso, parseISODate(state.linkedDateIso).getDay());
+      writeUrl("replace", true);
     });
   }
 
