@@ -10,11 +10,13 @@
  * This is the single list of checks. .github/workflows/validate.yml calls it,
  * so a check cannot exist in one place and be forgotten in the other.
  *
- * The two tools the workflow also runs - html-validate and lychee - are not
- * included here because they are downloaded with npx and lychee is a system
- * binary. Run them by hand when you have changed markup or links:
+ * The three checks the workflow also runs - html-validate, the cspell spell
+ * check and lychee - are not included here because they are downloaded with
+ * npx and lychee is a system binary. Run them by hand when you have changed
+ * markup, words or links:
  *
  *   npx --yes html-validate@9.7.1 '*.html'
+ *   node scripts/check-spelling.mjs
  *   lychee --config .lychee.toml '*.html'
  */
 import { spawnSync } from "node:child_process";
@@ -100,4 +102,6 @@ if (failures.length) {
 }
 
 console.log(`\nAll ${CHECKS.length + 1} checks passed.`);
-console.log("Not run here: html-validate and lychee (see the note at the top of this script).");
+console.log(
+  "Not run here: html-validate, cspell and lychee (see the note at the top of this script)."
+);

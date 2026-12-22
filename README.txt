@@ -155,6 +155,7 @@ BUILD / DEPLOY
 
       .github/workflows/static.yml    the GitHub Actions deploy
       scripts/*.mjs                   the small Node scripts it runs
+      .cspell.json                    words the spelling check allows
       sitemap.xml, robots.txt, CNAME, .nojekyll
 
 FOLDERS OF IMAGES
@@ -1904,18 +1905,33 @@ quietly forgives:
          Reports malformed markup such as a list nested inside a <p>, a button
          with no type, or an aria attribute on an element that cannot take it.
          Rules live in .htmlvalidate.json.
-      3. Check internal links
+      3. Check spelling
+             node scripts/check-spelling.mjs
+         Copies the text from every page's HTML (plus image alt text, link
+         titles, aria-labels, placeholders and meta descriptions) and the text
+         in the content data files into a temporary folder, then checks them
+         with cspell. Scripts, styles, markup, ids and dates are left out.
+         Both Canadian/British and American spellings are accepted. Real names
+         and local words are listed in .cspell.json; keep that list short and
+         fix real typos in the page. The check stops if a page yields no text
+         or cspell does not report the expected file count, so a broken
+         extractor cannot pass silently. Text that browser scripts add at run
+         time is not checked. The temporary folder is deleted when the check
+         ends.
+      4. Check internal links
              lychee --config .lychee.toml '*.html'
          Reports a link to a page or #anchor that does not exist. Settings live
          in .lychee.toml; external sites are deliberately not checked, because
          a sponsor's website being down is not the club's problem.
 
-The two tools are downloaded by the workflow, so the repository still has no
-package.json and nothing to install for a normal content edit. (The gallery
-thumbnail step is the one exception: it needs sharp, installed ad hoc and never
-committed.) To run them before pushing:
+The three tools are downloaded by the workflow (cspell through the spelling
+script), so the repository still has no package.json and nothing to install
+for a normal content edit. (The gallery thumbnail step is the one exception:
+it needs sharp, installed ad hoc and never committed.) To run them before
+pushing:
 
       npx --yes html-validate@9.7.1 '*.html'
+      node scripts/check-spelling.mjs
       lychee --config .lychee.toml '*.html'
 
 RUNNING THE SITE LOCALLY
