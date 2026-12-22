@@ -145,8 +145,9 @@ SHARED
       assets/map-facade.js        the "Show map" buttons on the home page
       assets/ics.js               builds the .ics files behind "add to calendar"
       assets/calendar.js          draws the Events Calendar page, its Month / List
-                                  thumb, its keyboard navigation and the phone
-                                  day panel drag
+                                  thumb, its month jump and shareable view links,
+                                  its keyboard navigation and the phone day panel
+                                  drag
       assets/vendor/              the two chess libraries the puzzle board uses
       sw.js                       the offline cache service worker; saves every
                                   page of the site; its version is stamped by
@@ -402,7 +403,19 @@ events-calendar.html - Events Calendar
       Month grid plus a list view of what is coming up (a visitor's last choice
       is remembered). The list shows the shown month from today on; at the end
       of a month, when the club's remaining nights have gone by, it carries on
-      into the following weeks instead of showing an empty page.
+      into the following weeks instead of showing an empty page. A Jump to
+      month control above the grid opens the native month picker so a visitor
+      can jump to a distant month without pressing the arrows many times.
+      The open month, Month / List view and legend filters are kept in the page
+      address, for example
+      /events-calendar?month=2027-01&view=list&show=tournaments. The month and
+      view are always named; show is added only when at least one legend button
+      is off, and lists the visible kinds in the order tuesday, friday,
+      tournaments, closures (or none when every kind is hidden); the aliases
+      all and events are also accepted for a hand-written link. A Copy link to
+      this view button copies that address, so the link opens the same month,
+      view and filters. Back and Forward restore each view without adding
+      another history entry.
       Recurring Tuesday/Friday meetings come from assets/meetings.json and are
       drawn by assets/calendar.js; tournaments come from
       assets/tournaments.json (the same file that writes
@@ -413,13 +426,16 @@ events-calendar.html - Events Calendar
       link with ?date=YYYY-MM-DD (search results for events and closures use
       this) opens the calendar in month view on that month and shows that
       day's details at once. Closing the dialog puts focus back on that day,
-      and month view is not saved as the visitor's choice. A missing or
-      impossible date is ignored. The day dialog also has a Copy link to this
-      day button; it copies a ?date=YYYY-MM-DD link for that day, which opens
-      the same way. Tab cycles through every control inside the dialog (Close,
-      event venue links and buttons, Copy link). In List view, which phones
-      open on, each day heading has its own Copy link button that copies the
-      same ?date= link.
+      and month view is not saved as the visitor's choice. Closing a day opened
+      from ?date= removes the date from the address but keeps the month, view
+      and filters; the Copy link to this day button still copies a clean
+      ?date=YYYY-MM-DD link. A missing or impossible date, month, view or show
+      value is ignored. The day dialog also has a Copy link to this day button;
+      it copies a ?date=YYYY-MM-DD link for that day, which opens the same way.
+      Tab cycles through every control inside the dialog (Close, event venue
+      links and buttons, Copy link). In List view, which phones open on, each
+      day heading has its own Copy link button that copies the same ?date=
+      link.
 
       Event details show the venue in its own row with two buttons beside it:
       Directions opens Google Maps in a new tab, and Copy address copies the

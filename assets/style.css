@@ -1193,6 +1193,61 @@ html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
 
 .calendar-toolbar-actions { display: flex; align-items: center; gap: 10px; }
 
+/* Month jump and Copy link to this view row */
+.calendar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.calendar-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.calendar-jump label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--slate-200);
+}
+.calendar-month-picker {
+  width: 170px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--navy-900);
+  color: var(--slate-100);
+  font: inherit;
+  font-size: 0.875rem;
+  color-scheme: dark;
+}
+html[data-theme="light"] .calendar-month-picker { color-scheme: light; }
+.calendar-month-picker:hover { border-color: var(--gold); }
+.calendar-tools .calendar-copy-view {
+  min-height: 38px;
+  padding: 6px 14px;
+  background: var(--navy-950);
+}
+@media (max-width: 640px) {
+  .calendar-tools { align-items: stretch; }
+  .calendar-jump { flex: 1 1 100%; }
+  .calendar-month-picker {
+    flex: 1 1 160px;
+    width: auto;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .calendar-tools .calendar-copy-view {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
 /* Month / List switch */
 .calendar-view-toggle {
   position: relative;
@@ -3915,6 +3970,7 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   .tab-toolbar-btn,
   .btn-calendar,
   .add-to-calendar-row,
+  .calendar-tools,
   .calendar-nav-btn,
   .calendar-toolbar-actions,
   .first-step-link,
