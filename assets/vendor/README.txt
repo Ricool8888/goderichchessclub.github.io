@@ -28,10 +28,10 @@ USED BY
 
 TO UPDATE
     1. Fetch the newer bundle and stylesheets for the version you want, e.g.
-         https://cdn.jsdelivr.net/npm/chessground@9.2.2/+esm
-         https://cdn.jsdelivr.net/npm/chessground@9.2.2/assets/chessground.base.css
+         https://cdn.jsdelivr.net/npm/chessground@9.2.1/+esm
+         https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.base.css
          (and .brown.css and .cburnett.css)
-         https://cdn.jsdelivr.net/npm/chess.js@1.5.0/+esm
+         https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm
     2. Replace the files here, keeping the same names.
     3. Remove the sourceMappingURL comment line again if it is present.
     4. Update the version numbers in this file and in the comment at the top of
