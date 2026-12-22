@@ -2,7 +2,9 @@
 /**
  * Writes the photo gallery into gallery.html from assets/gallery.json, so the
  * photos are in the page itself: they load with the page, show up in search
- * results, and appear even when JavaScript is off.
+ * results, and appear even when JavaScript is off. A section whose title
+ * matches a tournament in assets/tournaments.json also gets links to that
+ * tournament card and, when available, its full results.
  *
  * assets/gallery.js still runs the lightbox; it reads each photo's large copy
  * from its card in the page, and adds the fade-in as photos scroll into view.
@@ -16,15 +18,19 @@
  * photo added to the JSON is caught before the page can fall behind it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { galleryAnchorId } from "./lib/gallery-anchor.mjs";
+import { findTournamentForGallerySection, galleryAnchorId } from "./lib/gallery-anchor.mjs";
+import { tournamentAnchorId } from "./lib/tournament-anchor.mjs";
 
 const PAGE = "gallery.html";
 const JSON_FILE = "assets/gallery.json";
+const TOURNAMENTS_FILE = "assets/tournaments.json";
 const START = "<!-- gallery:start - generated from assets/gallery.json by scripts/render-gallery.mjs -->";
 const END = "<!-- gallery:end -->";
 const checkOnly = process.argv.includes("--check");
 
 const sections = JSON.parse(readFileSync(JSON_FILE, "utf8"));
+const rawTournaments = JSON.parse(readFileSync(TOURNAMENTS_FILE, "utf8"));
+const tournaments = Array.isArray(rawTournaments) ? rawTournaments : rawTournaments.tournaments || [];
 const page = readFileSync(PAGE, "utf8");
 
 const SIZES = "(max-width: 639px) 47vw, (max-width: 991px) 31vw, 280px";
@@ -58,6 +64,10 @@ function item(photo) {
           </button>`;
 }
 
+function isExternalLink(value) {
+  return typeof value === "string" && /^https?:\/\//i.test(value.trim());
+}
+
 function section(sec) {
   const photos = Array.isArray(sec.photos) ? sec.photos : [];
   const body = photos.length
@@ -74,11 +84,29 @@ function section(sec) {
     ? `\n        <p class="gallery-credit">Photos by ${escapeHtml(creditName)}</p>`
     : "";
 
+  // A section with the same title as a tournament links back to that card,
+  // and to its full results when the tournament has a real results URL.
+  const tournament = findTournamentForGallerySection(tournaments, sec);
+  const links = [];
+  if (tournament) {
+    links.push(
+      `          <a href="tournaments#${escapeHtml(tournamentAnchorId(tournament))}">Tournament page</a>`
+    );
+    if (isExternalLink(tournament.resultsUrl)) {
+      links.push(
+        `          <a href="${escapeHtml(tournament.resultsUrl.trim())}" target="_blank" rel="noopener noreferrer">View Full Results</a>`
+      );
+    }
+  }
+  const sectionLinks = links.length
+    ? `\n        <p class="gallery-section-links">\n${links.join("\n")}\n        </p>`
+    : "";
+
   // The stable anchor (#gallery-section-002) is what the "View photos" links
   // on tournament cards and the About page timeline jump to.
   const anchor = escapeHtml(galleryAnchorId(sec));
 
-  return `      <section class="content-section gallery-section" id="${anchor}">${heading}${credit}
+  return `      <section class="content-section gallery-section" id="${anchor}">${heading}${credit}${sectionLinks}
         <div class="gallery-grid">
 ${body}
         </div>

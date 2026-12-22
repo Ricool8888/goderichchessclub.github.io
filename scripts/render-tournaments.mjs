@@ -141,6 +141,13 @@ function parseTimeRange(timeStr) {
 const CALENDAR_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
 
+const COPY_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+function mapsDirectionsUrl(location) {
+  return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(String(location || "").trim());
+}
+
 function card(t) {
   const block = dateBlock(t);
   const dayClass = block.compact ? "day range-compact" : "day";
@@ -152,12 +159,22 @@ function card(t) {
     ["\uD83D\uDCC5", dateRange(t)],
     ["\uD83D\uDD52", t.time],
     ["\u265F", t.format],
-    ["\uD83D\uDCCD", t.location],
     ["\uD83D\uDCB5", t.entryFee],
   ]
     .filter(([, value]) => value)
     .map(([icon, value]) => `                <span class="tournament-meta-item">${icon} <strong>${escapeHtml(value)}</strong></span>`)
     .join("\n");
+
+  const location = String(t.location || "").trim();
+  const venue = location
+    ? `\n                <span class="tournament-meta-item tournament-meta-venue">
+                  <span class="venue-text"><span aria-hidden="true">\uD83D\uDCCD</span> <strong>${escapeHtml(location)}</strong></span>
+                  <span class="venue-actions">
+                    <a class="venue-link" href="${escapeHtml(mapsDirectionsUrl(location))}" target="_blank" rel="noopener noreferrer">Directions</a>
+                    <button type="button" class="btn-copy-link venue-copy" data-copy="${escapeHtml(location)}" aria-label="Copy address for ${escapeHtml(t.title || "")}">${COPY_ICON}<span class="btn-copy-link-text">Copy address</span></button>
+                  </span>
+                </span>`
+    : "";
 
   const links = [];
 
@@ -230,7 +247,7 @@ function card(t) {
                 <span class="status-pill ${statusClass}">${statusLabel}</span>
               </div>
               <div class="tournament-meta-row">
-${metas}
+${metas}${venue}
               </div>${description}${linkBlock}
             </div>
           </article>`;

@@ -95,8 +95,8 @@ SHARED
       assets/back-to-top.js       the floating Back to top button with a
                                   reading progress ring
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
-      assets/copy.js              copy buttons, pill-style Copy link buttons and
-                                  the bottom-corner toast
+      assets/copy.js              copy buttons, Copy address buttons, pill-style
+                                  Copy link buttons and the bottom-corner toast
       assets/action-feedback.js   checkmark feedback for calendar / email actions
       assets/shortcuts.js         the Search & shortcuts palette: site search
                                   plus quick shortcuts, with / to focus a page
@@ -403,9 +403,18 @@ events-calendar.html - Events Calendar
       and month view is not saved as the visitor's choice. A missing or
       impossible date is ignored. The day dialog also has a Copy link to this
       day button; it copies a ?date=YYYY-MM-DD link for that day, which opens
-      the same way. Tab cycles between Close and Copy link inside the dialog.
-      In List view, which phones open on, each day heading has its own Copy
-      link button that copies the same ?date= link.
+      the same way. Tab cycles through every control inside the dialog (Close,
+      event venue links and buttons, Copy link). In List view, which phones
+      open on, each day heading has its own Copy link button that copies the
+      same ?date= link.
+
+      Event details show the venue in its own row with two buttons beside it:
+      Directions opens Google Maps in a new tab, and Copy address copies the
+      full venue text (with the shared toast and checkmark). Weekly meetings
+      take their venue from assets/meetings.json, tournaments from
+      assets/tournaments.json, and special events from an optional location
+      field (or a "Location: ..." line in their description).
+
       Below the calendar is a short info paragraph and a link to the
       registration form. A Print calendar button beside the Add to Calendar
       buttons opens the browser's print dialog, and the printed page ends with
@@ -506,6 +515,11 @@ tournaments.html - Tournaments
       match is by title, so a new gallery section with the same title as the
       tournament gets the link on the next deploy.
 
+      Each venue row on a card has two buttons beside the address: Directions
+      opens Google Maps in a new tab, and Copy address copies the full venue
+      text with the shared copy toast and checkmark. Both are generated from
+      the location field in assets/tournaments.json.
+
       The date decides which tab a card appears in, not the "status" field in
       the JSON: a card moves to Past by itself on the day after its end date.
       scripts/render-tournaments.mjs does that when the page is rebuilt, and
@@ -539,7 +553,11 @@ gallery.html - Gallery
       section gets its own heading, a stable anchor built from its id in the
       JSON (#gallery-section-002 or similar), a short "Photos by ..." credit
       line when the section has a credit (all current sections credit Michael
-      Khan), and a row of photos. The View
+      Khan), and a row of photos. When a section title matches a tournament
+      title in assets/tournaments.json, a short links row sits under the
+      credit line: Tournament page jumps to that card's anchor, and View Full
+      Results opens the tournament's results URL in a new tab when it has one
+      (a pending "TBD" shows no results link). The View
       photos links on tournaments.html and the About page timeline jump to
       that anchor; the heading lands below the sticky header and turns gold.
       The grid shows the
@@ -853,12 +871,17 @@ they are never typed twice.
           "date": "2027-01-16",
           "time": "9:00 AM - 4:00 PM",
           "title": "Goderich Winter Rapid",
-          "description": "Location: ... \n \n Time Control: ..."
+          "location": "Lakeshore United Church, 56 North St, Goderich, ON",
+          "description": "Time Control: ..."
         }
       ]
 
       date          YYYY-MM-DD, in the local (Eastern) calendar.
       time          free text shown next to the title.
+      location      optional venue and address. When present, the event
+                    details show it with Directions and Copy address buttons.
+                    A line reading "Location: ..." in description is also
+                    picked up as the venue and removed from the description.
       description   use "\n \n" for a blank line between paragraphs, as the
                     existing entries do. Long event details work fine here.
 
@@ -965,6 +988,10 @@ To add a photo you must do BOTH steps, plus a third one for the thumbnails:
         been shared.
       - "credit" is shown as a "Photos by ..." line under the section
         heading. All gallery photos currently credit Michael Khan.
+      - A section title that matches a tournament title in
+        assets/tournaments.json gets a "Tournament page" link and, when the
+        tournament has a real results URL, a "View Full Results" link under
+        the credit line. No extra gallery field is needed.
       - "caption" may be "" if you do not want one.
       - "alt" describes the photo for visually impaired visitors and for
         search engines; a few words is enough.
