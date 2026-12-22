@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 /**
- * Spell-checks the words visitors can read on the site.
+ * Spell-checks the text in the site pages and content data files.
  *
  * It checks:
  *   - every *.html page in the repository root, using the page text plus
  *     image alt text, link titles, aria-labels, placeholders and meta
  *     descriptions (scripts, styles, comments and markup are ignored)
- *   - the human text in assets/events.json, assets/closures.json and
- *     assets/meetings.json, because the calendar draws those words at run
- *     time and they are not all in the HTML
+ *   - the human text in the content JSON files listed in CONTENT_DATA:
+ *     events, closures, meetings, posts, tournaments, gallery, banners and
+ *     book descriptions
  *
- * The words are written to a temporary folder and checked with cspell, using
+ * Text that browser scripts add at run time is not checked.
+ *
+ * The text is written to a temporary folder and checked with cspell, using
  * the allowlist and settings in .cspell.json. The temporary folder is deleted
  * afterwards. cspell is downloaded with npx and pinned below, so this check
  * lives in validate.yml next to html-validate and lychee instead of in
@@ -29,13 +31,18 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CSPELL_VERSION = "8.19.4";
 
-// Text from data files the calendar reads in the browser. The rendered pages
-// for posts, tournaments, gallery, books and banners already carry their text
-// in the HTML, so those JSON files are not checked twice.
-const CALENDAR_DATA = [
-  ["assets/events.json", "events.json.txt"],
-  ["assets/closures.json", "closures.json.txt"],
-  ["assets/meetings.json", "meetings.json.txt"],
+// Human text from the content JSON files. Most of it also appears in the
+// rendered HTML, but checking the source catches a typo before the page is
+// rebuilt and covers calendar data that only the browser draws at run time.
+const CONTENT_DATA = [
+  ["assets/events.json", "data-events.json.txt"],
+  ["assets/closures.json", "data-closures.json.txt"],
+  ["assets/meetings.json", "data-meetings.json.txt"],
+  ["assets/posts.json", "data-posts.json.txt"],
+  ["assets/tournaments.json", "data-tournaments.json.txt"],
+  ["assets/gallery.json", "data-gallery.json.txt"],
+  ["assets/banner.json", "data-banner.json.txt"],
+  ["assets/books/descriptions.json", "data-books-descriptions.json.txt"],
 ];
 
 // Values that are machine data, not prose: ids, dates, times, file names and
@@ -227,17 +234,21 @@ function main() {
     writeFileSync(join(outDir, ".cspell.json"), readFileSync(join(ROOT, ".cspell.json"), "utf8"));
 
     for (const page of pages) {
-      writeFileSync(join(outDir, `${page}.txt`), pageText(page));
+      const text = pageText(page);
+      if (!/[A-Za-z]/.test(text)) {
+        throw new Error(`${page}: no page text was found; fix the extractor before trusting a spelling pass`);
+      }
+      writeFileSync(join(outDir, `${page}.txt`), text);
     }
 
-    for (const [file, name] of CALENDAR_DATA) {
+    for (const [file, name] of CONTENT_DATA) {
       const strings = [];
       collectStrings(readJson(file), strings);
       writeFileSync(join(outDir, name), cleanLines(strings.join("\n")));
     }
 
     const npx = process.platform === "win32" ? "npx.cmd" : "npx";
-    const files = [...pages.map((page) => `${page}.txt`), ...CALENDAR_DATA.map(([, name]) => name)];
+    const files = [...pages.map((page) => `${page}.txt`), ...CONTENT_DATA.map(([, name]) => name)];
     const result = spawnSync(
       npx,
       [
@@ -246,7 +257,6 @@ function main() {
         "--config",
         ".cspell.json",
         "--no-progress",
-        "--no-summary",
         "--no-color",
         "--show-context",
         ...files,
@@ -269,9 +279,19 @@ function main() {
     if (output) console.log(output);
 
     if (result.status === 0) {
-      console.log(
-        `Spell check passed: ${pages.length} pages and ${CALENDAR_DATA.length} calendar data files.`
-      );
+      const checked = output.match(/Files checked:\s*(\d+)/);
+      if (!checked || Number(checked[1]) !== files.length) {
+        throw new Error(
+          `cspell reported ${checked ? checked[1] : "no"} files checked, expected ${files.length}`
+        );
+      }
+      console.log(`Spell check passed: ${pages.length} pages and ${CONTENT_DATA.length} content data files.`);
+      return;
+    }
+
+    if (!/Unknown word/.test(output)) {
+      console.error("Spell check could not run cspell. The spelling itself was not checked.");
+      process.exitCode = result.status || 1;
       return;
     }
 

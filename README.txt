@@ -1907,14 +1907,17 @@ quietly forgives:
          Rules live in .htmlvalidate.json.
       3. Check spelling
              node scripts/check-spelling.mjs
-         Copies the words visitors can read from every page (plus image alt
-         text, link titles, aria-labels, placeholders and meta descriptions)
-         and the text in the calendar data files into a temporary folder, then
-         checks them with cspell 8.19.4. Scripts, styles, markup, ids and
-         dates are left out. Both Canadian/British and American spellings are
-         accepted. Real names and local words are listed in .cspell.json; keep
-         that list short and fix real typos in the page. The temporary folder
-         is deleted when the check ends.
+         Copies the text from every page's HTML (plus image alt text, link
+         titles, aria-labels, placeholders and meta descriptions) and the text
+         in the content data files into a temporary folder, then checks them
+         with cspell. Scripts, styles, markup, ids and dates are left out.
+         Both Canadian/British and American spellings are accepted. Real names
+         and local words are listed in .cspell.json; keep that list short and
+         fix real typos in the page. The check stops if a page yields no text
+         or cspell does not report the expected file count, so a broken
+         extractor cannot pass silently. Text that browser scripts add at run
+         time is not checked. The temporary folder is deleted when the check
+         ends.
       4. Check internal links
              lychee --config .lychee.toml '*.html'
          Reports a link to a page or #anchor that does not exist. Settings live
