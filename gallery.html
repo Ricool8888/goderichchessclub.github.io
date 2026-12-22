@@ -157,6 +157,11 @@
            you can leave it as an empty string "" if you don't want one.
          - "credit" on a section is shown as a "Photos by ..." line under
            the heading. All current gallery photos credit Michael Khan.
+         - When a section "title" matches a tournament title in
+           assets/tournaments.json, the page also adds a "Tournament page"
+           link and, when that tournament has a results URL, a "View Full
+           Results" link under the heading. Keep the titles the same to link
+           them; no extra field is needed.
          - "alt" should describe the photo for visually impaired visitors
            and for search engines - a few words is enough.
          - JSON needs a comma after every entry except the very last one in
@@ -179,6 +184,10 @@
       <section class="content-section gallery-section" id="gallery-section-002">
         <h2 class="section-heading">Goderich Beachside Rapid</h2>
         <p class="gallery-credit">Photos by Michael Khan</p>
+        <p class="gallery-section-links">
+          <a href="tournaments#tournament-trn-2026-09-05-beachside-rapid">Tournament page</a>
+          <a href="https://s3.chess-results.com/tnr1460936.aspx?lan=1&amp;SNode=S0" target="_blank" rel="noopener noreferrer">View Full Results</a>
+        </p>
         <div class="gallery-grid">
           <button type="button" class="gallery-item" data-photo-id="photo-001" data-full="assets/gallery/thumbs/IMG-20260905-WA0019.jpg-1600.webp">
             <img src="assets/gallery/thumbs/IMG-20260905-WA0019.jpg-960.webp"
@@ -258,6 +267,10 @@
       <section class="content-section gallery-section" id="gallery-section-001">
         <h2 class="section-heading">Goderich Gambit</h2>
         <p class="gallery-credit">Photos by Michael Khan</p>
+        <p class="gallery-section-links">
+          <a href="tournaments#tournament-trn-2026-06-13-Goderich-Gambit">Tournament page</a>
+          <a href="https://s3.chess-results.com/tnr1404449.aspx?lan=1" target="_blank" rel="noopener noreferrer">View Full Results</a>
+        </p>
         <div class="gallery-grid">
           <button type="button" class="gallery-item" data-photo-id="photo-009" data-full="assets/gallery/thumbs/20260613_105937.jpg-1600.webp">
             <img src="assets/gallery/thumbs/20260613_105937.jpg-960.webp"

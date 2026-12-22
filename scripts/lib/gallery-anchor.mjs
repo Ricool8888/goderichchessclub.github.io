@@ -30,3 +30,14 @@ export function findGallerySection(gallery, title) {
   }
   return null;
 }
+
+// The same title match in reverse: the tournament a gallery section belongs
+// to, so the gallery can link back to the tournament card and its results.
+export function findTournamentForGallerySection(tournaments, section) {
+  const wanted = normalizeGalleryTitle(section && section.title);
+  if (!wanted || !Array.isArray(tournaments)) return null;
+  for (const tournament of tournaments) {
+    if (tournament && normalizeGalleryTitle(tournament.title) === wanted) return tournament;
+  }
+  return null;
+}

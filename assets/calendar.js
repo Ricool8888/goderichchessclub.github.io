@@ -83,16 +83,14 @@
       if (!t || !t.date || !t.title) return null;
 
       var details = String(t.description || "").replace(/\*\*/g, "").trim();
-      var lines = [];
-      if (t.location) lines.push("Location: " + t.location);
-      if (details) lines.push(details);
 
       return {
         id: t.id,
         date: t.date,
         time: t.time || "",
         title: t.title,
-        description: lines.join("\n\n")
+        location: String(t.location || "").trim(),
+        description: details
       };
     }).filter(Boolean);
   }
@@ -639,6 +637,69 @@
     if (closeBtn) closeBtn.focus();
   }
 
+  var COPY_ADDRESS_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="9" y="9" width="12" height="12" rx="2"/>' +
+      '<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>' +
+    '</svg>';
+
+  function mapsDirectionsUrl(location) {
+    return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(String(location || "").trim());
+  }
+
+  // A special event may give its venue as a location field or as a
+  // "Location: ..." line in its description. Either way, the venue is shown
+  // once in its own row with the Directions and Copy address buttons.
+  function splitEventVenue(ev) {
+    var description = String((ev && ev.description) || "");
+    var location = ev && typeof ev.location === "string" ? ev.location.trim() : "";
+    var match = description.match(/(^|\n)[ \t]*Location:[ \t]*([^\n]*)/i);
+    if (match) {
+      if (!location) location = match[2].trim();
+      description = description.replace(match[0], match[1]);
+    }
+    return {
+      location: location,
+      description: description.replace(/^[ \t]*\n+/, "")
+    };
+  }
+
+  function buildVenueRow(location, title) {
+    var loc = String(location || "").trim();
+    if (!loc) return null;
+    var row = document.createElement("div");
+    row.className = "venue-row";
+    var text = document.createElement("span");
+    text.className = "venue-text";
+    var pin = document.createElement("span");
+    pin.setAttribute("aria-hidden", "true");
+    pin.textContent = "\uD83D\uDCCD";
+    var address = document.createElement("span");
+    address.className = "venue-address";
+    address.textContent = loc;
+    text.appendChild(pin);
+    text.appendChild(address);
+    var actions = document.createElement("span");
+    actions.className = "venue-actions";
+    var directions = document.createElement("a");
+    directions.className = "venue-link";
+    directions.href = mapsDirectionsUrl(loc);
+    directions.target = "_blank";
+    directions.rel = "noopener noreferrer";
+    directions.textContent = "Directions";
+    actions.appendChild(directions);
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn-copy-link venue-copy";
+    copyBtn.setAttribute("data-copy", loc);
+    copyBtn.setAttribute("aria-label", "Copy address for " + (title || "this event"));
+    copyBtn.innerHTML = COPY_ADDRESS_ICON + '<span class="btn-copy-link-text">Copy address</span>';
+    actions.appendChild(copyBtn);
+    row.appendChild(text);
+    row.appendChild(actions);
+    return row;
+  }
+
   function buildEventItem(ev) {
     var wrap = document.createElement("div");
     wrap.className = "existing-event-item";
@@ -648,13 +709,30 @@
     var title = document.createElement("div");
     title.className = "ev-title";
     title.textContent = ev.title;
-    var desc = document.createElement("div");
-    desc.className = "ev-desc";
-    desc.textContent = ev.description || "";
+    var venue = splitEventVenue(ev);
     wrap.appendChild(t);
     wrap.appendChild(title);
-    if (ev.description) wrap.appendChild(desc);
+    var venueRow = buildVenueRow(venue.location, ev.title);
+    if (venueRow) wrap.appendChild(venueRow);
+    if (venue.description) {
+      var desc = document.createElement("div");
+      desc.className = "ev-desc";
+      desc.textContent = venue.description;
+      wrap.appendChild(desc);
+    }
     return wrap;
+  }
+
+  // Every link and button currently visible inside the open day dialog, in
+  // DOM order, for the Tab focus trap.
+  function dayModalFocusable() {
+    var overlay = document.getElementById("dayModalOverlay");
+    if (!overlay) return [];
+    return Array.prototype.slice.call(overlay.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(function (el) {
+      return el.getClientRects().length > 0;
+    });
   }
 
   function closeDayModal() {
@@ -914,8 +992,9 @@
       if (e.target === this) closeDayModal();
     });
 
-    // Escape closes the day dialog and Tab stays inside it, cycling between
-    // Close and Copy link so focus cannot wander behind the overlay.
+    // Escape closes the day dialog and Tab stays inside it, cycling through
+    // every control in the dialog (Close, venue actions, Copy link) so focus
+    // cannot wander behind the overlay.
     document.addEventListener("keydown", function (e) {
       if (!document.getElementById("dayModalOverlay").classList.contains("open")) return;
       if (e.key === "Escape") {
@@ -923,9 +1002,7 @@
         closeDayModal();
       } else if (e.key === "Tab") {
         e.preventDefault();
-        var focusable = [document.getElementById("modalCloseBtn"), copyDayLinkBtn].filter(function (el) {
-          return !!el && el.getClientRects().length > 0;
-        });
+        var focusable = dayModalFocusable();
         if (!focusable.length) return;
         var index = focusable.indexOf(document.activeElement);
         var nextIndex = index === -1 ? 0 : (index + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
