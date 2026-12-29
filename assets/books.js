@@ -231,14 +231,8 @@
     searchInput.placeholder = "Search books";
     searchInput.autocomplete = "off";
     searchInput.setAttribute("aria-controls", table.id);
-    var clearBtn = document.createElement("button");
-    clearBtn.type = "button";
-    clearBtn.className = "books-search-clear";
-    clearBtn.textContent = "Clear";
-    clearBtn.hidden = true;
     searchWrap.appendChild(searchLabel);
     searchWrap.appendChild(searchInput);
-    searchWrap.appendChild(clearBtn);
 
     // Sort group (desktop and wider screens)
     var sortLabel = document.createElement("label");
@@ -360,6 +354,8 @@
     var haystacks = originalOrder.map(function (row) { return normalize(cleanText(row)); });
     var currentSort = "original";
     var searchUrlTimer = 0;
+    var liveSearch = null;
+    var rowHitTimer = 0;
 
     function isSortValue(value) {
       return SORT_OPTIONS.some(function (option) { return option[0] === value; });
@@ -481,6 +477,7 @@
             window.clearTimeout(searchUrlTimer);
             searchInput.value = "";
             applyFilter();
+            if (liveSearch) liveSearch.sync();
             writeUrl("push");
             searchInput.focus();
           }
@@ -527,7 +524,6 @@
 
       lastShown = shown;
       if (hidePreview) hidePreview();
-      clearBtn.hidden = !query;
       empty.hidden = !(tokens.length && shown === 0);
       refreshSummary(shown);
     }
@@ -548,20 +544,56 @@
       select.value = "original";
       sortRows("original");
       applyFilter();
+      if (liveSearch) liveSearch.sync();
       writeUrl(mode || "push");
+    }
+
+    // Bring a book row into view and flash it after picking a live result.
+    function showRow(row) {
+      if (!row || row.hidden) return;
+      if (hidePreview) hidePreview();
+      row.scrollIntoView({ block: "center" });
+      row.classList.remove("is-search-hit");
+      void row.offsetWidth;
+      row.classList.add("is-search-hit");
+      window.clearTimeout(rowHitTimer);
+      rowHitTimer = window.setTimeout(function () {
+        row.classList.remove("is-search-hit");
+      }, 1500);
     }
 
     searchInput.addEventListener("input", function () {
       applyFilter();
       queueSearchUrl();
     });
-    clearBtn.addEventListener("click", function () {
-      window.clearTimeout(searchUrlTimer);
-      searchInput.value = "";
-      applyFilter();
-      writeUrl("push");
-      searchInput.focus();
-    });
+    if (window.GCCLiveSearch) {
+      liveSearch = window.GCCLiveSearch.attach(searchInput, {
+        emptyText: function (query) {
+          return "No books match \u201c" + query + "\u201d.";
+        },
+        results: function (query) {
+          var q = normalize(query);
+          var tokens = q ? q.split(" ").filter(Boolean) : [];
+          if (!tokens.length) return [];
+          var found = [];
+          originalOrder.forEach(function (row, index) {
+            var show = tokens.every(function (token) {
+              return haystacks[index].indexOf(token) !== -1;
+            });
+            if (!show) return;
+            var author = row.cells[1] ? cleanText(row.cells[1]).trim() : "";
+            var priceCell = row.querySelector(".price-col");
+            var price = priceCell ? cleanText(priceCell).trim() : "";
+            found.push({
+              title: rowTitle(row),
+              meta: [author, price].filter(Boolean).join(" \u00b7 "),
+              onSelect: function () { showRow(row); }
+            });
+          });
+          return found;
+        }
+      });
+    }
     clearAllBtn.addEventListener("click", function () {
       clearAll("push");
       searchInput.focus();
@@ -579,6 +611,7 @@
       select.value = next.sort;
       sortRows(next.sort);
       applyFilter();
+      if (liveSearch) liveSearch.sync();
     });
 
     // Restore the search text and sort choice from the page address.
@@ -588,6 +621,7 @@
     select.value = initial.sort;
     if (currentSort !== "original") sortRows(currentSort);
     applyFilter();
+    if (liveSearch) liveSearch.sync();
   }
 
   function init() {

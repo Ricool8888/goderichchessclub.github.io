@@ -12,7 +12,7 @@
  * pages load is in PRECACHE. Run it after changing any cached file.
  */
 const CACHE_PREFIX = "gcc-offline-";
-const CACHE_VERSION = "d7fd65cfd888";
+const CACHE_VERSION = "81c20abbb0a1";
 
 const OFFLINE_PAGES = [
   "/",
@@ -70,6 +70,7 @@ const PRECACHE = [
   "/assets/nav.js",
   "/assets/press.js",
   "/assets/back-to-top.js",
+  "/assets/live-search.js",
   "/assets/shortcuts.js",
   "/assets/clean-urls.js",
   "/assets/offline.js",

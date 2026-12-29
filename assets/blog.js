@@ -31,6 +31,7 @@
   var blogToolbar = null;
   var filterButton = null;
   var filterCountBadge = null;
+  var liveSearch = null;
   var filterSheet = null;
   var categoryBox = null;
   var archiveBox = null;
@@ -40,10 +41,14 @@
   function readPosts() {
     return Array.prototype.slice.call(document.querySelectorAll("#blogList .post-card")).map(function (card) {
       var date = new Date(card.getAttribute("data-date") + "T00:00:00");
+      var titleEl = card.querySelector(".post-title");
+      var dateEl = card.querySelector(".post-date");
 
       return {
         card: card,
         id: card.id,
+        title: titleEl ? titleEl.textContent.replace(/\s+/g, " ").trim() : "",
+        dateLabel: dateEl ? dateEl.textContent.replace(/\s+/g, " ").trim() : "",
         year: date.getFullYear(),
         month: date.getMonth(),
         category: card.getAttribute("data-category") || "",
@@ -141,6 +146,7 @@
     window.clearTimeout(searchUrlTimer);
     renderList("new");
     writeUrl("push");
+    if (liveSearch) liveSearch.sync();
 
     var next = document.querySelector("#activeFilters .filter-chip") || searchInput;
     if (next) next.focus();
@@ -193,6 +199,7 @@
     var searchInput = document.getElementById("searchInput");
     if (searchInput) searchInput.value = "";
     renderList("all");
+    if (liveSearch) liveSearch.sync();
     writeUrl("push");
     if (focusSearch && searchInput) searchInput.focus();
   }
@@ -346,7 +353,8 @@
     if (state.filterYear !== null && post.year !== state.filterYear) return false;
     if (state.filterMonth !== null && post.month !== state.filterMonth) return false;
     if (state.filterCategory && post.category !== state.filterCategory) return false;
-    if (state.searchTerm && post.haystack.indexOf(state.searchTerm.toLowerCase()) === -1) return false;
+    var needle = state.searchTerm.trim().toLowerCase();
+    if (needle && post.haystack.indexOf(needle) === -1) return false;
     return true;
   }
 
@@ -796,6 +804,42 @@
         renderList("new");
         queueSearchUrl();
       });
+
+      // Open a post straight from the live search panel and bring it into view.
+      var showPostFromSearch = function (post) {
+        setExpanded(post.id, true);
+        try {
+          window.history.replaceState(null, "", "#" + post.id);
+        } catch (e) {}
+        window.requestAnimationFrame(function () {
+          post.card.scrollIntoView({ block: "center" });
+        });
+      };
+
+      if (window.GCCLiveSearch) {
+        liveSearch = window.GCCLiveSearch.attach(searchInput, {
+          emptyText: function (query) {
+            return "No posts match \u201c" + query + "\u201d.";
+          },
+          results: function (query) {
+            var needle = query.trim().toLowerCase();
+            if (!needle) return [];
+            return state.posts.filter(function (post) {
+              if (state.filterYear !== null && post.year !== state.filterYear) return false;
+              if (state.filterMonth !== null && post.month !== state.filterMonth) return false;
+              if (state.filterCategory && post.category !== state.filterCategory) return false;
+              return post.haystack.indexOf(needle) !== -1;
+            }).map(function (post) {
+              return {
+                title: post.title,
+                meta: [post.dateLabel, post.category].filter(Boolean).join(" \u00b7 "),
+                onSelect: function () { showPostFromSearch(post); }
+              };
+            });
+          }
+        });
+        liveSearch.sync();
+      }
     }
 
     var resetBtn = document.getElementById("resetFiltersBtn");
@@ -811,6 +855,7 @@
       window.clearTimeout(searchUrlTimer);
       applyUrlState();
       if (searchInput) searchInput.value = state.searchTerm;
+      if (liveSearch) liveSearch.sync();
       renderList("new");
       expandFromHash();
     });

@@ -17,6 +17,7 @@
   var emptyMessage = null;
   var resultCount = null;
   var searchResults = null;
+  var liveSearch = null;
   var searchIndex = null;
   var searchPromise = null;
   var searchError = false;
@@ -229,6 +230,7 @@
   }
 
   function applyFilter() {
+    if (liveSearch) liveSearch.sync();
     var query = filterInput ? filterInput.value.trim() : "";
     var needle = normalize(query);
     var quickShown = 0;
@@ -330,19 +332,21 @@
           '<h2 class="shortcut-title" id="shortcutTitle">Search &amp; shortcuts</h2>' +
           '<button type="button" class="shortcut-close" aria-label="Close search and shortcuts">&times;</button>' +
         '</div>' +
+        '<div class="shortcut-body">' +
+          '<ul class="shortcut-list" id="shortcutList" aria-label="Quick shortcuts">' +
+            '<li><a class="shortcut-item" href="' + ROOT + 'events-calendar">Events<span class="shortcut-hint" aria-hidden="true">Events Calendar</span></a></li>' +
+            '<li><a class="shortcut-item" href="' + ROOT + 'tournaments">Tournaments<span class="shortcut-hint" aria-hidden="true">Upcoming &amp; past</span></a></li>' +
+            '<li><a class="shortcut-item" href="' + (ROOT || "./") + '#rules-heading">Rules<span class="shortcut-hint" aria-hidden="true">Club rules</span></a></li>' +
+            '<li><button type="button" class="shortcut-item" id="shortcutTheme">Change theme<span class="shortcut-hint" aria-hidden="true">Light / Dark / Auto &middot; Shift + D</span></button></li>' +
+          '</ul>' +
+          '<div class="search-results" id="searchResults" hidden></div>' +
+          '<p class="shortcut-empty" hidden>No matches found.</p>' +
+          '<p class="sr-only" id="shortcutResultCount" role="status" aria-live="polite" aria-atomic="true"></p>' +
+        '</div>' +
         '<div class="shortcut-search">' +
           '<label class="sr-only" for="shortcutFilter">Search the site</label>' +
           '<input type="search" id="shortcutFilter" class="shortcut-filter" placeholder="Search pages, FAQ, events, news, books\u2026" autocomplete="off" spellcheck="false" aria-controls="shortcutList searchResults">' +
         '</div>' +
-        '<ul class="shortcut-list" id="shortcutList" aria-label="Quick shortcuts">' +
-          '<li><a class="shortcut-item" href="' + ROOT + 'events-calendar">Events<span class="shortcut-hint" aria-hidden="true">Events Calendar</span></a></li>' +
-          '<li><a class="shortcut-item" href="' + ROOT + 'tournaments">Tournaments<span class="shortcut-hint" aria-hidden="true">Upcoming &amp; past</span></a></li>' +
-          '<li><a class="shortcut-item" href="' + (ROOT || "./") + '#rules-heading">Rules<span class="shortcut-hint" aria-hidden="true">Club rules</span></a></li>' +
-          '<li><button type="button" class="shortcut-item" id="shortcutTheme">Change theme<span class="shortcut-hint" aria-hidden="true">Light / Dark / Auto &middot; Shift + D</span></button></li>' +
-        '</ul>' +
-        '<div class="search-results" id="searchResults" hidden></div>' +
-        '<p class="shortcut-empty" hidden>No matches found.</p>' +
-        '<p class="sr-only" id="shortcutResultCount" role="status" aria-live="polite" aria-atomic="true"></p>' +
         '<p class="shortcut-foot">Search: <kbd>?</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> &middot; Move: arrows &middot; Open: <kbd>Enter</kbd> &middot; Close: <kbd>Esc</kbd></p>' +
       '</div>';
     document.body.appendChild(overlay);
@@ -352,6 +356,9 @@
     resultCount = panel.querySelector(".shortcut-result-count, #shortcutResultCount");
     searchResults = panel.querySelector("#searchResults");
     if (filterInput) filterInput.addEventListener("input", applyFilter);
+    if (filterInput && window.GCCLiveSearch) {
+      liveSearch = window.GCCLiveSearch.attach(filterInput, { inline: true });
+    }
 
     // Calendar-only shortcuts appear in the palette only on that page.
     if (document.getElementById("calendarGrid")) {

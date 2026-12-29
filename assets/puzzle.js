@@ -323,6 +323,8 @@ function init(root) {
       turnColor: color,
       check: chess.inCheck() ? color : false,
       coordinates: true,
+      coordinatesOnSquares: true,
+      ranksPosition: "left",
       animation: { enabled: true, duration: 200 },
       highlight: { lastMove: true, check: true },
       premovable: { enabled: false },
