@@ -2021,38 +2021,48 @@ html[data-theme="light"] .calendar-month-picker { color-scheme: light; }
   background: repeating-conic-gradient(#b58863 0 25%, #f0d9b5 0 50%) 0 0 / 25% 25%;
 }
 
-/* Board coordinates. Every square shows its own name (A1 to H8) in its
-   bottom-left corner, set by chessground's coordinatesOnSquares option in
-   assets/puzzle.js. chessground adds its own stylesheet after this file, so
-   the .puzzle-board.cg-wrap selectors below out-rank its defaults. The
-   labels sit above the pieces and a dragged piece, so a piece can never hide
-   the label of the square it stands on. */
-.puzzle-board.cg-wrap coords {
+/* Board coordinates. Only the perimeter squares carry a label: files a-h
+   along the bottom row and ranks up the right-hand file (8 down to 2 on a
+   white-oriented board). The corner square shows only its file letter, so no
+   square has two labels. The layer is built by assets/puzzle.js and sits
+   above the pieces and a dragged piece, so a piece can never hide a label. */
+.puzzle-coords {
+  --square: 12.5%;
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
   font-size: 0.625rem;
   line-height: 1;
-  opacity: 1;
-  text-transform: uppercase;
 }
 
-.puzzle-board.cg-wrap coords.squares {
-  bottom: 0;
-  left: 0;
-  height: 100%;
-  width: 12.5%;
-  z-index: 12;
-}
-
-.puzzle-board.cg-wrap coords.squares coord {
+.puzzle-coord {
+  position: absolute;
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 0 0 3px 3px;
+  width: var(--square);
+  height: var(--square);
   color: #2e1c0e;
   font-weight: 700;
   text-shadow:
     0 0 2px rgba(240, 217, 181, 0.95),
     0 0 2px rgba(240, 217, 181, 0.95),
     0 0 3px rgba(240, 217, 181, 0.85);
+}
+
+.puzzle-coord-file {
+  bottom: 0;
+  left: calc(var(--col) * var(--square));
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 0 3px 3px;
+}
+
+.puzzle-coord-rank {
+  top: calc(var(--row) * var(--square));
+  right: 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 3px 3px 0 0;
 }
 
 /* Keep the labels inside the board's own stacking context, below the

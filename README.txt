@@ -235,10 +235,14 @@ index.html - Home
         still fetch from outside (Lichess and cdnjs), and both wait for a
         click before they do. When the puzzle loads, its "View on Lichess"
         link opens the puzzle in a new tab and gets the shared outward arrow.
-      - Every square shows its own name (A1 to H8) in its bottom-left corner.
-        The labels stay inside their squares on desktop and phones, sit above
-        the pieces and a dragged piece, and stay under the promotion picker,
-        so a piece can never hide the name of the square it stands on.
+      - Only the perimeter squares show coordinates: files a-h in the
+        bottom-left corner of the bottom row, and rank numbers in the top-right
+        corner of the right-hand file. The corner square shows only its file
+        letter (for example h on h1), so no square has both a letter and a
+        number (the corner rank number is left out). The labels follow the
+        board orientation, stay inside their squares on desktop and phones,
+        sit above the pieces and a dragged piece, and stay under the promotion
+        picker, so a piece can never hide a label.
       - When a pawn reaches the last rank the puzzle asks which piece it
         becomes - queen, rook, bishop or knight - before the move is played,
         so an underpromotion can be tried. Cancel or Escape puts the pawn
