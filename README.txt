@@ -91,7 +91,10 @@ SHARED
       assets/style.css            all styling
       assets/nav.js               mobile menu open/close behaviour, drag-to-close
                                   and desktop highlight pill
-      assets/press.js             pressed state for buttons on touch screens
+      assets/press.js             pressed state and spring squeeze for buttons
+      assets/live-search.js       live results above every search bar (below
+                                  only when there is no room above), plus the
+                                  clear "x" button and its dissolve effect
       assets/back-to-top.js       the floating Back to top button with a
                                   reading progress ring
       assets/magnetic.js          magnetic buttons (lean toward the pointer)
@@ -232,6 +235,10 @@ index.html - Home
         still fetch from outside (Lichess and cdnjs), and both wait for a
         click before they do. When the puzzle loads, its "View on Lichess"
         link opens the puzzle in a new tab and gets the shared outward arrow.
+      - Every square shows its own name (A1 to H8) in its bottom-left corner.
+        The labels stay inside their squares on desktop and phones, sit above
+        the pieces and a dragged piece, and stay under the promotion picker,
+        so a piece can never hide the name of the square it stands on.
       - When a pawn reaches the last rank the puzzle asks which piece it
         becomes - queen, rook, bishop or knight - before the move is played,
         so an underpromotion can be tried. Cancel or Escape puts the pawn
@@ -383,8 +390,11 @@ posts-and-news.html - Posts / News
       full text, plus the page address at the end (assets/print.js). Other
       posts and the sidebar are left off the paper.
 
-      The search box and Clear button sit in a sticky toolbar above the list,
-      so search stays within reach while reading. The Categories and Archive
+      The search box sits in a sticky toolbar above the list, so search stays
+      within reach while reading. It has a clear "x" button (the typed text
+      dissolves away when it is clicked) and a live results panel above the
+      box as the visitor types; picking a result opens that post and scrolls
+      to it. The Categories and Archive
       boxes stay in the sidebar on wide screens; below 992px, where the
       sidebar falls below the list, the toolbar shows a Filters button that
       opens a draggable bottom sheet with the same Categories and Archive
@@ -665,9 +675,11 @@ faq.html - FAQ
       has no speech feature, the controls are not added.
 
       A search box above the list filters questions and answers as the visitor
-      types. A polite live region says how many questions match, and the Clear
-      button empties the box. Press / to focus the search box and Escape to
-      clear it. Expand all only opens questions that are visible. Opening a
+      types. A polite live region says how many questions match. A live
+      results panel above the box lists matching questions while typing;
+      picking one opens that question and scrolls to it. The clear "x" button
+      inside the box dissolves the typed text and empties the box. Press / to
+      focus the search box and Escape to clear it. Expand all only opens questions that are visible. Opening a
       #faq-q link clears a search that hides that question. Matching words are
       highlighted in the question and answer, and a short answer snippet
       appears under each matching question so collapsed answers still show
@@ -705,8 +717,11 @@ books-for-sale.html - Books for sale
 
       assets/books.js adds Search books, Sort books and Print controls above
       the table. Search filters rows as the visitor types (every word must
-      match the title, author, description or price), with a Clear button, a
-      live count and an empty message; hover previews hide while filtering.
+      match the title, author, description or price), with a clear "x" button
+      (the typed text dissolves away when it is clicked), a live count and an
+      empty message; hover previews hide while filtering. A live results panel
+      above the search box lists matching books with author and price while
+      typing; picking a result scrolls to the row and flashes it.
       Sort choices are Original order, Title (A-Z), Author (A-Z), Price (low
       to high) and Price (high to low). Sorting moves the existing rows, so the
       caption, headers, cover previews and title links keep working. Original
@@ -1199,7 +1214,15 @@ SHARED SCRIPTS (assets/)
                         (see below). Included by every page.
       press.js          Adds a pressed class on finger and mouse presses so
                         buttons and button-like links respond on phones where
-                        CSS :active can be unreliable. Included by every page.
+                        CSS :active can be unreliable, and gives every real
+                        <button> a spring squeeze on press. Included by every
+                        page.
+      live-search.js    Shared behaviour for every search bar on the site:
+                        wraps the input with a clear "x" button, breaks the
+                        typed text apart when "x" is clicked, and shows live
+                        results in a panel above the search bar (below it only
+                        when a sticky bar leaves less than 120px above).
+                        Loaded from the footer on every page.
       back-to-top.js    Adds the floating Back to top button after the first
                         screen, fills a thin gold progress ring around it as
                         the page is read, and moves focus to the top of the
@@ -1566,6 +1589,17 @@ SHARED SCRIPTS (assets/)
       manipulation and a small press scale; reduced-motion visitors get no
       scale. This gives phones the same press feel as desktop :active.
 
+      Every real <button> that does not already have its own press rule in
+      style.css (the theme switch, calendar days, Month / List tabs, copy,
+      share, Listen and lightbox buttons, magnetic buttons and the like) also gets a
+      spring squeeze: it shrinks to 0.94 while held and springs back when
+      released, using the shared press spring. This covers buttons with no
+      hover effect of their own, such as the puzzle of the day controls on
+      phones. Links are left alone by the spring squeeze. Keyboard activation
+      with Space or Enter gets the same squeeze, and reduced-motion visitors
+      get none. To change the list of buttons left to their own press rules,
+      edit NO_SQUEEZE at the top of assets/press.js.
+
       assets/back-to-top.js adds one floating Back to top button to every page.
       It appears after about the first screen, sits above the copy toast, rises
       with a short spring and compresses on press. A thin gold ring around it
@@ -1601,8 +1635,12 @@ SHARED SCRIPTS (assets/)
       ranked first and group counts in each heading. Groups whose top result
       has a strong title match appear before general pages that only mention
       the words in their body, so Enter opens the specific match. Results
-      appear below the quick shortcuts for Events,
-      Tournaments, Rules and Change theme. A multi-word query must match every
+      appear after the quick shortcuts for Events,
+      Tournaments, Rules and Change theme. Quick shortcuts and results share
+      a fixed-height scrolling area above the search box, so results appear
+      above the search box and the box does not move as results load. The
+      search box also has the shared clear "x" button with its dissolve
+      effect. A multi-word query must match every
       word; typing also filters the quick shortcuts. When nothing matches a
       short note appears, and if the index cannot load the palette says site
       search is unavailable while quick shortcuts still work. Arrow keys move

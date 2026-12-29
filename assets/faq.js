@@ -5,7 +5,7 @@
     var questions = Array.prototype.slice.call(document.querySelectorAll(".faq-question"));
     var toggleAll = null;
     var searchInput = null;
-    var clearButton = null;
+    var liveSearch = null;
     var resultCount = null;
     var emptyMessage = null;
     var searchUrlTimer = 0;
@@ -315,7 +315,6 @@
       });
 
       if (emptyMessage) emptyMessage.hidden = !(query && shown === 0);
-      if (clearButton) clearButton.hidden = !query;
       if (resultCount) {
         if (query) {
           resultCount.textContent = (shown === 1 ? "1 matching question" : shown + " matching questions") + " \u00b7 1 filter";
@@ -363,7 +362,27 @@
       window.clearTimeout(searchUrlTimer);
       searchInput.value = "";
       applySearch();
+      if (liveSearch) liveSearch.sync();
       if (mode !== "none") writeSearchUrl(mode === "replace" ? "replace" : "push");
+    }
+
+    // Open a question straight from the live search panel.
+    function selectQuestion(btn) {
+      var item = itemFor(btn);
+      if (!item) return;
+      setOpen(btn, true);
+      updateToggleAll();
+      if (btn.id) {
+        try {
+          window.history.replaceState(null, "", "#" + btn.id);
+        } catch (e) {
+          window.location.hash = btn.id;
+        }
+      }
+      window.requestAnimationFrame(function () {
+        var heading = item.querySelector(".faq-heading") || item;
+        heading.scrollIntoView({ block: "center" });
+      });
     }
 
     if (list && !document.querySelector(".faq-tools")) {
@@ -386,15 +405,8 @@
       searchInput.autocomplete = "off";
       searchInput.setAttribute("aria-controls", "faqList");
 
-      clearButton = document.createElement("button");
-      clearButton.type = "button";
-      clearButton.className = "faq-search-clear";
-      clearButton.textContent = "Clear";
-      clearButton.hidden = true;
-
       searchWrap.appendChild(label);
       searchWrap.appendChild(searchInput);
-      searchWrap.appendChild(clearButton);
 
       resultCount = document.createElement("p");
       resultCount.id = "faqResultCount";
@@ -426,10 +438,30 @@
         applySearch();
         queueSearchUrl();
       });
-      clearButton.addEventListener("click", function () {
-        clearSearch();
-        searchInput.focus();
-      });
+      if (window.GCCLiveSearch) {
+        liveSearch = window.GCCLiveSearch.attach(searchInput, {
+          emptyText: function (query) {
+            return "No questions match \u201c" + query + "\u201d.";
+          },
+          results: function (query) {
+            var q = normalize(query);
+            if (!q) return [];
+            var found = [];
+            questions.forEach(function (btn) {
+              var item = itemFor(btn);
+              if (!item) return;
+              var data = btn._faqSearch || { question: normalize(btn.textContent), answer: "" };
+              if ((data.question + " " + data.answer).indexOf(q) === -1) return;
+              found.push({
+                title: cleanText(data.questionText || btn.textContent),
+                meta: "FAQ answer",
+                onSelect: function () { selectQuestion(btn); }
+              });
+            });
+            return found;
+          }
+        });
+      }
 
       toggleAll.addEventListener("click", function () {
         var open = !allOpen();
@@ -499,6 +531,7 @@
 
     if (searchInput) searchInput.value = readQueryFromUrl();
     applySearch();
+    if (liveSearch) liveSearch.sync();
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
     window.addEventListener("popstate", function () {
@@ -506,6 +539,7 @@
       if (!searchInput) return;
       searchInput.value = readQueryFromUrl();
       applySearch();
+      if (liveSearch) liveSearch.sync();
     });
   });
 })();

@@ -2021,38 +2021,43 @@ html[data-theme="light"] .calendar-month-picker { color-scheme: light; }
   background: repeating-conic-gradient(#b58863 0 25%, #f0d9b5 0 50%) 0 0 / 25% 25%;
 }
 
-/* Board coordinates. chessground's defaults use fixed pixel offsets tuned for
-   Lichess's board size, which drift out of their squares on smaller boards.
-   Pin them to the square corners instead, like Lichess: rank numbers top-left,
-   file letters bottom-right. */
-.puzzle-board coords { font-size: 0.625rem; line-height: 1; }
-
-.puzzle-board coords.ranks {
-  top: 0;
-  left: 0;
-  width: auto;
+/* Board coordinates. Every square shows its own name (A1 to H8) in its
+   bottom-left corner, set by chessground's coordinatesOnSquares option in
+   assets/puzzle.js. chessground adds its own stylesheet after this file, so
+   the .puzzle-board.cg-wrap selectors below out-rank its defaults. The
+   labels sit above the pieces and a dragged piece, so a piece can never hide
+   the label of the square it stands on. */
+.puzzle-board.cg-wrap coords {
+  font-size: 0.625rem;
+  line-height: 1;
+  opacity: 1;
+  text-transform: uppercase;
 }
 
-.puzzle-board coords.ranks coord {
-  transform: none;
-  padding: 3px 0 0 3px;
-}
-
-.puzzle-board coords.files {
+.puzzle-board.cg-wrap coords.squares {
   bottom: 0;
   left: 0;
-  height: auto;
+  height: 100%;
+  width: 12.5%;
+  z-index: 12;
 }
 
-.puzzle-board coords.files coord {
-  text-align: right;
-  padding: 0 3px 2px 0;
+.puzzle-board.cg-wrap coords.squares coord {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 0 3px 3px;
+  color: #2e1c0e;
+  font-weight: 700;
+  text-shadow:
+    0 0 2px rgba(240, 217, 181, 0.95),
+    0 0 2px rgba(240, 217, 181, 0.95),
+    0 0 3px rgba(240, 217, 181, 0.85);
 }
 
-/* One dark brown for every label: it keeps at least 4.5:1 contrast on both the
-   light (#f0d9b5) and dark (#b58863) squares, which no lighter colour does. */
-.puzzle-board.cg-wrap coords.ranks coord,
-.puzzle-board.cg-wrap coords.files coord { color: #2e1c0e; font-weight: 700; }
+/* Keep the labels inside the board's own stacking context, below the
+   promotion picker that sits over the board. */
+.puzzle-board cg-container { isolation: isolate; }
 
 /* Promotion picker. Sits over the board so the choice is next to the square the
    pawn reached; the panel is built by assets/puzzle.js. */
@@ -5397,21 +5402,7 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
   border-color: var(--gold);
 }
 
-.faq-search-clear {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border: 1px solid var(--gold-30);
-  border-radius: 999px;
-  background: var(--gold-10);
-  color: var(--gold);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
 
-.faq-search-clear:hover { border-color: var(--gold); background: var(--gold-20); }
-.faq-search-clear[hidden] { display: none; }
 
 .faq-result-count {
   order: 3;
@@ -5884,7 +5875,7 @@ html[data-theme="light"] .nav-backdrop { background: rgba(15, 23, 42, 0.38); }
 }
 
 /* Filter box in the shortcut palette (assets/shortcuts.js). */
-.shortcut-search { margin-bottom: 10px; }
+.shortcut-search { margin-top: 10px; }
 
 .shortcut-filter {
   width: 100%;
@@ -6127,21 +6118,7 @@ html .theme-toggle.theme-icon-morph[data-mode="auto"] .theme-option-dark svg {
   border-color: var(--gold);
 }
 
-.books-search-clear {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border: 1px solid var(--gold-30);
-  border-radius: 999px;
-  background: var(--gold-10);
-  color: var(--gold);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
 
-.books-search-clear:hover { border-color: var(--gold); background: var(--gold-20); }
-.books-search-clear[hidden] { display: none !important; }
 
 .books-sort-group {
   display: flex;
@@ -6450,16 +6427,26 @@ body.share-sheet-open { overflow: hidden; }
   width: min(100%, 500px);
   max-height: calc(100vh - max(12vh, 24px) - 24px);
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Quick shortcuts and site search results share a fixed-height area above the
+   search field, so results always appear above the field and the field does
+   not move down as matches load. */
+.shortcut-body {
+  flex: 0 0 auto;
+  height: clamp(150px, 32vh, 300px);
+  padding-right: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .search-results[hidden] { display: none !important; }
 
 .search-results {
-  max-height: min(42vh, 340px);
   margin-top: 10px;
-  padding-right: 2px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding-right: 0;
 }
 
 .search-group + .search-group { margin-top: 10px; }
@@ -7849,4 +7836,181 @@ button:has(> img) {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* =========================================================
+   LIVE SEARCH
+   Shared by every search bar on the site (assets/live-search.js).
+   A search bar sits in a .search-field wrapper with a clear "x"
+   button and a results panel above it. While the "x" dissolve
+   plays, the input text turns transparent and a copy of the text
+   breaks into small pieces that drift and fade away.
+   ========================================================= */
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.search-field > input[type="search"] {
+  width: 100%;
+  min-width: 0;
+  padding-right: 36px;
+}
+
+.search-field > input[type="search"]::-webkit-search-cancel-button,
+.search-field > input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.search-clear-btn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--slate-400);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.search-clear-btn:hover { color: var(--gold); background: var(--gold-10); }
+.search-clear-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.search-clear-btn[hidden] { display: none !important; }
+.search-clear-btn svg { width: 14px; height: 14px; display: block; pointer-events: none; }
+
+input.is-dissolving {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  transition: none !important;
+}
+input.is-dissolving::placeholder { color: transparent !important; }
+
+.search-dissolve {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+}
+.search-dissolve-text {
+  display: inline-block;
+  white-space: pre;
+}
+.search-dissolve-char {
+  display: inline-block;
+  white-space: pre;
+  animation: search-char-dissolve 0.47s cubic-bezier(0.22, 0.61, 0.36, 1) var(--sd, 0ms) both;
+}
+
+@keyframes search-char-dissolve {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); filter: blur(0); }
+  55% { opacity: 0.85; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sx, 0px), var(--sy, -14px)) rotate(var(--sr, 0deg)) scale(var(--ss, 0.7));
+    filter: blur(2.5px);
+  }
+}
+
+.live-search-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 70;
+  width: 100%;
+  min-width: 100%;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 6px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--navy-800);
+  color: var(--slate-100);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.live-search-panel.is-below {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+.live-search-panel[hidden],
+.live-search-panel [hidden] { display: none !important; }
+
+.live-search-heading {
+  margin: 4px 8px 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--slate-400);
+}
+
+.live-search-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.live-search-item-wrap { margin: 0; padding: 0; }
+
+.live-search-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--slate-100);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.live-search-item:hover,
+.live-search-item:focus-visible {
+  border-color: var(--gold);
+  background: var(--gold-10);
+  color: var(--white);
+  outline: none;
+}
+.live-search-title { font-size: 0.875rem; font-weight: 600; line-height: 1.35; }
+.live-search-meta { font-size: 0.75rem; line-height: 1.4; color: var(--slate-400); }
+
+.live-search-empty {
+  margin: 4px 8px 6px;
+  font-size: 0.8125rem;
+  color: var(--slate-400);
+}
+
+/* A book row picked from the live results flashes briefly. */
+.price-table tbody tr.is-search-hit { animation: search-row-hit 1.4s ease; }
+@keyframes search-row-hit {
+  0%, 40% { background-color: var(--gold-20); }
+  100% { background-color: transparent; }
+}
+
+html[data-reduce-motion="true"] .search-dissolve-char,
+html[data-reduce-motion="true"] .price-table tbody tr.is-search-hit { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .search-dissolve-char { animation: none !important; }
+  .price-table tbody tr.is-search-hit { animation: none !important; }
 }
