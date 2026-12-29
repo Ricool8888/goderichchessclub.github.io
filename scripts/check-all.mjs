@@ -38,6 +38,7 @@ const CHECKS = [
   ["FAQ structured data", ["scripts/generate-faq-schema.mjs", "--check"]],
   ["meeting structured data", ["scripts/generate-meeting-schema.mjs", "--check"]],
   ["site search index", ["scripts/generate-search-index.mjs", "--check"]],
+  ["IndexNow key file", ["scripts/submit-indexnow.mjs", "--check"]],
   ["offline cache version", ["scripts/stamp-sw.mjs", "--check"]],
   ["service worker script", ["--check", "sw.js"]],
 ];

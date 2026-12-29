@@ -160,8 +160,11 @@ BUILD / DEPLOY
 
       .github/workflows/static.yml    the GitHub Actions deploy
       scripts/*.mjs                   the small Node scripts it runs
+      scripts/submit-indexnow.mjs     sends page URLs to IndexNow (section 8)
       .cspell.json                    words the spelling check allows
       sitemap.xml, robots.txt, CNAME, .nojekyll
+      5eec76804b114ae59a17cb3ec1e8dbb8.txt
+                                      the IndexNow key file at the site root
 
 FOLDERS OF IMAGES
 
@@ -1939,11 +1942,12 @@ that fails validation is never published. The build job does this in order:
          after the generators so the version matches the files actually built.
       16. Build the published site
              node scripts/build-site.mjs
-         Copies the pages, assets/ and the root files a browser needs into
-         dist/, and that folder is what gets uploaded. The handbook, the build
-         scripts, the partials and the 39 MB of camera originals in
-         assets/gallery/ stay in the repository but are no longer published.
-         The script fails rather than upload a site with a file missing.
+         Copies the pages, assets/ and the root files the site needs into
+         dist/ (including the IndexNow key file), and that folder is what gets
+         uploaded. The handbook, the build scripts, the partials and the 39 MB
+         of camera originals in assets/gallery/ stay in the repository but are
+         no longer published. The script fails rather than upload a site with
+         a file missing.
       17. Upload dist/ as the github-pages artifact.
 
 The separate deploy job then deploys that artifact to GitHub Pages. Upload and
@@ -1952,6 +1956,23 @@ job looks it up, and so Re-run failed jobs retries only the deploy job without
 uploading a second artifact with the same name. Do not use Re-run all jobs when
 a deploy fails: that runs the build job again and adds a second github-pages
 artifact to the same run. Start a new workflow run instead.
+
+After the deploy job succeeds, the indexnow job runs
+scripts/submit-indexnow.mjs to tell IndexNow about the changed pages. IndexNow
+shares each accepted URL with Bing and the other search engines that take part
+(not Google). The job waits until the key file is live at
+https://goderichchessclub.com/5eec76804b114ae59a17cb3ec1e8dbb8.txt before it
+sends anything. On a normal push it sends only the pages added, changed or
+deleted since the last successful deploy on main (normally the pages in that
+push). Comparing with the last successful deploy means a failed or cancelled
+run does not lose its pages: the next successful run sends them too. When the
+key file is added, and on a manual run from the Actions tab, it sends every
+page in sitemap.xml. The script retries a temporary network error, HTTP 429 or
+HTTP 5xx reply twice before it fails. If the indexnow job still fails, open the
+run on the Actions tab and use "Re-run failed jobs"; the site itself is
+already deployed. An HTTP 200 or 202 reply means IndexNow received the URLs. It
+does not guarantee that they will be indexed. Section 8 has the manual
+commands and how to check the results in Bing Webmaster Tools.
 
 Steps 3-15 edit files in the build job copy only - they do not commit anything,
 so the repository keeps its hand-written state. Step 16 only writes dist/. That
@@ -2009,10 +2030,10 @@ quietly forgives:
          details against the pages that state them in prose; the time zones on
          visible times; the generated book, tournament, gallery, post and
          banner blocks; the event, FAQ and meeting structured data;
-         the site search index; the offline cache version in sw.js; and the
-         syntax of sw.js and every script in assets/. It runs them all and
-         reports every failure, rather than stopping at the first, so one push
-         shows all of the problems.
+         the site search index; the IndexNow key file and sitemap; the offline
+         cache version in sw.js; and the syntax of sw.js and every script in
+         assets/. It runs them all and reports every failure, rather than
+         stopping at the first, so one push shows all of the problems.
       2. Validate HTML
              npx --yes html-validate@9.7.1 '*.html'
          Reports malformed markup such as a list nested inside a <p>, a button
@@ -2119,6 +2140,49 @@ Worth knowing:
 8. FILES YOU RARELY SEE
 ==============================================================================
 
+5eec76804b114ae59a17cb3ec1e8dbb8.txt
+      The IndexNow key file. IndexNow fetches it from
+      https://goderichchessclub.com/5eec76804b114ae59a17cb3ec1e8dbb8.txt to
+      prove the club owns the domain, so it must stay in the root of the site
+      and contain only the key. It is public on purpose, not a secret. Do not
+      rename or edit it unless the key is replaced. To replace the key, add the
+      new <key>.txt file at the root, remove the old file, update KEY_FILE in
+      scripts/submit-indexnow.mjs and the matching name in ROOT_FILES in
+      scripts/build-site.mjs (the --check step fails if they differ), and
+      update this page.
+
+scripts/submit-indexnow.mjs
+      Tells IndexNow that pages were added, changed or deleted. The deploy
+      workflow runs it automatically after each successful deploy (section 6).
+      It POSTs the host, key, key location and URL list to
+      https://api.indexnow.org/indexnow, which shares the URLs with Bing and
+      the other search engines that take part (not Google). To run it by hand
+      from the repository root:
+
+            node scripts/submit-indexnow.mjs --all
+            node scripts/submit-indexnow.mjs --push <before-sha>
+            node scripts/submit-indexnow.mjs --changed HEAD~1
+            node scripts/submit-indexnow.mjs https://goderichchessclub.com/faq
+            node scripts/submit-indexnow.mjs --all --dry-run
+            node scripts/submit-indexnow.mjs --check
+
+      --all sends every page in sitemap.xml. --push <before> is the mode the
+      deploy workflow uses: it sends every page when the key file changed since
+      <before> (or <before> is empty or all zeros), and otherwise the pages
+      added, changed or deleted since <before>. --changed <ref> sends the pages
+      added, changed or deleted in the commits after <ref> up to HEAD.
+      --dry-run prints the JSON request without sending it. --check checks the
+      key file, sitemap and build list without using the network. Before
+      sending, the script waits until the key file is live at its address; add
+      --skip-wait to send without that check.
+
+      To verify that IndexNow has received the URLs, sign in to Bing Webmaster
+      Tools at https://www.bing.com/webmasters. Add and verify
+      https://goderichchessclub.com/ there first (or import it from Google
+      Search Console), then open IndexNow in the left menu to see the URLs Bing
+      received. An HTTP 200 or 202 reply means the URLs were received. It does
+      not guarantee that search engines will crawl or index them.
+
 sitemap.xml
       The list of the site's real pages and their last-modified dates, used by
       search engines. It is rebuilt on every deploy from the .html files in the
@@ -2142,11 +2206,12 @@ CNAME
       and folders. Leave it alone.
 
 .github/workflows/static.yml
-      The deploy workflow described in section 6. It has a build job that
-      prepares and uploads the site, and a separate deploy job that publishes
-      the uploaded artifact to GitHub Pages. Edit it only to add or reorder
-      build steps; keep upload and deploy in separate jobs. A broken workflow
-      means the site stops updating.
+      The deploy workflow described in section 6. It has a checks job, a build
+      job that prepares and uploads the site, a separate deploy job that
+      publishes the uploaded artifact to GitHub Pages, and an indexnow job that
+      submits the changed pages after the deploy succeeds. Keep upload and
+      deploy in separate jobs. A broken workflow means the site stops
+      updating.
 
 favicon.ico and assets/logos/
       favicon.ico sits in the root because some browsers request it by name.

@@ -94,3 +94,36 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # Tells IndexNow that the site changed, after the new pages and the key file
+  # are live. It compares with the last successful deploy on main, so pages
+  # from a push that failed or was cancelled are still sent. The push that adds
+  # the key file, and a manual run, sends every page in sitemap.xml.
+  indexnow:
+    needs: deploy
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Submit URLs to IndexNow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            node scripts/submit-indexnow.mjs --all
+          else
+            BASE_SHA="$BEFORE_SHA"
+            LAST_SUCCESS=$(gh api "repos/${{ github.repository }}/actions/workflows/static.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null || true)
+            if [ -n "$LAST_SUCCESS" ]; then BASE_SHA="$LAST_SUCCESS"; fi
+            node scripts/submit-indexnow.mjs --push "$BASE_SHA"
+          fi
