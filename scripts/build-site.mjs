@@ -29,6 +29,7 @@ const ROOT_FILES = [
   "favicon.ico",
   "robots.txt",
   "sitemap.xml",
+  "5eec76804b114ae59a17cb3ec1e8dbb8.txt",
   "CNAME",
   ".nojekyll",
   "goderich-chess.vcf",
