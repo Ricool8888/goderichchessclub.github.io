@@ -45,6 +45,8 @@ function init(root) {
   var playerColor = "white";
   var busy = false;      // true while a reply/animation is pending
   var picker = null;     // the promotion panel, built the first time it is used
+  var coordLayer = null; // perimeter file and rank labels, above the pieces
+  var coordOrientation = null; // orientation the labels currently show
   var pendingPromotion = null;  // { orig, dest } waiting for the solver's choice
   var keyboardFocusReturn = null; // keyboard control to return to after controls re-enable
   var isSolved = false;         // true after the puzzle is solved, until Retry
@@ -307,6 +309,8 @@ function init(root) {
     config.orientation = playerColor;
     config.lastMove = uciSquares(puzzle.lastMove);
     if (cg) cg.set(config); else cg = Chessground(boardEl, config);
+    if (!coordLayer) setupCoordinates();
+    renderCoordinates();
 
     hintBtn.disabled = false;
     solutionBtn.disabled = false;
@@ -322,9 +326,7 @@ function init(root) {
       fen: chess.fen(),
       turnColor: color,
       check: chess.inCheck() ? color : false,
-      coordinates: true,
-      coordinatesOnSquares: true,
-      ranksPosition: "left",
+      coordinates: false,
       animation: { enabled: true, duration: 200 },
       highlight: { lastMove: true, check: true },
       premovable: { enabled: false },
@@ -337,6 +339,50 @@ function init(root) {
         events: { after: onUserMove }
       }
     };
+  }
+
+  // Perimeter coordinates: files a-h along the bottom row and ranks up the
+  // right-hand file (8 down to 2 on a white-oriented board). The corner
+  // square shows only its file letter, so no square has both a letter and a
+  // number; the corner rank is left out. The layer goes inside chessground's
+  // cg-container so it shares the board's isolated stacking context, sits
+  // above the pieces and a dragged piece, and stays under the promotion
+  // picker.
+  function setupCoordinates() {
+    var container = boardEl.querySelector("cg-container");
+    if (!container) return;
+    coordLayer = document.createElement("div");
+    coordLayer.className = "puzzle-coords";
+    coordLayer.setAttribute("aria-hidden", "true");
+    for (var col = 0; col < 8; col++) {
+      coordLayer.appendChild(coordSpan("puzzle-coord-file", "--col", col));
+    }
+    for (var row = 0; row < 7; row++) {
+      coordLayer.appendChild(coordSpan("puzzle-coord-rank", "--row", row));
+    }
+    container.appendChild(coordLayer);
+  }
+
+  function coordSpan(className, property, value) {
+    var el = document.createElement("span");
+    el.className = "puzzle-coord " + className;
+    el.style.setProperty(property, String(value));
+    return el;
+  }
+
+  function renderCoordinates() {
+    if (!coordLayer || coordOrientation === playerColor) return;
+    coordOrientation = playerColor;
+    var black = playerColor === "black";
+    var files = "abcdefgh";
+    var fileEls = coordLayer.querySelectorAll(".puzzle-coord-file");
+    for (var col = 0; col < fileEls.length; col++) {
+      fileEls[col].textContent = black ? files.charAt(7 - col) : files.charAt(col);
+    }
+    var rankEls = coordLayer.querySelectorAll(".puzzle-coord-rank");
+    for (var row = 0; row < rankEls.length; row++) {
+      rankEls[row].textContent = String(black ? row + 1 : 8 - row);
+    }
   }
 
   function legalDests() {
